@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, AtSign, Bold, CaseSensitive, Code, Clapperboard, EyeOff, ImageIcon, Italic, Link2, List, MessageSquareQuote, Paperclip, Play, Quote, WifiOff, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, AtSign, Bold, CaseSensitive, Code, Clapperboard, EyeOff, Hash, ImageIcon, Italic, Link2, List, MessageSquareQuote, Paperclip, Play, Quote, WifiOff, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { BriefCard } from "@/components/post/brief-card";
@@ -16,7 +16,7 @@ import { useDictionary } from "@/lib/i18n/client";
 import type { PostBrief } from "@/lib/post-brief";
 import { quotedIds, quoteMarkdown, quotesIn, shortenLinks, type Quoted } from "@/lib/quotes";
 import { cn } from "@/lib/utils";
-import { useMention } from "./mention";
+import { useSuggest } from "./suggest";
 import { useUploads } from "./use-uploads";
 
 export type MarkdownEditorProps = {
@@ -132,7 +132,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
   const nameQuote = ({ id, name, href }: Quoted) => {
     const element = area.current;
     const title = knownTitle(id);
-    if (!element || !title || mention.isComposing()) return;
+    if (!element || !title || suggest.isComposing()) return;
     const old = `[${name}](${href})`;
     const fresh = quoteMarkdown(id, title, href);
     const swap = (text: string) => restoreAddresses(text, latest.current).replaceAll(old, () => fresh);
@@ -192,7 +192,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
     });
   };
 
-  const mention = useMention(area, (text, caret) => {
+  const suggest = useSuggest(area, (text, caret) => {
     write(text);
     requestAnimationFrame(() => area.current?.setSelectionRange(caret, caret));
   });
@@ -204,10 +204,10 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
     const at = hideAddresses(next, named) === typed ? -1 : hideAddresses(restoreAddresses(typed.slice(0, selectionStart), labels), named).length;
     if (at < 0) onChange(next);
     else replace(next, [at, at]);
-    mention.update();
+    suggest.update();
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (mention.onKeyDown(event)) return;
+    if (suggest.onKeyDown(event)) return;
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && onSubmit) {
       event.preventDefault();
       onSubmit();
@@ -217,9 +217,10 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
   const tab = "h-8 rounded-drop px-3 text-sm font-semibold text-muted hover:bg-surface/60 hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink";
   const height = tall ? "min-h-80" : compact ? "min-h-22 max-h-[40dvh]" : "min-h-32 max-h-[45dvh]";
   const away = preview || quoting;
-  const attachments: [string, LucideIcon, RefObject<HTMLInputElement | null>][] = compact
+  // 窄的时候图片和视频并成一个按钮，和发送按钮才排得进一行
+  const attachments: [string, LucideIcon, RefObject<HTMLInputElement | null>, string?][] = compact
     ? [[t.editor.media, ImageIcon, pictures]]
-    : [[t.editor.picture, ImageIcon, pictures], [t.editor.video, Clapperboard, videos], [t.editor.file, Paperclip, files]];
+    : [[t.editor.media, ImageIcon, pictures, "@sm:hidden"], [t.editor.picture, ImageIcon, pictures, "@max-sm:hidden"], [t.editor.video, Clapperboard, videos, "@max-sm:hidden"], [t.editor.file, Paperclip, files]];
   // 和发送按钮挤在一行、又很窄时，只留图标
   const word = compact ? "sr-only" : action ? "@max-xl:sr-only" : "@max-sm:sr-only";
   return (
@@ -248,11 +249,11 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
         </div>
       )}
       {preview && <div className={cn("overflow-y-auto p-4", height)}>{value.trim() ? <Markdown quotes={briefs} origin={location.origin} small={compact}>{value}</Markdown> : <p className="text-muted">{t.editor.previewEmpty}</p>}</div>}
-      <textarea ref={area} id={id} aria-label={label} value={shown} onChange={onType} onSelect={mention.update} onBlur={mention.close} {...mention.composing} onKeyDown={onKeyDown} onPaste={onPaste} placeholder={placeholder}
+      <textarea ref={area} id={id} aria-label={label} value={shown} onChange={onType} onSelect={suggest.update} onBlur={suggest.close} {...suggest.composing} onKeyDown={onKeyDown} onPaste={onPaste} placeholder={placeholder}
         // 只在用户点了“回复”或“编辑”之后才会出现，直接聚焦是预期行为
         autoFocus={autoFocus} aria-invalid={invalid || over || undefined} aria-describedby={describedBy}
         className={cn("field-sizing-content block w-full resize-y bg-transparent leading-relaxed outline-none placeholder:text-muted/80", compact ? "px-4 py-3" : "p-4", height, away && "hidden")} />
-      {!away && mention.list}
+      {!away && suggest.list}
       {!quoting && (attached.length > 0 || quoted.length > 0 || uploads.length > 0) && (
         <ul aria-label={t.files.attached} className="flex gap-2 overflow-x-auto px-3 pt-1 pb-3">
           {attached.map((item) => (
@@ -276,14 +277,15 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
           ))}
         </ul>
       )}
-      <input ref={pictures} {...picker(compact ? `${IMAGE_ACCEPT},${VIDEO_ACCEPT}` : IMAGE_ACCEPT)} /><input ref={videos} {...picker(VIDEO_ACCEPT)} /><input ref={files} {...picker()} />
+      <input ref={pictures} {...picker(`${IMAGE_ACCEPT},${VIDEO_ACCEPT}`)} /><input ref={videos} {...picker(VIDEO_ACCEPT)} /><input ref={files} {...picker()} />
       {!quoting && (
         <div className="@container p-2.5 pt-0">
-          <div className="flex flex-wrap items-center gap-1">
-            {attachments.map(([label, Icon, input]) => <button key={label} type="button" title={label} onClick={() => input.current?.click()} className={cn(attach, compact && "@max-xs:px-2")}><Icon className="size-[18px]" aria-hidden /><span className={word}>{label}</span></button>)}
-            <button type="button" title={t.quote.add} onMouseDown={(event) => event.preventDefault()} onClick={() => showQuoting(true)} className={cn(attach, compact && "@max-xs:px-2")}><MessageSquareQuote className="size-[18px]" aria-hidden /><span className={word}>{t.quote.add}</span></button>
-            <button type="button" title={t.editor.mention} aria-label={t.editor.mention} disabled={preview} onMouseDown={(event) => event.preventDefault()} onClick={mention.start} className={cn(attach, "disabled:opacity-40", compact && "@max-xs:px-2")}><AtSign className="size-[18px]" aria-hidden /></button>
-            {compact && <button type="button" title={t.quote.format} aria-label={t.quote.format} aria-expanded={formatting} onMouseDown={(event) => event.preventDefault()} onClick={() => { setFormatting(!formatting); setPreview(false); }} className={cn(attach, formatting && "bg-surface text-ink", compact && "@max-xs:px-2")}><CaseSensitive className="size-5.5" aria-hidden /></button>}
+          <div className="flex flex-wrap items-center gap-1 @max-2xs:gap-0.5">
+            {attachments.map(([label, Icon, input, when]) => <button key={label} type="button" title={label} onClick={() => input.current?.click()} className={cn(attach, "@max-xs:px-2 @max-2xs:px-1.5", when)}><Icon className="size-[18px]" aria-hidden /><span className={word}>{label}</span></button>)}
+            <button type="button" title={t.quote.add} onMouseDown={(event) => event.preventDefault()} onClick={() => showQuoting(true)} className={cn(attach, "@max-xs:px-2 @max-2xs:px-1.5")}><MessageSquareQuote className="size-[18px]" aria-hidden /><span className={word}>{t.quote.add}</span></button>
+            <button type="button" title={t.editor.mention} aria-label={t.editor.mention} disabled={preview} onMouseDown={(event) => event.preventDefault()} onClick={() => suggest.start("@")} className={cn(attach, "disabled:opacity-40", "@max-xs:px-2 @max-2xs:px-1.5")}><AtSign className="size-[18px]" aria-hidden /></button>
+            <button type="button" title={t.editor.topic} aria-label={t.editor.topic} disabled={preview} onMouseDown={(event) => event.preventDefault()} onClick={() => suggest.start("#")} className={cn(attach, "disabled:opacity-40", "@max-xs:px-2 @max-2xs:px-1.5")}><Hash className="size-[18px]" aria-hidden /></button>
+            {compact && <button type="button" title={t.quote.format} aria-label={t.quote.format} aria-expanded={formatting} onMouseDown={(event) => event.preventDefault()} onClick={() => { setFormatting(!formatting); setPreview(false); }} className={cn(attach, formatting && "bg-surface text-ink", "@max-xs:px-2 @max-2xs:px-1.5")}><CaseSensitive className="size-5.5" aria-hidden /></button>}
             <div className="ml-auto flex shrink-0 items-center gap-1"><p className={cn("px-2 text-xs text-muted tabular-nums", over && "font-bold text-danger", !over && value.length < maxLength * 0.6 && (compact ? "hidden" : "max-sm:hidden"))}>{value.length} / {maxLength}</p>{action}</div>
           </div>
         </div>

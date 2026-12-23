@@ -196,3 +196,6 @@ export const displayName = (user: Pick<Author, "id" | "nickname" | "username"> |
   user && user.id > 0 ? user.nickname?.trim() || user.username : deleted;
 /** 没有称号时，后端会给一个叫 unSet 的占位称号。 */
 export const hasTitle = (title: Floor["authorTitle"]): title is NonNullable<Floor["authorTitle"]> => !!title?.titleName && title.titleName !== "unSet";
+
+/** 一个话题，和用到它的帖子、回复各有多少。 */
+export type Topic = { name: string; posts: number; replies: number };

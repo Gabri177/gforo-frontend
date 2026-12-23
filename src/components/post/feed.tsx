@@ -22,6 +22,7 @@ import type { Icon } from "@/components/ui/mark";
 import { Pagination } from "./pagination";
 import { VideoPlayer } from "./video-player";
 import { Thumbnails } from "./thumbnails";
+import { TopicText } from "./topic-text";
 
 export function PostBadges({ type, t }: { type: number | null; t: Dictionary }) {
   const badge = "shrink-0 rounded-drop px-2 py-0.5 text-xs font-semibold";
@@ -98,7 +99,7 @@ function PostCard({ entry, boardName, heading: Heading, t, lang, now }: CardProp
       <Heading className="mt-3 text-lg leading-snug font-bold wrap-anywhere">
         <ReadyLink likely href={`/post/${post.id}`} className="cover after:absolute after:inset-0 after:rounded-panel">{post.title}</ReadyLink>
       </Heading>
-      {excerpt && <p className="mt-1 line-clamp-3 leading-relaxed text-ink/75 wrap-anywhere">{excerpt}</p>}
+      {excerpt && <p className="mt-1 line-clamp-3 leading-relaxed text-ink/75 wrap-anywhere"><TopicText>{excerpt}</TopicText></p>}
       {video ? <VideoPlayer compact href={video.href} name={video.name} /> : images.length > 0 && <Thumbnails images={images} />}
       <div className="mt-3 flex items-center gap-5 text-sm font-medium text-muted tabular-nums">
         <span className="flex items-center gap-1.5"><MessageCircle className="size-[18px]" aria-hidden />{floorCount(commentCount, lang)}<span className="sr-only"> {t.feed.replies}</span></span>

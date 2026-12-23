@@ -18,6 +18,7 @@ import { attempt } from "@/lib/attempt";
 import { canSaveDrafts, draftKey, readDraft, writeDraft } from "@/lib/drafts";
 import { useDictionary } from "@/lib/i18n/client";
 import type { PollDraft } from "@/lib/poll";
+import { splitTopics, topicKey } from "@/lib/topics";
 import { hasText } from "@/lib/utils";
 import { BoardPicker, type BoardChoice } from "./board-picker";
 
@@ -34,6 +35,8 @@ type Props = {
   /** 有 post 时是编辑，没有时是发新帖 */
   post?: { id: number; boardId: number | null; title: string; content: string };
   defaultBoardId?: number;
+  /** 正文开头先写好的话题 */
+  topic?: string;
 };
 
 function parseDraft(saved: string): Values | null {
@@ -48,7 +51,7 @@ function parseDraft(saved: string): Values | null {
   }
 }
 
-export function PostForm({ userId, quick = [], others = [], post, defaultBoardId }: Props) {
+export function PostForm({ userId, quick = [], others = [], post, defaultBoardId, topic }: Props) {
   const t = useDictionary();
   const router = useRouter();
   const showError = useActionError();
@@ -67,9 +70,10 @@ export function PostForm({ userId, quick = [], others = [], post, defaultBoardId
       else if (new Set(options).size < options.length) context.addIssue({ code: "custom", message: t.poll.same });
     }),
   }), [t]);
+  const lead = topic ? `#${topic} ` : "";
   const { register, control, handleSubmit, reset, subscribe, getValues, formState: { errors, isDirty } } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { boardId: String(post?.boardId ?? defaultBoardId ?? ""), title: post?.title ?? "", content: post?.content ?? "", poll: null },
+    defaultValues: { boardId: String(post?.boardId ?? defaultBoardId ?? ""), title: post?.title ?? "", content: post?.content ?? lead, poll: null },
   });
   const [title, content, poll] = useWatch({ control, name: ["title", "content", "poll"] });
 
@@ -79,14 +83,15 @@ export function PostForm({ userId, quick = [], others = [], post, defaultBoardId
   const restore = useEffectEvent(() => {
     if (!draft || !canSaveDrafts()) return;
     const saved = parseDraft(readDraft(draft));
+    const written = saved?.content ?? "";
     const board = defaultBoardId ? String(defaultBoardId) : saved?.boardId ?? "";
-    reset({ boardId: [...quick, ...others].some(({ id }) => String(id) === board) ? board : "", title: saved?.title ?? "", content: saved?.content ?? "", poll: saved?.poll ?? null });
+    reset({ boardId: [...quick, ...others].some(({ id }) => String(id) === board) ? board : "", title: saved?.title ?? "", content: lead && !splitTopics(written).some((part) => typeof part !== "string" && topicKey(part.name) === topicKey(topic ?? "")) ? lead + written : written, poll: saved?.poll ?? null });
   });
   useEffect(() => { restore(); }, []);
   useEffect(() => {
     if (!draft) return;
-    return subscribe({ formState: { values: true }, callback: ({ values }) => writeDraft(draft, hasText(values.title) || hasText(values.content) || values.poll ? JSON.stringify(values) : "") });
-  }, [draft, subscribe]);
+    return subscribe({ formState: { values: true }, callback: ({ values }) => writeDraft(draft, hasText(values.title) || (hasText(values.content) && values.content !== lead) || values.poll ? JSON.stringify(values) : "") });
+  }, [draft, lead, subscribe]);
   useLeaveWarning(uploading || (isDirty && !pending && !safe));
 
   const clear = () => {

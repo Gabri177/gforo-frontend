@@ -9,6 +9,7 @@ import { getBoards, getCurrentUser } from "@/lib/api/queries";
 import { parseVisited, VISITED_COOKIE } from "@/lib/boards";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { can } from "@/lib/permissions";
+import { isTopic } from "@/lib/topics";
 
 const QUICK_BOARDS = 6;
 
@@ -29,9 +30,13 @@ export default async function NewPostPage({ searchParams }: PageProps<"/[lang]/n
 }
 
 async function NewPost({ searchParams }: Pick<PageProps<"/[lang]/new">, "searchParams">) {
-  const [{ board }, user, t] = await Promise.all([searchParams, getCurrentUser(), getDictionary()]);
+  const [{ board, topic: wanted }, user, t] = await Promise.all([searchParams, getCurrentUser(), getDictionary()]);
   const boardId = Number(board);
-  if (!user) redirect(`/login?next=${encodeURIComponent(boardId ? `/new?board=${boardId}` : "/new")}`);
+  // 从话题页点进来的，正文开头先写好
+  const name = [wanted].flat()[0]?.trim() ?? "";
+  const topic = isTopic(name) ? name : undefined;
+  const query = new URLSearchParams({ ...(boardId && { board: String(boardId) }), ...(topic && { topic }) }).toString();
+  if (!user) redirect(`/login?next=${encodeURIComponent(query ? `/new?${query}` : "/new")}`);
   if (!can(user, "post:publish")) return <p className="panel p-6">{t.editor.noPublish}</p>;
   const [all, lang, store] = await Promise.all([getBoards(), getLang(), cookies()]);
   // 从哪个板块点进来的、最近去过的、最热闹的，依次直接列出来，多数人点一下就行
@@ -40,5 +45,5 @@ async function NewPost({ searchParams }: Pick<PageProps<"/[lang]/new">, "searchP
   const quick = [...new Set([...likely, ...boards])].slice(0, QUICK_BOARDS);
   // 其余的按名字排（中文按拼音），好找
   const others = boards.filter((item) => !quick.includes(item)).sort((a, b) => a.name.localeCompare(b.name, lang));
-  return <PostForm userId={user.id} quick={quick} others={others} defaultBoardId={boards.some((item) => item.id === boardId) ? boardId : undefined} />;
+  return <PostForm userId={user.id} quick={quick} others={others} topic={topic} defaultBoardId={boards.some((item) => item.id === boardId) ? boardId : undefined} />;
 }

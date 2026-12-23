@@ -72,8 +72,8 @@ export function toPlainText(markdown: string | null, max = 160): string {
     .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
     .replace(/[*~`|]+|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])/g, "")
     .replace(/\s+/g, " ")
-    // 中文之间的换行不需要变成空格
-    .replace(/([\u3000-\u9fff\uff00-\uffef]) (?=[\u3000-\u9fff\uff00-\uffef])/g, "$1")
+    // 中文之间的换行不需要变成空格。话题后面的要留着，不然分不清到哪里为止
+    .replace(/(?<![#＃][^\s#＃]{0,30})([\u3000-\u9fff\uff00-\uffef]) (?=[\u3000-\u9fff\uff00-\uffef])/g, "$1")
     .trim();
   return text.length > max ? `${cut(text, max).trimEnd()}…` : text;
 }

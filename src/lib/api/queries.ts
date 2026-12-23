@@ -9,7 +9,7 @@ import { FLOORS_PER_PAGE } from "../floors";
 import { COOKIE, type Session } from "../session";
 import { ApiError, callBackend, CODE } from "./backend";
 import { getVisitor } from "./visitor";
-import type { Announcement, Author, Board, Category, CommunitySettings, CurrentUser, FollowState, MailSettings, ManagedBoard, MyReplyPage, NoticePage, PostPage, PostSummary, Profile, ReplyHits, Statistics, Thread } from "./types";
+import type { Announcement, Author, Board, Category, CommunitySettings, CurrentUser, FollowState, MailSettings, ManagedBoard, MyReplyPage, NoticePage, PostPage, PostSummary, Profile, ReplyHits, Statistics, Thread, Topic } from "./types";
 
 export const FEED_TAG = "feed";
 export const BOARDS_TAG = "boards";
@@ -104,6 +104,14 @@ export async function searchPosts(keyword: string, page: number): Promise<PostPa
     })),
   };
 }
+
+/** 名字里有这几个字的话题。没写字时给热门的。 */
+export const findTopics = async (query: string): Promise<Topic[]> =>
+  // 热门的大家都一样，共用一份；自己搜的才按访客限次数
+  shared(`/topic?${new URLSearchParams({ q: query })}`, { revalidate: 30, tags: [FEED_TAG] }, query ? await getVisitor() : undefined);
+/** 还没人用过的话题，数量都是 0。 */
+export const getTopic = async (name: string): Promise<Topic> =>
+  shared(`/topic/info?${new URLSearchParams({ name })}`, { revalidate: 20, tags: [FEED_TAG] }, await getVisitor());
 
 /** 后端一次最多给这么多个。 */
 export const MAX_CARDS = 50;

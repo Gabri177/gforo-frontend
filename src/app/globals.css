@@ -289,7 +289,9 @@
   /* 从上往下展开，把下面的内容慢慢推开 */
   .unfold { display: grid; grid-template-rows: 1fr; animation: unfold 0.5s var(--flow); }
   .poll-water { background: var(--water); -webkit-mask: linear-gradient(#000 0 0) 0 0 / calc(100% - 5.5px) 100% no-repeat, var(--wave-front) 100% 0 / 6px 100% no-repeat; mask: linear-gradient(#000 0 0) 0 0 / calc(100% - 5.5px) 100% no-repeat, var(--wave-front) 100% 0 / 6px 100% no-repeat; transition: width 0.7s var(--flow); animation: poll-rise 0.9s var(--flow) backwards; }
-  .mention { font-weight: 600; color: var(--link); text-decoration: none; border-radius: 0.6em 0.9em 0.7em 1em / 1em 0.7em 0.9em 0.6em; padding: 0.05em 0.3em; margin: 0 -0.12em; background: color-mix(in srgb, var(--link) 9%, transparent); transition: background-color 0.2s; }
+  .mention { font-weight: 600; color: var(--link); text-decoration: none; border-radius: 0.6em 0.9em 0.7em 1em / 1em 0.7em 0.9em 0.6em; padding: 0.05em 0.3em; margin: -0.05em -0.04em; background: color-mix(in srgb, var(--link) 9%, transparent); transition: background-color 0.2s;
+    /* 一行放不下就整个换行，不从中间拆开；一整行都放不下的才在里面折行 */
+    display: inline-block; max-width: 100%; line-height: 1.45; overflow-wrap: anywhere; }
   .mention:hover { background: color-mix(in srgb, var(--link) 18%, transparent); }
   .tube { overflow: hidden; @apply rounded-stream; background: var(--raised); }
   .tube > * { display: block; height: 100%; min-width: 10px; background: var(--water, var(--signal)); -webkit-mask: linear-gradient(#000 0 0) 0 0 / calc(100% - 5.5px) 100% no-repeat, var(--wave-front) 100% 0 / 6px 100% no-repeat; mask: linear-gradient(#000 0 0) 0 0 / calc(100% - 5.5px) 100% no-repeat, var(--wave-front) 100% 0 / 6px 100% no-repeat; transition: width 0.5s var(--flow); }

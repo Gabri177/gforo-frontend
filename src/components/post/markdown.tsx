@@ -9,6 +9,7 @@ import type { Briefs, PostBrief } from "@/lib/post-brief";
 import { quotedPost } from "@/lib/quotes";
 import { isOwnFile, mediaKind } from "@/lib/files";
 import { splitMentions } from "@/lib/mentions";
+import { splitTopics, topicHref } from "@/lib/topics";
 import { cn } from "@/lib/utils";
 import { videoLink } from "@/lib/video-links";
 import { FileCard } from "./file-card";
@@ -74,6 +75,25 @@ function rehypeMentions(people: Author[]) {
     });
   };
   return () => (tree: Node) => walk(tree);
+}
+
+/** 把 #话题 变成链接。代码和已有的链接里不动。 */
+function rehypeTopics() {
+  return (tree: Node) => {
+    const seen = new Set<string>();
+    const walk = (node: Node) => {
+      if (["a", "code", "pre"].includes(node.tagName ?? "")) return;
+      node.children = node.children?.flatMap((child) => {
+        if (child.type !== "text" || typeof child.value !== "string") {
+          walk(child);
+          return child;
+        }
+        return splitTopics(child.value, seen).map((part): Node => typeof part === "string" ? { type: "text", value: part }
+          : { type: "element", tagName: "a", properties: { href: topicHref(part.name), dataMention: true }, children: [{ type: "text", value: part.text }] });
+      });
+    };
+    walk(tree);
+  };
 }
 
 /** 楼里的回复短，开头空几格多半只是想缩进，不当成代码。 */
@@ -147,7 +167,7 @@ function render(text: string, { mentions, quotes, blocked, small = false, origin
     return ReactMarkdown({
       children: text, components,
       remarkPlugins: [remarkGfm, remarkHtmlAsText, remarkBreaks, ...(small ? [remarkKeepIndent] : [])],
-      rehypePlugins: [rehypeSanitize, rehypeLimitDepth, rehypeMarkLinkedImages, rehypeMentions(mentions ?? []), rehypeQuotes({ quotes: quotes ?? NO_QUOTES, blocked, small, origin }), rehypeHighlight],
+      rehypePlugins: [rehypeSanitize, rehypeLimitDepth, rehypeMarkLinkedImages, rehypeMentions(mentions ?? []), rehypeTopics, rehypeQuotes({ quotes: quotes ?? NO_QUOTES, blocked, small, origin }), rehypeHighlight],
     });
   } catch {
     return null;

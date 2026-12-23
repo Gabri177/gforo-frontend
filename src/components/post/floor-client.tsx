@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Ellipsis, Flag, MessageCircle, Pencil, Pin, Share2, Star, Trash2, type LucideIcon } from "lucide-react";
+import { Ban, Ellipsis, Flag, MessageCircle, Pencil, Pin, Share2, Star, Trash2, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
@@ -97,7 +97,7 @@ function CommentForm({ id, label, initial = "", nested, maxLength, submitLabel, 
   return (
     <form ref={form} onSubmit={onSubmit} onKeyDown={onKeyDown} data-writing className="sheet [--radix-popper-transform-origin:0_0]">
       <LazyMarkdownEditor id={id} label={label} placeholder={onDraft && label} value={content} onChange={setContent} onSubmit={send} maxLength={maxLength} compact={nested} onBusy={setUploading} autoFocus
-        action={<><Button variant="ghost" size="sm" onClick={onClose}>{t.editor.cancel}</Button><Button type="submit" variant="signal" size="sm" disabled={!valid} pending={pending}>{submitLabel}</Button></>} />
+        action={<><Button variant="ghost" size="sm" className="@max-xs:px-2" aria-label={t.editor.cancel} title={t.editor.cancel} onClick={onClose}><X className="size-[18px] @xs:hidden" aria-hidden /><span className="@max-xs:hidden">{t.editor.cancel}</span></Button><Button type="submit" variant="signal" size="sm" disabled={!valid} pending={pending}>{submitLabel}</Button></>} />
     </form>
   );
 }

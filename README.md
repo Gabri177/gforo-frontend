@@ -82,7 +82,8 @@ npm run lint
 - 传文件：8 MB 以上的一块一块传（`src/lib/upload.ts` → `/file/pieces` → 后端 `/api/file/pieces`），断网后接着传。单个文件能传多大看称号的 `file_mb`（后台“称号”里改），后端 `gforo.files` 里的 `start-file-mb` 是起步，`max-file-mb` 是封顶，总空间是它的 `quota-times` 倍。改封顶时，`src/lib/titles.ts` 里的 `MAX.fileMb` 也要改。
 - 正文里单独一行的 B 站、YouTube 网址会变成播放卡片（`src/lib/video-links.ts`），点了才去连对方网站。
 - 投票：写的时候在 `components/editor/poll-editor.tsx`，看和投在 `components/post/poll-box.tsx`，规则在 `src/lib/poll.ts`。没登录时点选项，登录完会直接投上：选了哪几个放在链接的 `data-detail` 里（`src/lib/intent.ts`）。
-- @人：`components/editor/mention.tsx`。用拼音打字时也要能列出人名，点人时要先让输入法收尾；iPhone 的 Safari 里，只有拦 `mousedown` 光标才不会丢。改完要在 iPhone 上用拼音键盘试一遍。
+- @人和 #话题：`components/editor/suggest.tsx`，两个共用一份列表。@ 人时先选中第一个，回车就是选它；# 话题不先选，回车照常换行，因为话题可以自己起名字。用拼音打字时也要能列出人名，点人时要先让输入法收尾；iPhone 的 Safari 里，只有拦 `mousedown` 光标才不会丢。改完要在 iPhone 上用拼音键盘试一遍。
+- 什么算话题：`src/lib/topics.ts`，和后端的 `Topics.java` 是同一套规则，改一边就要改另一边。`#` 后面接文字，遇到空格或标点就结束；标题、纯数字、颜色值、代码和网址里的不算。帖子、回复、标题和列表里的话题都能点，去的是搜索页（`/search?q=#话题`）。
 - 限次数：规则都在后端的 `LimitRules.java`。没登录时按访客的网络地址算，所以登录、验证码、搜索这类接口要带上 `visitor: await getVisitor()`，漏了的话所有访客会被当成同一个人。网站前面的代理要写 `X-Forwarded-For`（nginx 用 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`）。超了会收到错误码 `70036`、要等的秒数，以及是不是一天的次数用完了（`day`），用 `errorText(t, code, detail)` 就会显示出来。
 - 社区规则和隐私说明：自带的文字在 `src/lib/community.ts`，后台“社区”里改过就用改过的。限制发言次数和屏蔽词也在那一页。
 - 手机和电脑推送：`public/sw.js` 收，`components/inbox/push.tsx` 开关。只有 HTTPS（或 localhost）能用；iPhone 要先把网站添加到主屏幕。钥匙由后端自己生成。

@@ -35,8 +35,13 @@ const zh = {
   },
   search: {
     posts: "帖子", replies: "回复", inReplies: (query: string, n: number) => `有 ${n} 条回复提到“${query}”`, noReplies: (query: string) => `没有回复提到“${query}”。`,
-    placeholder: "搜帖子、回复、板块", prompt: "输入关键词，找帖子、回复或者板块。", results: (query: string, n: number) => `“${query}”的搜索结果，共 ${n} 个帖子`,
+    placeholder: "搜帖子、话题、板块", prompt: "输入关键词，找帖子、回复、话题或者板块。", results: (query: string, n: number) => `“${query}”的搜索结果，共 ${n} 个帖子`,
     none: (query: string) => `没有找到和“${query}”有关的帖子。`, noneHint: "换个更短的词，或者到板块里看看。",
+  },
+  topic: {
+    hot: "热门话题", related: "相关话题", join: "我也说说",
+    count: (posts: number, replies: number) => (posts + replies ? `${posts} 个帖子 · ${replies} 条回复` : "还没有人聊过"),
+    noPosts: (name: string) => `还没有帖子带“#${name}”。`, noReplies: (name: string) => `还没有回复带“#${name}”。`,
   },
   thread: {
     favorite: "收藏", unfavorite: "取消收藏", favorited: "收藏好了，有新回复会通知你", unfavorited: "已取消收藏",
@@ -54,6 +59,7 @@ const zh = {
     deleted: "已删除", saved: "已保存", replied: "回复已发表", posted: "帖子已发布", repliedAt: (n: number) => `已发表在 ${n}F`, goSee: "去看看", noPermission: "你的账号没有回复权限。",
   },
   editor: {
+    topic: "加话题", topicList: "选话题", topicNew: "新话题",
     mention: "@人", mentionList: "选要 @ 的人", mentionNone: (name: string) => `没有找到“${name}”`,
     title: "标题", titleHint: "一句话说清楚要聊什么", chooseBoard: "发在哪个板块", otherBoards: "其他板块", autosaved: "会自动保存", clear: "清空", cleared: "已清空", undo: "撤销", content: "正文", contentHint: "把想说的写在这里", replyHint: "说点什么…",
     write: "编辑", preview: "预览", previewEmpty: "还没有内容。", publish: "发布帖子", save: "保存修改", cancel: "取消",
@@ -288,8 +294,13 @@ const en: Dictionary = {
   },
   search: {
     posts: "Posts", replies: "Replies", inReplies: (query, n) => `${n} ${n === 1 ? "reply mentions" : "replies mention"} “${query}”`, noReplies: (query) => `No replies mention “${query}”.`,
-    placeholder: "Search posts, replies, boards", prompt: "Enter a keyword to find posts, replies or boards.", results: (query, n) => `${n} ${n === 1 ? "result" : "results"} for “${query}”`,
+    placeholder: "Search posts, topics, boards", prompt: "Enter a keyword to find posts, replies, topics or boards.", results: (query, n) => `${n} ${n === 1 ? "result" : "results"} for “${query}”`,
     none: (query) => `No posts match “${query}”.`, noneHint: "Try a shorter word, or look through the boards.",
+  },
+  topic: {
+    hot: "Popular topics", related: "Related topics", join: "Join in",
+    count: (posts, replies) => (posts + replies ? `${posts} ${posts === 1 ? "post" : "posts"} · ${replies} ${replies === 1 ? "reply" : "replies"}` : "Nobody has used this yet"),
+    noPosts: (name) => `No posts use “#${name}” yet.`, noReplies: (name) => `No replies use “#${name}” yet.`,
   },
   thread: {
     favorite: "Save", unfavorite: "Remove from favorites", favorited: "Saved. We'll tell you when people reply", unfavorited: "Removed from favorites",
@@ -307,6 +318,7 @@ const en: Dictionary = {
     deleted: "Deleted", saved: "Saved", replied: "Reply posted", posted: "Your post is live", repliedAt: (n) => `Posted at ${n}F`, goSee: "Take a look", noPermission: "Your account can't reply.",
   },
   editor: {
+    topic: "Add a topic", topicList: "Choose a topic", topicNew: "New topic",
     mention: "Mention someone", mentionList: "Choose who to mention", mentionNone: (name) => `Nobody called “${name}”`,
     title: "Title", titleHint: "Say what this is about in one line", chooseBoard: "Post in", otherBoards: "Others", autosaved: "Saved as you type", clear: "Clear", cleared: "Cleared", undo: "Undo", content: "Body", contentHint: "Write it all down here", replyHint: "Say something…",
     write: "Write", preview: "Preview", previewEmpty: "Nothing to preview yet.", publish: "Publish post", save: "Save changes", cancel: "Cancel",

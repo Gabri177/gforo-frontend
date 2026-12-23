@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BoardChip } from "@/components/board/board-chip";
-import { PeopleProvider } from "@/components/editor/mention";
+import { PeopleProvider } from "@/components/editor/suggest";
 import { Elevator } from "@/components/post/elevator";
 import { FavoriteButton } from "@/components/post/favorite-button";
 import { FeedSkeleton, PostBadges } from "@/components/post/feed";
@@ -14,6 +14,7 @@ import { GuestDock, QuietDock, ReplyDock } from "@/components/post/reply-dock";
 import { SeenPost } from "@/components/post/seen-post";
 import { ResumeReading } from "@/components/post/resume-reading";
 import { ShareButton } from "@/components/post/share-button";
+import { TopicText } from "@/components/post/topic-text";
 import { BackButton } from "@/components/shell/back-button";
 import { Columns } from "@/components/shell/columns";
 import { Await } from "@/components/ui/await";
@@ -126,7 +127,7 @@ async function ThreadView(props: Props) {
               <ShareButton path={`/post/${post.id}`} title={post.title ?? ""} />
             </div>
           </div>
-          <h1 className="mt-3 text-[1.6rem] leading-snug font-bold tracking-tight wrap-anywhere text-balance sm:text-[1.9rem]">{post.title}</h1>
+          <h1 className="mt-3 text-[1.6rem] leading-snug font-bold tracking-tight wrap-anywhere text-balance sm:text-[1.9rem]"><TopicText>{post.title ?? ""}</TopicText></h1>
         </header>
         {/* 后面几页也留着标题，但不重复主楼 */}
         {page === 1 ? <Floor floor={post} number={0} {...context} /> : <Link href={href(1)} className="block px-4 pt-2 pb-5 text-[15px] font-semibold text-link hover:underline sm:px-6">{t.thread.backToTop}</Link>}
