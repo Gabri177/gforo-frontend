@@ -21,9 +21,10 @@ import { useLeaveWarning } from "@/components/use-leave-warning";
 import { useSubmit } from "@/components/use-submit";
 import { deleteChat, sendMessage } from "@/lib/actions/chat";
 import { attempt } from "@/lib/attempt";
-import { BLOCKED_BY_ME, BLOCKED_BY_THEM, CHAT_LIMITED, CHAT_TOO_FAST, MESSAGE_MAX, type ChatUpdate, type Message } from "@/lib/chat";
+import { BLOCKED_BY_ME, BLOCKED_BY_THEM, CHAT_LIMITED, MESSAGE_MAX, TOO_MANY, type ChatUpdate, type Message } from "@/lib/chat";
 import { canSaveDrafts, draftKey, useDraft } from "@/lib/drafts";
 import { useDictionary } from "@/lib/i18n/client";
+import { errorText } from "@/lib/i18n/dictionaries";
 import { play } from "@/lib/motion";
 import { copyText } from "@/lib/share";
 import { cn, hasText } from "@/lib/utils";
@@ -40,10 +41,7 @@ const HOUR_MS = 60 * 60_000;
 
 type Person = { id: number; name: string; avatar: string | null; gone: boolean };
 /** 还没确认发出去的消息。 */
-type Refusal = "limited" | "tooFast" | "blockedByThem" | "blockedByMe";
-type Outgoing = { key: number; text: string; state: "sending" | "failed" | Refusal };
-/** 这几种不是出错，在那条消息下面说清楚就行 */
-const REFUSED: Record<number, Refusal> = { [CHAT_LIMITED]: "limited", [CHAT_TOO_FAST]: "tooFast", [BLOCKED_BY_THEM]: "blockedByThem", [BLOCKED_BY_ME]: "blockedByMe" };
+type Outgoing = { key: number; text: string; state: "sending" | "refused"; /** 为什么没发出去 */ reason?: string };
 
 export function Conversation({ me, person, blocked, initial }: { /** 自己的编号 */ me: number; person: Person; /** 我拉黑了对方 */ blocked: boolean; initial: ChatUpdate }) {
   const t = useDictionary();
@@ -154,8 +152,11 @@ export function Conversation({ me, person, blocked, initial }: { /** 自己的�
         reload();
         return;
       }
-      setOutbox((current) => current.map((item) => (item.key === key ? { ...item, state: REFUSED[result.code] ?? "failed" } : item)));
-      if (!REFUSED[result.code]) showError(result);
+      // 这几种不是出错，在那条消息下面说清楚就行
+      const reasons: Record<number, string> = { [CHAT_LIMITED]: t.chat.limited, [TOO_MANY]: errorText(t, result.code, result.detail), [BLOCKED_BY_THEM]: t.chat.blockedByThem, [BLOCKED_BY_ME]: t.chat.blockedByMe };
+      const reason = reasons[result.code];
+      setOutbox((current) => current.map((item) => (item.key === key ? { ...item, state: "refused", reason: reason ?? t.chat.failed } : item)));
+      if (!reason) showError(result);
     });
   };
 
@@ -222,7 +223,7 @@ export function Conversation({ me, person, blocked, initial }: { /** 自己的�
                     ? <LoaderCircle className="mt-1 mr-1 size-3.5 animate-spin text-muted" aria-label={t.chat.sending} />
                     : (
                       <p className="wobble mt-0.5 flex items-center pr-1 text-sm text-danger">
-                        {t.chat[item.state]}
+                        {item.reason}
                         <button type="button" onClick={() => send(item.text, item.key)} className="ml-1 rounded-drop px-2 py-1.5 font-semibold underline underline-offset-3">{t.chat.retry}</button>
                       </p>
                     )}

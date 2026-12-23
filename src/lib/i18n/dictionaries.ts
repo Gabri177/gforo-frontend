@@ -141,7 +141,7 @@ const zh = {
     refunded: (name: string, n: number) => `“${name}”没有建成，退回 ${n} 块砖`, expired: "时间到了，砖没有凑满", cancelled: "提议的人取消了", postDeleted: "你的帖子被管理员删除了", commentDeleted: "你的回复被管理员删除了", reportHandled: "你的举报有结果了", titleGranted: "你获得了新称号",
   },
   chat: {
-    blockedByThem: "对方现在不收你的私信。", blockedByMe: "你拉黑了对方，取消后才能发私信。", tooFast: "发得太快了，等一会儿再重发。", copy: "复制", copied: "已复制", more: "更多操作",
+    blockedByThem: "对方现在不收你的私信。", blockedByMe: "你拉黑了对方，取消后才能发私信。", copy: "复制", copied: "已复制", more: "更多操作",
     search: "找人或聊天记录", people: "用户", history: "聊天记录", noMatch: (query: string) => `没有找到“${query}”。`, empty: "还没有私信。搜一下名字，或者到别人的主页点“发私信”。", pick: "选一个人开始聊",
     hello: (name: string) => `和 ${name} 打个招呼吧`, limit: "对方回复之前，最多发 3 条。", limited: "对方还没回复，先等等吧。", failed: "没有发出去", sent: "已发出", retry: "重发", write: "写点什么…", send: "发送", sending: "正在发送",
     earlier: "更早的消息", fresh: "有新消息", gone: "对方已经注销，不能再发消息。", removed: "这段聊天已经被删除了。",
@@ -213,7 +213,7 @@ const zh = {
     action: "举报", title: "举报这条内容", reasons: ["垃圾广告", "骂人、骚扰", "色情低俗", "诈骗、违法", "搬运、抄袭"], other: "还有要说的吗？（可以不填）", submit: "提交举报", done: "收到了，处理完会通知你", pick: "选一个原因",
   },
   admin: {
-    community: "社区", communityIntro: "防刷屏、过滤词、社区规则和隐私说明。保存后马上生效。", limits: "防刷屏", postLimit: "10 分钟内最多发几个帖子", replyLimit: "1 分钟内最多回几条", messageLimit: "1 分钟内最多发几条私信", limitsHint: "超过了会提示等多久，不会丢掉写好的内容。", limitRange: "填 1 到 1000 之间的整数",
+    community: "社区", communityIntro: "防刷屏、过滤词、社区规则和隐私说明。保存后马上生效。", limits: "防刷屏", postLimit: "10 分钟内最多发几个帖子", replyLimit: "1 分钟内最多回几条", messageLimit: "1 分钟内最多发几条私信", dayPostLimit: "一天最多发几个帖子", dayReplyLimit: "一天最多回几条", dayMessageLimit: "一天最多发几条私信", limitsHint: "超过了会提示等多久，不会丢掉写好的内容。一天是从第一次发开始算，满 24 小时重新计数。", limitRange: (max: number) => `填 1 到 ${max} 之间的整数`,
     words: "过滤词", wordsHint: "一行一个。帖子、回复、昵称和新板块的提议里有这些词就发不出去，中间加空格或符号也认得出来。", rulesHint: "留空就显示网站自带的那一份。可以用 Markdown。", seePage: "看现在的样子", fillDefault: "从自带的改起", communitySaved: "已保存，马上生效", messageOf: "私信", contactHint: "建议在隐私说明里写上能联系到你的邮箱。",
     heading: "管理后台", overview: "概览", reports: "举报", users: "用户", boards: "板块", announcements: "公告", bricks: "砖", titles: "称号", broadcast: "群发通知", mail: "邮箱", forbidden: "你的账号不能进入这个页面。",
     members: "成员", posts: "帖子", replies: "回复", todayPosts: "今天新帖", todayReplies: "今天回复", week: "最近 7 天", year: "最近 12 个月", waiting: (n: number) => `${n} 条举报等着处理`, allClear: "没有要处理的举报", newMembers: "新成员", noData: "还没有数据", table: "看数字",
@@ -230,7 +230,7 @@ const zh = {
     title: "页面出错了", body: "没能加载这个页面。", retry: "重试", home: "回到首页",
     notFoundTitle: "没有这一层", notFoundBody: "页面不存在，或者内容已经被删除。",
     unreachable: "连不上论坛服务器，请稍后再试。", offline: "没有发出去，请检查网络后再试。", session: "登录已过期，请重新登录。你写的内容还在这里。",
-    generic: "操作没有成功，请再试一次。", tooFast: (wait: string) => `有点太快了，${wait}后再试`, seconds: (n: number) => (n < 60 ? `${n} 秒` : `${Math.ceil(n / 60)} 分钟`), word: (word: string) => `“${word}”不能发，换个说法吧`,
+    generic: "操作没有成功，请再试一次。", tooFast: (wait: string) => `有点太快了，${wait}后再试`, dayLimit: (wait: string) => `今天的次数用完了，大约 ${wait}后再试`, seconds: (n: number) => (n < 60 ? `${n} 秒` : n <= 5400 ? `${Math.ceil(n / 60)} 分钟` : `${Math.ceil(n / 3600)} 小时`), word: (word: string) => `“${word}”不能发，换个说法吧`,
   },
   validation: {
     required: "这里不能为空", length: (min: number, max: number) => `长度要在 ${min} 到 ${max} 个字符之间`, max: (n: number) => `最多 ${n} 个字符`, between: (min: number, max: number) => `填 ${min} 到 ${max} 之间的整数，不能是 0`,
@@ -386,7 +386,7 @@ const en: Dictionary = {
     refunded: (name, n) => `“${name}” wasn't built. You got ${n} bricks back`, expired: "Time ran out before it was full", cancelled: "The person who proposed it cancelled", postDeleted: "An admin deleted your post", commentDeleted: "An admin deleted your reply", reportHandled: "Your report has been handled", titleGranted: "You earned a new title",
   },
   chat: {
-    blockedByThem: "This person isn't accepting your messages.", blockedByMe: "You blocked this person. Unblock them to send messages.", tooFast: "That was too fast. Resend in a moment.", copy: "Copy", copied: "Copied", more: "More actions",
+    blockedByThem: "This person isn't accepting your messages.", blockedByMe: "You blocked this person. Unblock them to send messages.", copy: "Copy", copied: "Copied", more: "More actions",
     search: "Find people or messages", people: "People", history: "Messages", noMatch: (query) => `Nothing matches “${query}”.`, empty: "No messages yet. Search for a name, or open someone's profile and choose Message.", pick: "Pick someone to chat with",
     hello: (name) => `Say hello to ${name}`, limit: "You can send up to 3 messages until they reply.", limited: "Wait for them to reply first.", failed: "Not sent", sent: "Sent", retry: "Resend", write: "Write a message…", send: "Send", sending: "Sending",
     earlier: "Earlier messages", fresh: "New messages", gone: "This account was deleted, so you can't message it.", removed: "This chat was deleted.",
@@ -458,7 +458,7 @@ const en: Dictionary = {
     action: "Report", title: "Report this", reasons: ["Spam or ads", "Abuse or harassment", "Sexual content", "Scam or illegal", "Copied from someone else"], other: "Anything to add? (optional)", submit: "Send report", done: "Got it. We'll tell you when it's handled", pick: "Choose a reason",
   },
   admin: {
-    community: "Community", communityIntro: "Posting limits, blocked words, rules and privacy. Changes apply right away.", limits: "Posting limits", postLimit: "Posts per 10 minutes", replyLimit: "Replies per minute", messageLimit: "Messages per minute", limitsHint: "People over the limit are told how long to wait, and keep what they wrote.", limitRange: "Enter a whole number from 1 to 1000",
+    community: "Community", communityIntro: "Posting limits, blocked words, rules and privacy. Changes apply right away.", limits: "Posting limits", postLimit: "Posts per 10 minutes", replyLimit: "Replies per minute", messageLimit: "Messages per minute", dayPostLimit: "Posts per day", dayReplyLimit: "Replies per day", dayMessageLimit: "Messages per day", limitsHint: "People over the limit are told how long to wait, and keep what they wrote. A day starts with the first one and lasts 24 hours.", limitRange: (max) => `Enter a whole number from 1 to ${max}`,
     words: "Blocked words", wordsHint: "One per line. Posts, replies, nicknames and board proposals containing them can't be sent, even with spaces or symbols in between.", rulesHint: "Leave empty to show the built-in text. Markdown works.", seePage: "See the page", fillDefault: "Start from the built-in text", communitySaved: "Saved and in effect", messageOf: "Private message", contactHint: "We suggest adding an email address people can reach you at.",
     heading: "Admin", overview: "Overview", reports: "Reports", users: "Users", boards: "Boards", announcements: "Announcements", bricks: "Bricks", titles: "Titles", broadcast: "Broadcast", mail: "Mail", forbidden: "Your account can't open this page.",
     members: "Members", posts: "Posts", replies: "Replies", todayPosts: "Posts today", todayReplies: "Replies today", week: "Last 7 days", year: "Last 12 months", waiting: (n) => `${n} ${n === 1 ? "report" : "reports"} to handle`, allClear: "No reports to handle", newMembers: "New members", noData: "No data yet", table: "Show numbers",
@@ -475,7 +475,7 @@ const en: Dictionary = {
     title: "Something went wrong", body: "This page didn't load.", retry: "Try again", home: "Back to home",
     notFoundTitle: "No such floor", notFoundBody: "This page doesn't exist, or it was deleted.",
     unreachable: "Can't reach the forum server. Try again shortly.", offline: "That didn't go through. Check your connection and try again.", session: "Your session expired. Log in again; your text is still here.",
-    generic: "That didn't work. Try again.", tooFast: (wait) => `That was a bit fast. Try again in ${wait}`, seconds: (n) => (n < 60 ? `${n} seconds` : `${Math.ceil(n / 60)} minutes`), word: (word) => `“${word}” isn't allowed here. Try another way to say it`,
+    generic: "That didn't work. Try again.", tooFast: (wait) => `That was a bit fast. Try again in ${wait}`, dayLimit: (wait) => `You've used up today's limit. Try again in about ${wait}`, seconds: (n) => (n < 60 ? `${n} seconds` : n <= 5400 ? `${Math.ceil(n / 60)} minutes` : `${Math.ceil(n / 3600)} hours`), word: (word) => `“${word}” isn't allowed here. Try another way to say it`,
   },
   validation: {
     required: "This can't be empty", length: (min, max) => `Use ${min} to ${max} characters`, max: (n) => `Use at most ${n} characters`, between: (min, max) => `Enter a whole number from ${min} to ${max}, not 0`,
@@ -500,7 +500,7 @@ export const dictionaries: Record<Lang, Dictionary> = { zh, en };
 
 /** 把后端错误码翻译成给人看的话。 */
 export function errorText(dict: Dictionary, code: number, detail?: ErrorDetail): string {
-  if (code === 70036 && detail?.seconds) return dict.errors.tooFast(dict.errors.seconds(detail.seconds));
+  if (code === 70036 && detail?.seconds) return dict.errors[detail.day ? "dayLimit" : "tooFast"](dict.errors.seconds(detail.seconds));
   if (code === 70037 && detail?.word) return dict.errors.word(detail.word);
   if (code === 0) return dict.errors.unreachable;
   if (code === OFFLINE) return dict.errors.offline;

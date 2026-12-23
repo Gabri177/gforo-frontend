@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { BLOCKED_BY_THEM, MESSAGES_PER_PAGE, type ChatUpdate, type Message } from "../chat";
+import { BLOCKED_BY_THEM, MESSAGES_PER_PAGE, TOO_MANY, type ChatUpdate, type Message } from "../chat";
 import type { Session } from "../session";
 import { API_BASE, ApiError, callBackend, CODE } from "./backend";
 import { getSession } from "./queries";
@@ -49,8 +49,14 @@ export async function getMessages(person: number, { chat, after, before }: Range
   return { chat: id, messages: earlier.slice(-MESSAGES_PER_PAGE), more: earlier.length > MESSAGES_PER_PAGE };
 }
 
-type Outcome = "sent" | "limited" | "tooFast" | "blocked" | "failed";
-const REFUSALS: Record<string, Outcome> = { CHAT_LIMIT: "limited", CHAT_TOO_FAST: "tooFast", CHAT_BLOCKED: "blocked" };
+type Outcome = "sent" | "limited" | ApiError;
+const UNDELIVERED = new ApiError(CODE.unreachable, "Message not delivered");
+/** 后端没有收下，是因为什么 */
+function refusal(type: string, content: unknown): Outcome | undefined {
+  if (type === "CHAT_LIMIT") return "limited";
+  if (type === "CHAT_BLOCKED") return new ApiError(BLOCKED_BY_THEM, "Blocked");
+  if (type === "CHAT_TOO_FAST") return new ApiError(TOO_MANY, "Too many messages", 0, JSON.parse(String(content)));
+}
 
 /** 后端只能通过 WebSocket 收私信。发完再发一个心跳，收到心跳的回答就说明前面那条处理过了。 */
 function deliver({ access, device }: Session, to: number, content: string): Promise<Outcome> {
@@ -62,27 +68,26 @@ function deliver({ access, device }: Session, to: number, content: string): Prom
       resolve(outcome);
       socket.close();
     };
-    const timer = setTimeout(() => finish("failed"), 8000);
+    const timer = setTimeout(() => finish(UNDELIVERED), 8000);
     socket.onopen = () => {
       socket.send(JSON.stringify({ type: "chat", content: JSON.stringify({ receiverId: to, content }) }));
       socket.send(JSON.stringify({ type: "ping", content: "" }));
     };
     socket.onmessage = ({ data }) => {
-      const { type } = JSON.parse(String(data)) as { type: string };
-      refused ??= REFUSALS[type];
+      const { type, content } = JSON.parse(String(data)) as { type: string; content: unknown };
+      refused ??= refusal(type, content);
       if (type === "pong") finish(refused ?? "sent");
     };
-    socket.onerror = socket.onclose = () => finish("failed");
+    socket.onerror = socket.onclose = () => finish(UNDELIVERED);
   });
 }
 
 /** 发一条私信，返回 after 之后的新消息。第一次聊时顺便建好会话。 */
-export async function postMessage(session: Session, { to, chat, after, content }: { to: number; chat: number | null; after: number; content: string }): Promise<ChatUpdate | "limited" | "tooFast"> {
+export async function postMessage(session: Session, { to, chat, after, content }: { to: number; chat: number | null; after: number; content: string }): Promise<ChatUpdate | "limited"> {
   await callBackend<null>(`/chat/init/${to}`, { method: "POST", session });
   const outcome = await deliver(session, to, content);
-  if (outcome === "limited" || outcome === "tooFast") return outcome;
-  if (outcome === "blocked") throw new ApiError(BLOCKED_BY_THEM, "Blocked");
-  if (outcome === "failed") throw new ApiError(CODE.unreachable, "Message not delivered");
+  if (outcome === "limited") return outcome;
+  if (outcome !== "sent") throw outcome;
 
   // 后端过一小会儿才写进数据库，等到能查到为止，才算真的发出去了
   let id = chat;

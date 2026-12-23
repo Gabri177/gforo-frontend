@@ -169,7 +169,7 @@ export type ReplyHit = { id: number; content: string; createTime: string; author
 export type ReplyHits = { totalRows: number; hits: ReplyHit[] };
 
 /** 站长能改的社区设置。posts 是每 10 分钟，replies 和 messages 是每分钟；words 一行一个。 */
-export type CommunitySettings = { posts: number; replies: number; messages: number; words: string; rules: string; privacy: string };
+export type CommunitySettings = { posts: number; replies: number; messages: number; dayPosts: number; dayReplies: number; dayMessages: number; words: string; rules: string; privacy: string };
 
 /** 自己发过的一条回复，以及它在哪个帖子里。 */
 export type MyReply = { postInfo: { id: number; title: string } | null; commentInfo: { id: number; content: string; createTime: string; likeCount: number; postId: number } };

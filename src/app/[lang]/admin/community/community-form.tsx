@@ -26,9 +26,13 @@ export function CommunityForm({ settings }: { settings: CommunitySettings }) {
   const showError = useActionError();
   const [pending, run] = useSubmit();
   const schema = useMemo(() => {
-    const rate = z.number(t.admin.limitRange).int(t.admin.limitRange).min(1, t.admin.limitRange).max(COMMUNITY_LIMITS.rate, t.admin.limitRange);
+    const upTo = (max: number) => {
+      const message = t.admin.limitRange(max);
+      return z.number(message).int(message).min(1, message).max(max, message);
+    };
+    const [rate, day] = [upTo(COMMUNITY_LIMITS.rate), upTo(COMMUNITY_LIMITS.day)];
     const text = (max: number) => z.string().max(max, t.validation.max(max));
-    return z.object({ posts: rate, replies: rate, messages: rate, words: text(COMMUNITY_LIMITS.words), rules: text(COMMUNITY_LIMITS.page), privacy: text(COMMUNITY_LIMITS.page) });
+    return z.object({ posts: rate, replies: rate, messages: rate, dayPosts: day, dayReplies: day, dayMessages: day, words: text(COMMUNITY_LIMITS.words), rules: text(COMMUNITY_LIMITS.page), privacy: text(COMMUNITY_LIMITS.page) });
   }, [t]);
   const { register, control, handleSubmit, reset, setValue, formState: { errors, isDirty } } = useForm<CommunitySettings>({ resolver: zodResolver(schema), defaultValues: settings });
   const [rules, privacy] = useWatch({ control, name: ["rules", "privacy"] });
@@ -45,9 +49,12 @@ export function CommunityForm({ settings }: { settings: CommunitySettings }) {
       <section className="panel space-y-4 p-5 sm:p-6">
         <Heading icon={Gauge} tone={2}>{t.admin.limits}</Heading>
         <div className="grid gap-4 sm:grid-cols-3">
-          {([["posts", t.admin.postLimit], ["replies", t.admin.replyLimit], ["messages", t.admin.messageLimit]] as const).map(([name, label]) => (
+          {([
+            ["posts", t.admin.postLimit, COMMUNITY_LIMITS.rate], ["replies", t.admin.replyLimit, COMMUNITY_LIMITS.rate], ["messages", t.admin.messageLimit, COMMUNITY_LIMITS.rate],
+            ["dayPosts", t.admin.dayPostLimit, COMMUNITY_LIMITS.day], ["dayReplies", t.admin.dayReplyLimit, COMMUNITY_LIMITS.day], ["dayMessages", t.admin.dayMessageLimit, COMMUNITY_LIMITS.day],
+          ] as const).map(([name, label, max]) => (
             <Field key={name} id={`community-${name}`} label={label} error={errors[name]?.message} className="flex flex-col justify-between">
-              <Input id={`community-${name}`} type="number" inputMode="numeric" min={1} max={COMMUNITY_LIMITS.rate} inputClassName="tabular-nums" {...described(name)} {...register(name, { valueAsNumber: true })} />
+              <Input id={`community-${name}`} type="number" inputMode="numeric" min={1} max={max} inputClassName="tabular-nums" {...described(name)} {...register(name, { valueAsNumber: true })} />
             </Field>
           ))}
         </div>
@@ -71,7 +78,7 @@ export function CommunityForm({ settings }: { settings: CommunitySettings }) {
           {!value?.trim() && <Button size="sm" onClick={() => setValue(name, BUILT_IN[name][lang], { shouldDirty: true, shouldValidate: true })}>{t.admin.fillDefault}</Button>}
         </section>
       ))}
-      <div className="panel sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 flex justify-end p-3 shadow-lg"><Button type="submit" variant="signal" pending={pending} disabled={!isDirty}>{t.mail.save}</Button></div>
+      <div className="panel sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] flex justify-end p-3 shadow-lg"><Button type="submit" variant="signal" pending={pending} disabled={!isDirty}>{t.mail.save}</Button></div>
     </form>
   );
 }

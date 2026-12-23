@@ -32,7 +32,8 @@ export async function submitReport(input: z.input<typeof reportInput>): Promise<
 }
 
 const rate = z.number().int().min(1).max(COMMUNITY_LIMITS.rate);
-const communityInput = z.object({ posts: rate, replies: rate, messages: rate, words: z.string().max(COMMUNITY_LIMITS.words), rules: z.string().max(COMMUNITY_LIMITS.page), privacy: z.string().max(COMMUNITY_LIMITS.page) });
+const day = z.number().int().min(1).max(COMMUNITY_LIMITS.day);
+const communityInput = z.object({ posts: rate, replies: rate, messages: rate, dayPosts: day, dayReplies: day, dayMessages: day, words: z.string().max(COMMUNITY_LIMITS.words), rules: z.string().max(COMMUNITY_LIMITS.page), privacy: z.string().max(COMMUNITY_LIMITS.page) });
 export async function saveCommunity(input: z.input<typeof communityInput>): Promise<ActionResult> {
   const parsed = communityInput.safeParse(input);
   if (!parsed.success) return INVALID;

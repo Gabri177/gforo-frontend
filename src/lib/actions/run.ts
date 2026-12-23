@@ -4,13 +4,13 @@ import { ApiError, CODE, refreshAccessToken } from "../api/backend";
 import { COOKIE, secondsLeft, sessionCookieOptions, type Session } from "../session";
 
 /** 光有错误码说不清楚时，补上的细节：还要等几秒，或者哪个词不能发。 */
-export type ErrorDetail = { seconds?: number; word?: string };
+export type ErrorDetail = { seconds?: number; /** 是一天的次数用完了，不是手太快 */ day?: boolean; word?: string };
 export type ActionFailure = { ok: false; code: number; session?: "expired"; detail?: ErrorDetail };
 export type ActionResult<T = null> = { ok: true; data: T } | ActionFailure;
 
 export function failure({ code, data }: Pick<ApiError, "code" | "data">): ActionFailure {
-  const { seconds, word } = (data ?? {}) as Record<string, unknown>;
-  const detail: ErrorDetail = { ...(typeof seconds === "number" && { seconds }), ...(typeof word === "string" && { word }) };
+  const { seconds, day, word } = (data ?? {}) as Record<string, unknown>;
+  const detail: ErrorDetail = { ...(typeof seconds === "number" && { seconds, ...(day === true && { day }) }), ...(typeof word === "string" && { word }) };
   return Object.keys(detail).length ? { ok: false, code, detail } : { ok: false, code };
 }
 
