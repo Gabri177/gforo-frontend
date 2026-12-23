@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 import { useCurrentPath } from "./nav-link";
 
 /** 帖子页和聊天窗口的底部留给输入框，写帖子时留给发布按钮，都不显示标签栏。 */
+export const hasTabBar = (path: string) => !/^\/(new|messages\/\d+|post\/\d+(\/edit)?)$/.test(path);
+
 export function TabBarFrame({ label, children }: { label: string; children: ReactNode }) {
-  if (/^\/(new|messages\/\d+|post\/\d+(\/edit)?)$/.test(useCurrentPath())) return null;
+  if (!hasTabBar(useCurrentPath())) return null;
   return (
     <nav aria-label={label} className="tab-bar fixed inset-x-0 bottom-0 z-30 bg-surface pb-[env(safe-area-inset-bottom)] [filter:drop-shadow(0_-1px_0_var(--rule))_drop-shadow(0_-8px_16px_rgb(25_26_23/0.05))] md:hidden">
       {/* 上边是水面，中间鼓起来一块，托着发帖按钮 */}

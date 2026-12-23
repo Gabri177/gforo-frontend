@@ -5,7 +5,9 @@ import { useDictionary } from "@/lib/i18n/client";
 import { useInBrowser } from "@/lib/in-browser";
 import { cn } from "@/lib/utils";
 import { useCurrentPath } from "./nav-link";
+import { useLiveNotices } from "./use-live-notices";
 
+/** 平时有变化会马上推过来，见 useLiveNotices。这是推不过来时的后备 */
 const POLL_MS = 60_000;
 /** 正在看私信时查得勤一点 */
 const CHAT_POLL_MS = 10_000;
@@ -23,7 +25,7 @@ export function useUnread() {
   return useInBrowser() ? unread : { ...NONE, reload: unread.reload };
 }
 
-/** 未读数。换页、回到这个标签页时更新，停留时定时查；没登录就不查。 */
+/** 未读数。有新的马上更新，换页、回到这个标签页时也更新；没登录就不查。 */
 export function UnreadProvider({ children }: { children: ReactNode }) {
   const path = useCurrentPath();
   const [counts, setCounts] = useState(NONE);
@@ -50,6 +52,9 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", check);
     };
   }, [path, version]);
+
+  // 登录了才有砖
+  useLiveNotices(counts.bricks !== null, reload);
 
   return <UnreadContext value={{ ...counts, reload }}>{children}</UnreadContext>;
 }

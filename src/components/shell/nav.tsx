@@ -16,6 +16,7 @@ import { AccountMenu, type Account } from "./account-menu";
 import { BackButton } from "./back-button";
 import { Logo } from "./logo";
 import { GoingStream } from "./going-stream";
+import { HeaderInbox } from "./header-inbox";
 import { GuestLink, NavLink, NewPostLink } from "./nav-link";
 import { TopSearch } from "./search-box";
 import { iconButtonStyles, shellWidth } from "./styles";
@@ -30,7 +31,7 @@ async function getAccount(): Promise<Account | null> {
   };
 }
 
-/** 顶部一条，一直在屏幕上。手机上只留返回、标志和右边的按钮，其余在底部标签栏。 */
+/** 顶部一条，一直在屏幕上。手机上只留返回、标志和右边的按钮，其余在底部标签栏；没有标签栏的页面，铃铛也在这里。 */
 export async function Header() {
   const t = await getDictionary();
   return (
@@ -63,10 +64,7 @@ async function HeaderAccount() {
       {account ? (
         <>
           <Link href="/search" aria-label={t.nav.search} className={cn(iconButtonStyles, "text-ink md:hidden")}><Search className="size-[22px]" aria-hidden /></Link>
-          <InboxLink title={t.nav.inbox} className={cn(iconButtonStyles, "relative text-ink max-md:hidden aria-expanded:bg-ink/6 aria-[current=page]:bg-ink/6")}>
-            <Bell className="size-[22px]" aria-hidden /><span className="sr-only">{t.nav.inbox}</span>
-            <UnreadBadge className="-top-0.5 left-1/2" />
-          </InboxLink>
+          <HeaderInbox />
           <NewPostLink className={buttonStyles({ variant: "signal", className: "mx-1.5 max-md:hidden" })}><Plus className="size-[18px]" strokeWidth={2.8} aria-hidden />{t.nav.newPost}</NewPostLink>
         </>
       ) : (

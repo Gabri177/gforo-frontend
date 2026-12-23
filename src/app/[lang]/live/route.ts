@@ -1,3 +1,4 @@
+import { STREAM_HEADERS } from "@/lib/api/backend";
 import { watchPosts } from "@/lib/api/live";
 import type { NewPost } from "@/lib/api/types";
 
@@ -40,6 +41,5 @@ export function GET(request: Request) {
     },
     cancel: () => stop.abort(),
   });
-  // no-transform：压缩会把消息攒在一起；X-Accel-Buffering：nginx 也不要攒
-  return new Response(body, { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" } });
+  return new Response(body, { headers: STREAM_HEADERS });
 }

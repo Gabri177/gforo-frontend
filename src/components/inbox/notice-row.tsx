@@ -1,4 +1,4 @@
-import { AtSign, Award, Bookmark, Heart, type LucideIcon, Mail, Megaphone, MessageCircle, ShieldAlert, UserPlus } from "lucide-react";
+import { AtSign, Award, Bookmark, Heart, type LucideIcon, Mail, Megaphone, MessageCircle, MessageSquareQuote, ShieldAlert, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { BrickIcon } from "@/components/brick/brick-icon";
 import { Avatar } from "@/components/ui/avatar";
@@ -56,10 +56,11 @@ export function NoticeRow({ notice, t, lang, now, titles, peek }: Props) {
   const action = ({
     0: t.notifications.replied, 1: t.notifications.commented, 2: likedComment ? t.notifications.likedComment : t.notifications.likedPost, 3: t.notifications.followed, 4: t.notifications.messaged,
     8: comment ? t.notifications.mentionedComment : t.notifications.mentionedPost, 9: t.notifications.favoriteReply(saved),
+    10: comment ? t.notifications.quotedInComment : t.notifications.quotedInPost,
   } as Record<number, string | undefined>)[type];
   const brick = type === 7 ? brickNotice(notice, t) : null;
   const tipped = brick !== null && !brick.to;
-  const aboutContent = type <= 2 || type === 8 || type === 9 || tipped;
+  const aboutContent = type <= 2 || type >= 8 || tipped;
   // 收藏的帖子有新回复时，直接去最新的那一层
   const target = comment ? { comment: comment.id, post: comment.postId } : post && { post: post.id, ...(type === 9 && { latest: 1 }) };
   const gone = aboutContent && !target;
@@ -71,7 +72,7 @@ export function NoticeRow({ notice, t, lang, now, titles, peek }: Props) {
 
   const Icon = brick ? BrickIcon : type === 5 ? Megaphone : admin?.icon ?? (type === 3 ? UserPlus : Mail);
   // 头像角上的小图标：回复、赞、送砖，不看字也分得清
-  const Sign: [Icon, number?] | undefined = tipped ? [BrickIcon] : ({ 0: [MessageCircle, 7], 1: [MessageCircle, 7], 2: [Heart, 4], 3: [UserPlus, 5], 8: [AtSign, 3], 9: [Bookmark, 2] } as Record<number, [Icon, number]>)[type];
+  const Sign: [Icon, number?] | undefined = tipped ? [BrickIcon] : ({ 0: [MessageCircle, 7], 1: [MessageCircle, 7], 2: [Heart, 4], 3: [UserPlus, 5], 8: [AtSign, 3], 9: [Bookmark, 2], 10: [MessageSquareQuote, 1] } as Record<number, [Icon, number]>)[type];
   const heading = type === 5 ? notice.title || t.notifications.system : tipped ? undefined : brick?.text ?? admin?.text ?? (type === 7 ? t.notifications.system : undefined);
   const quote = type === 5 ? notice.content : brick?.to ? brick.quote : admin ? admin.quote : comment ? toPlainText(comment.content) : post?.title;
 

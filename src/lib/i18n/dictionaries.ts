@@ -138,7 +138,7 @@ const zh = {
     saved: "板块已保存", added: (name: string) => `已新建板块“${name}”`, forbidden: "只有管理员可以管理板块。",
   },
   notifications: {
-    mentionedPost: "在帖子里 @ 了你", mentionedComment: "在回复里 @ 了你", favoriteReply: (n: number) => (n > 1 ? `等人回了你收藏的帖子，新增 ${n} 条` : "回复了你收藏的帖子"),
+    mentionedPost: "在帖子里 @ 了你", mentionedComment: "在回复里 @ 了你", quotedInPost: "在帖子里引用了你的帖子", quotedInComment: "在回复里引用了你的帖子", favoriteReply: (n: number) => (n > 1 ? `等人回了你收藏的帖子，新增 ${n} 条` : "回复了你收藏的帖子"),
     all: "全部", unread: "未读", readAll: "全部标为已读", read: "知道了", isNew: "未读", empty: "还没有通知。有人回复或点赞你时，会出现在这里。", emptyUnread: "没有未读通知。", seeAll: "看全部通知", offline: "消息没取到，请检查网络后再试。", signedOut: "登录过期了，重新登录就能看。", gone: "内容已被删除",
     replied: "回复了你", commented: "回复了你的帖子", likedPost: "赞了你的帖子", likedComment: "赞了你的回复", followed: "关注了你", messaged: "给你发了私信", system: "系统通知",
     tippedPost: (n: number) => `给你的帖子送了 ${n} 块砖`, tippedComment: (n: number) => `给你的回复送了 ${n} 块砖`, granted: (n: number) => (n > 0 ? `论坛发给你 ${n} 块砖` : `论坛收回了 ${-n} 块砖`), built: (name: string) => `你添过砖的板块“${name}”建好了`,
@@ -389,7 +389,7 @@ const en: Dictionary = {
     saved: "Board saved", added: (name) => `Added “${name}”`, forbidden: "Only admins can manage boards.",
   },
   notifications: {
-    mentionedPost: "mentioned you in a post", mentionedComment: "mentioned you in a reply", favoriteReply: (n) => (n > 1 ? `and others added ${n} replies to a post you saved` : "replied to a post you saved"),
+    mentionedPost: "mentioned you in a post", mentionedComment: "mentioned you in a reply", quotedInPost: "quoted your post in theirs", quotedInComment: "quoted your post in a reply", favoriteReply: (n) => (n > 1 ? `and others added ${n} replies to a post you saved` : "replied to a post you saved"),
     all: "All", unread: "Unread", readAll: "Mark all as read", read: "Got it", isNew: "Unread", empty: "Nothing yet. Replies and likes will show up here.", emptyUnread: "No unread notifications.", seeAll: "See all", offline: "Couldn't load this. Check your connection and try again.", signedOut: "Your session expired. Log in again to see these.", gone: "This was deleted",
     replied: "replied to you", commented: "replied to your post", likedPost: "liked your post", likedComment: "liked your reply", followed: "followed you", messaged: "sent you a message", system: "System",
     tippedPost: (n) => `gave your post ${n} ${n === 1 ? "brick" : "bricks"}`, tippedComment: (n) => `gave your reply ${n} ${n === 1 ? "brick" : "bricks"}`, granted: (n) => (n > 0 ? `The forum gave you ${n} bricks` : `The forum took back ${-n} bricks`), built: (name) => `“${name}”, a board you backed, is open`,

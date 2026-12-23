@@ -1,5 +1,5 @@
 import "server-only";
-import { API_BASE, callBackend } from "./backend";
+import { callBackend, openStream } from "./backend";
 import { displayName, type Author, type NewPost, type PostPage } from "./types";
 
 /**
@@ -65,13 +65,13 @@ async function listen(signal: AbortSignal) {
   const silence = new AbortController();
   let timer = setTimeout(() => silence.abort(), SILENT_MS);
   try {
-    const response = await fetch(`${API_BASE}/post/stream`, { headers: { Accept: "text/event-stream" }, cache: "no-store", signal: AbortSignal.any([signal, silence.signal]) });
-    if (!response.ok || !response.body) throw new Error(`stream ${response.status}`);
+    const stream = await openStream("/post/stream", AbortSignal.any([signal, silence.signal]));
+    if (!stream) throw new Error("no stream");
     // 先连上再对一遍，中间发的帖子才不会漏
     await catchUp(signal);
     let buffer = "";
     const decoder = new TextDecoder();
-    for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+    for await (const chunk of stream as unknown as AsyncIterable<Uint8Array>) {
       clearTimeout(timer);
       timer = setTimeout(() => silence.abort(), SILENT_MS);
       const messages = (buffer + decoder.decode(chunk, { stream: true })).split("\n\n");

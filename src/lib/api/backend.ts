@@ -34,15 +34,25 @@ type Options = {
   next?: { revalidate?: number; tags?: string[] };
 };
 
+const sessionHeaders = ({ access, device }: Session) => ({ Authorization: `Bearer ${access}`, "gforo-deviceId": device });
+
+/** 连上后端的推送（SSE）。连不上时返回 null。 */
+export async function openStream(path: string, signal: AbortSignal, session?: Session): Promise<ReadableStream<Uint8Array> | null> {
+  const response = await fetch(`${API_BASE}${path}`, { headers: { Accept: "text/event-stream", ...(session && sessionHeaders(session)) }, cache: "no-store", signal });
+  if (response.ok) return response.body;
+  await response.body?.cancel();
+  return null;
+}
+
+/** 推给浏览器时用。no-transform：压缩会把消息攒在一起；X-Accel-Buffering：nginx 也不要攒。 */
+export const STREAM_HEADERS = { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" };
+
 export async function callBackend<T>(path: string, options: Options = {}): Promise<T> {
   const { method = "GET", body, session, visitor, timeoutMs = 10_000, next } = options;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (visitor) headers["X-Forwarded-For"] = visitor;
-  if (session) {
-    headers.Authorization = `Bearer ${session.access}`;
-    headers["gforo-deviceId"] = session.device;
-  }
+  if (session) Object.assign(headers, sessionHeaders(session));
 
   let status = 0;
   let payload: { code: number; message: string; data: T };

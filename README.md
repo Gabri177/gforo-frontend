@@ -67,6 +67,8 @@ npm run lint
 - 登录状态放在 httpOnly cookie 里，浏览器脚本读不到。`src/proxy.ts` 会在快过期时自动续期。
 - 网址不带语言。`src/proxy.ts` 按 cookie 或浏览器语言，在内部改写到 `/zh` 或 `/en`。
 - 新帖推送用 SSE：后端 `/api/post/stream` → `src/lib/api/live.ts`（整个 Next 进程只连一条）→ 浏览器连 `/live`。前面有 nginx 时，这两个地址都不能开缓冲（响应里已经带 `X-Accel-Buffering: no`），读超时要大于 30 秒。正式环境最好开 HTTP/2，不然一个浏览器对同一个网站只能同时开 6 条连接。
+- 通知和私信的未读数也是推的：后端 `/api/notification/stream`（要登录，只说“有变化”，不带内容）→ `/unread/live` 原样转给浏览器 → `use-live-notices.ts` 去查一次 `/unread`。同一个浏览器开几页都只连一条，用 Web Locks 排队，再用 BroadcastChannel 告诉别的页。推不过来时，每分钟查一次。
+- 谁会收到提醒：被回复的、被 @ 的、被引用的帖子的作者、收藏了帖子的，同一条内容每人只收一次；@ 和引用一共最多 10 个人。编辑时只提醒新加上的。规则在后端 `ReplyNotifier`。
 - 登录不换页：`src/components/auth/login-here.tsx` 在外面统一拦下要登录的链接，卡片从点的地方长出来，登录完接着做刚才的事。去 `/new`、`/user/…` 这类页面的自动生效；直接去登录页的加 `data-ask`（写给谁看的那句话）和 `data-intent`（登录后接着做什么）。操作失败时用 `useActionError()(result, retry)`，登录过期会原地登录再重试。
 - 社区规则和隐私说明也不换页：`src/components/community/community-here.tsx` 拦下 `/rules` 和 `/privacy` 的链接，就地弹出来，文字从 `/community` 取。加新入口时写普通的 `<a href="/rules">` 就行。整页还留着，给直接打开网址的人和搜索引擎。从点的地方长出来的卡片共用 `.spring-card` 和 `src/lib/source.ts`。
 - 就地弹出的卡片都用 `src/components/ui/here-card.tsx`（社区规则、公告）。卡片里的站内链接写 `ReadyLink`，它会顶替卡片那条历史记录，按一次返回就回到原来的页面。

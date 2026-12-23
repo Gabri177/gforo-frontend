@@ -379,7 +379,7 @@
 .panel.inner { --glow: var(--raised); }
 .prose-post .quote-card { --glow: var(--block); }
 .prose-post .mention { text-decoration: none; }
-@media (hover: hover) { .prose-post a.quote-card:hover { --glow: color-mix(in srgb, var(--ink) 9%, var(--surface)); } }
+@media (hover: hover) { .prose-post a.quote-card:hover { /* 影子会被正文的边切直，这里只变色 */ filter: none; --glow: color-mix(in srgb, var(--ink) 9%, var(--surface)); } }
 .floor:not(.panel) { --glow: transparent; position: relative; isolation: isolate; }
 .floor:not(.panel)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--glow); @apply rounded-pond; }
 
