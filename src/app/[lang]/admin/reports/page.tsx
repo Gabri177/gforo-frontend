@@ -1,4 +1,4 @@
-import { CircleCheck, Flag, MessagesSquare } from "lucide-react";
+import { CircleCheck, Flag, Inbox, MessagesSquare, ThumbsUp } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -46,11 +46,12 @@ async function Reports({ searchParams }: Pick<PageProps<"/[lang]/admin/reports">
   };
   if (page > last) redirect(href(last));
   const labels = { pending: t.admin.pending, approved: t.admin.handled, rejected: t.admin.dismissed };
+  const icons = { pending: Inbox, approved: CircleCheck, rejected: ThumbsUp };
   return (
     <>
-      <div className="mb-3"><SortTabs items={TABS.map((name) => ({ href: href(1, name), label: labels[name], active: name === tab }))} /></div>
+      <div className="mb-3"><SortTabs items={TABS.map((name) => ({ href: href(1, name), label: labels[name], icon: icons[name], active: name === tab }))} /></div>
       {reports.length
-        ? <ul className="space-y-3">{reports.map((report) => <ReportCard key={report.id} report={report} pending={tab === "pending"} t={t} lang={lang} now={now} />)}</ul>
+        ? <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-4">{reports.map((report) => <ReportCard key={report.id} report={report} pending={tab === "pending"} t={t} lang={lang} now={now} />)}</ul>
         : <Empty pet={tab === "pending" ? "happy" : "asleep"} icon={tab === "pending" ? CircleCheck : Flag} tone={tab === "pending" ? 5 : 7}>{tab === "pending" ? t.admin.noReports : t.admin.noHandled}</Empty>}
       <Pagination page={page} last={last} href={href} t={t} />
     </>

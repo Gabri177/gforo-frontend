@@ -1,5 +1,6 @@
 "use client";
 
+import { Send } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -12,6 +13,7 @@ import { saveMailSettings, sendTestMail } from "@/lib/actions/mail";
 import type { MailEncryption, MailSettings } from "@/lib/api/types";
 import { attempt } from "@/lib/attempt";
 import { useDictionary } from "@/lib/i18n/client";
+import { Heading } from "../../heading";
 
 const PRESETS: { name: string; host: string; port: string; encryption: MailEncryption }[] = [
   { name: "Gmail", host: "smtp.gmail.com", port: "587", encryption: "STARTTLS" },
@@ -117,9 +119,9 @@ export function TestMailForm({ disabled }: { disabled: boolean }) {
 
   return (
     <form onSubmit={send} noValidate className="panel p-5 sm:p-7">
-      <h2 className="text-xl font-extrabold">{t.mail.testHeading}</h2>
+      <Heading icon={Send} tone={3}>{t.mail.testHeading}</Heading>
       <p className="mt-1 mb-4 text-muted">{t.mail.testIntro}</p>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end lg:flex-col lg:items-stretch">
         <Field id="mail-test-to" label={t.mail.testTo} className="flex-1">
           <Input id="mail-test-to" type="email" value={to} onChange={(event) => setTo(event.target.value)} placeholder="you@example.com" disabled={disabled} aria-describedby="mail-test-result" />
         </Field>

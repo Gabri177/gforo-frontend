@@ -36,12 +36,14 @@ async function Broadcasts({ searchParams }: Pick<PageProps<"/[lang]/admin/broadc
   const href = (n: number) => (n > 1 ? `/admin/broadcast?page=${n}` : "/admin/broadcast");
   if (page > last) redirect(href(last));
   return (
-    <div className="space-y-4">
+    <div className={page === 1 ? "grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[repeat(2,minmax(0,1fr))]" : undefined}>
       {page === 1 && <BroadcastForm />}
+      <div className="min-w-0">
       {items.length
         ? <BroadcastList items={items.map(({ createTime, ...item }) => ({ ...item, time: timeAgo(createTime, lang, now) }))} canDelete={can(user, "sys-notification:delete:any")} />
         : <Empty pet="asleep" icon={Radio} tone={6}>{t.admin.noBroadcasts}</Empty>}
       <Pagination page={page} last={last} href={href} t={t} />
+      </div>
     </div>
   );
 }

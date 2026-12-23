@@ -18,6 +18,8 @@ const announcementInput = z.object({
   description: text(MAX.description),
   imageUrl: z.union([z.literal(""), imageSrc(MAX.imageUrl)]),
   targetUrl: z.string().trim().max(MAX.targetUrl).refine((value) => !value || isTarget(value)),
+  postIds: z.array(id).max(MAX.posts),
+  openPost: z.boolean(),
 });
 
 const done = (result: ActionResult<unknown>): ActionResult => {
@@ -39,4 +41,11 @@ export async function saveAnnouncement(input: z.input<typeof announcementInput>)
 export async function deleteAnnouncement(announcementId: number): Promise<ActionResult> {
   if (!id.safeParse(announcementId).success) return { ok: false, code: 40018 };
   return done(await runAsUser((session) => callBackend<unknown>(`/layout/carousel/${announcementId}`, { method: "DELETE", session })));
+}
+
+/** 按给的顺序排，第一个显示在最上面。 */
+export async function sortAnnouncements(ids: number[]): Promise<ActionResult> {
+  const parsed = z.array(id).min(1).max(500).safeParse(ids);
+  if (!parsed.success) return { ok: false, code: 40018 };
+  return done(await runAsUser((session) => callBackend<unknown>("/layout/carousel/order", { method: "PUT", body: { ids: parsed.data }, session })));
 }

@@ -2,8 +2,9 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, type ComponentProps } from "react";
+import { use, useEffect, useEffectEvent, useRef, type ComponentProps } from "react";
 import { useGoing } from "@/lib/going";
+import { InCard } from "./in-card";
 
 type Props = Omit<ComponentProps<typeof Link>, "href" | "prefetch" | "onPointerEnter" | "onFocus" | "ref"> & {
   href: string;
@@ -24,6 +25,7 @@ const saving = () => (navigator as Navigator & { connection?: { saveData?: boole
 export function ReadyLink({ href, likely = false, children, ...props }: Props) {
   const router = useRouter();
   const link = useRef<HTMLAnchorElement>(null);
+  const inCard = use(InCard);
   const prepare = () => router.prefetch(href, { kind: "full" });
   const prepareSeen = useEffectEvent(prepare);
   useEffect(() => {
@@ -36,7 +38,7 @@ export function ReadyLink({ href, likely = false, children, ...props }: Props) {
     observer.observe(link.current);
     return () => { clearTimeout(timer); observer.disconnect(); };
   }, [likely, href]);
-  return <Link ref={link} href={href} onPointerEnter={prepare} onFocus={prepare} {...props}>{children}<LinkGoing /></Link>;
+  return <Link ref={link} href={href} replace={inCard} onPointerEnter={prepare} onFocus={prepare} {...props}>{children}<LinkGoing /></Link>;
 }
 
 /** 放在 Link 里面：点了以后下一页迟迟不来，顶部就有水流过去，知道点到了。 */

@@ -106,9 +106,9 @@ export async function searchPosts(keyword: string, page: number): Promise<PostPa
 }
 
 export async function getAnnouncements(): Promise<Announcement[]> {
-  const items = await shared<Announcement[] | null>("/layout", { revalidate: 60, tags: [LAYOUT_TAG] });
+  const items = await shared<Announcement[] | null>("/layout", { revalidate: 60, tags: [LAYOUT_TAG, FEED_TAG] });
   // 链接由管理员填写，只接受网页地址和站内路径。
-  return (items ?? []).map((item) => ({ ...item, imageUrl: item.imageUrl === NO_ICON ? null : item.imageUrl, targetUrl: item.targetUrl && /^(https?:\/\/|\/(?!\/))/i.test(item.targetUrl) ? item.targetUrl : null }));
+  return (items ?? []).map((item) => ({ ...item, posts: item.posts ?? [], imageUrl: item.imageUrl === NO_ICON ? null : item.imageUrl, targetUrl: item.targetUrl && /^(https?:\/\/|\/(?!\/))/i.test(item.targetUrl) ? item.targetUrl : null }));
 }
 
 /** 最接近建成的两个新板块提议，给首页和板块页的入口用。 */

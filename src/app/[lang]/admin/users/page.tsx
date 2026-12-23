@@ -57,13 +57,13 @@ async function Users({ searchParams }: Pick<PageProps<"/[lang]/admin/users">, "s
       <UserSearch key={query} query={query} />
       <p role="status" className="my-3 px-1 text-sm text-muted">{users.length ? t.admin.people(totalRows) : t.admin.noUser(query)}</p>
       {users.length > 0 && (
-        <ul className="panel p-2">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
           {users.map((person) => {
             const roles = person.accessControl?.roles ?? [];
             const name = displayName(person, t.thread.deletedUser);
             const special = roles.filter((role) => role !== "ROLE_USER");
             return (
-              <li key={person.id} className={cn("flex items-center gap-3.5 p-2.5 sm:px-3", person.status !== USER_STATUS.normal && "text-muted")}>
+              <li key={person.id} className={cn("panel flex items-center gap-3.5 p-4", person.status !== USER_STATUS.normal && "text-muted")}>
                 <Avatar src={person.headerUrl} name={name} className="size-11" />
                 <div className="min-w-0 flex-1 leading-snug">
                   <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">

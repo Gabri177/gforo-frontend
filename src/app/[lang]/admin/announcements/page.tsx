@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Await } from "@/components/ui/await";
 import { PageTitle } from "@/components/ui/page-title";
+import { toAnnouncementItems } from "@/lib/api/briefs";
 import { getAnnouncements, getCurrentUser } from "@/lib/api/queries";
 import { getDictionary } from "@/lib/i18n/server";
 import { can } from "@/lib/permissions";
@@ -26,5 +27,5 @@ async function AnnouncementPanel() {
   const [t, user] = await Promise.all([getDictionary(), getCurrentUser()]);
   if (!user) redirect("/login?next=/admin/announcements");
   if (!can(user, "carousel:update:any")) return <p className="panel p-6 font-medium">{t.announcementAdmin.forbidden}</p>;
-  return <AnnouncementManager items={await getAnnouncements()} />;
+  return <AnnouncementManager items={await toAnnouncementItems(await getAnnouncements(), t)} />;
 }

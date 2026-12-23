@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ComponentProps, type CSSProperties } from "react";
-import { play } from "@/lib/motion";
+import { calm, play } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const ACTIVE = "[aria-current]:not([aria-current='false']),[aria-pressed='true']";
@@ -13,6 +13,14 @@ const REMEMBER_MS = 2500;
 
 const css = ({ x, y, w, h }: Box) => ({ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
 const same = (a: Box, b: Box) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h) < 1;
+
+/** 一行放不下、横着滑的时候，把选中的那个滑到中间。只动这一行，不带着整页跑。 */
+function bringIn(strip: HTMLElement | null, spot: HTMLElement, moving: boolean) {
+  if (!strip || strip.scrollWidth <= strip.clientWidth || !/auto|scroll/.test(getComputedStyle(strip).overflowX)) return;
+  const [outer, inner] = [strip.getBoundingClientRect(), spot.getBoundingClientRect()];
+  if (inner.left >= outer.left + 24 && inner.right <= outer.right - 24) return;
+  strip.scrollBy({ left: inner.left + inner.width / 2 - outer.left - outer.width / 2, behavior: moving && !calm() ? "smooth" : "instant" });
+}
 
 type Props = ComponentProps<"div"> & { /** 同一个 id 的换页后接着流 */ id: string; /** 水的颜色 */ color?: string };
 
@@ -60,6 +68,7 @@ export function Flow({ id, color = "var(--surface)", className, children, ...pro
       Object.assign(lead.style, css(box));
       host.dataset.flow = "";
       if (from && !same(from, box)) move(from, box);
+      bringIn(host.parentElement, spot, shown !== null);
       shown = box;
       lastSeen.set(id, { box, at: performance.now() });
     };

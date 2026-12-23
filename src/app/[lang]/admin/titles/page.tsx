@@ -1,4 +1,4 @@
-import { Award } from "lucide-react";
+import { Award, TrendingUp } from "lucide-react";
 import type { Metadata } from "next";
 import { SortTabs } from "@/components/post/feed";
 import { Await } from "@/components/ui/await";
@@ -33,7 +33,7 @@ async function Titles({ searchParams }: Pick<PageProps<"/[lang]/admin/titles">, 
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <SortTabs items={[{ href: "/admin/titles", label: t.titleAdmin.awards, active: !level }, { href: "/admin/titles?tab=levels", label: t.titleAdmin.levels, active: level }]} />
+        <SortTabs items={[{ href: "/admin/titles", label: t.titleAdmin.awards, icon: Award, active: !level }, { href: "/admin/titles?tab=levels", label: t.titleAdmin.levels, icon: TrendingUp, active: level }]} />
         {can(user, "title:add:any") && <AddTitle level={level} used={all.map(({ iconUrl }) => iconUrl)} />}
       </div>
       <TitleList key={tab?.toString()} titles={titles} />

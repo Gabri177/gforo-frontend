@@ -13,7 +13,9 @@ import { Columns } from "@/components/shell/columns";
 import { Swap } from "@/components/ui/page-flow";
 import { Await } from "@/components/ui/await";
 import { ApiError } from "@/lib/api/backend";
+import { toAnnouncementItems } from "@/lib/api/briefs";
 import { getAnnouncements, getBlockedIds, getBoards, getCurrentUser, getFeed, PAGE_SIZE } from "@/lib/api/queries";
+import { knownId } from "@/lib/api/types";
 import { parseVisited, VISITED_COOKIE } from "@/lib/boards";
 import { feedHref, feedOrder } from "@/lib/feed";
 import { getDictionary, getLang } from "@/lib/i18n/server";
@@ -39,12 +41,15 @@ export default async function HomePage({ searchParams }: PageProps<"/[lang]">) {
 }
 
 async function HomeAnnouncements({ place }: { place: "aside" | "strip" }) {
-  const items = await getAnnouncements().catch((error) => {
+  const [items, blocked] = await Promise.all([getAnnouncements().catch((error) => {
     // 公告取不到时，首页其他内容照常显示。
     if (error instanceof ApiError) return [];
     throw error;
-  });
-  return items.length > 0 && <Announcements items={items} place={place} />;
+  }), getBlockedIds()]);
+  if (!items.length) return null;
+  // 拉黑了的人发的帖子，公告里也不带出来
+  const seen = items.map((item) => ({ ...item, posts: item.posts.filter(({ user }) => !blocked.has(knownId(user) ?? 0)) }));
+  return <Announcements items={await toAnnouncementItems(seen, await getDictionary())} place={place} />;
 }
 
 /** 常去的排最前面，后面是最近热闹的。 */

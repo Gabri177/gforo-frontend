@@ -67,9 +67,9 @@ export function BroadcastList({ items, canDelete }: { items: Item[]; canDelete: 
   });
   return (
     <>
-      <ul className="panel p-2">
+      <ul className="space-y-3">
         {items.map((item) => (
-          <li key={item.id} className="flex items-start gap-4 px-3 py-3">
+          <li key={item.id} className="panel flex items-start gap-4 p-4 sm:p-5">
             <div className="min-w-0 flex-1 leading-snug"><h2 className="font-semibold wrap-anywhere">{item.title}</h2><p className="mt-0.5 line-clamp-3 text-[15px] text-muted wrap-anywhere whitespace-pre-line">{item.content}</p><p className="mt-1 text-[13px] text-muted">{item.time}</p></div>
             {canDelete && <Button size="sm" variant="ghost" className="px-3" aria-label={`${t.admin.takeBack}: ${item.title}`} onClick={() => setRemoving(item)}>{t.admin.takeBack}</Button>}
           </li>

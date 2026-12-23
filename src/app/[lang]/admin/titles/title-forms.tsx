@@ -46,12 +46,12 @@ export function TitleList({ titles }: { titles: ManagedTitle[] }) {
         </label>
       )}
       {shown.length ? (
-        <ul className="panel p-2">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
           {shown.map((title) => (
-            <li key={title.id} className="badge-host relative flex items-center gap-3.5 wash p-3">
+            <li key={title.id} className="panel badge-host flex items-center gap-3.5 p-4">
               <Badge art={title} level={isLevel(title)} className="size-12" />
               <div className="min-w-0 flex-1 leading-snug">
-                <h2 className="truncate font-semibold"><Link href={`/admin/titles/${title.id}`} title={title.name} className="after:absolute after:inset-0">{title.name}</Link></h2>
+                <h2 className="truncate font-semibold"><Link href={`/admin/titles/${title.id}`} title={title.name} className="cover after:absolute after:inset-0">{title.name}</Link></h2>
                 <p className="truncate text-sm text-muted">{[isLevel(title) && t.titles.needs((title.conditionValue ?? 0).toLocaleString("en-US")), !!title.fileMb && t.titles.carries(formatSize(title.fileMb * 1024 * 1024)), title.description].filter(Boolean).join(" · ")}</p>
               </div>
               <span className="shrink-0 text-sm text-muted tabular-nums">{t.titleAdmin.people(title.holders)}</span>

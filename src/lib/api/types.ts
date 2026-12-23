@@ -65,7 +65,7 @@ export type Category = { id: number; name: string };
 /** 板块管理页用的，包括已隐藏的板块。 */
 export type ManagedBoard = Pick<Board, "id" | "name" | "description" | "iconUrl"> & { visible: boolean; categoryId: number };
 
-export type Announcement = { id: number; imageUrl: string | null; title: string | null; description: string | null; targetUrl: string | null };
+export type Announcement = { id: number; imageUrl: string | null; title: string | null; description: string | null; targetUrl: string | null; /** 点公告直接打开第一个帖子 */ openPost: boolean; posts: PostSummary[]; /** 有几个帖子已经看不到了 */ missingPosts: number };
 
 export type Statistics = { totalUsers: number; activeUsers: number; totalPosts: number; totalComments: number; newPostsToday: number; newCommentsToday: number };
 export type DayStats = { date: string; activeUsers: number; postCount: number; commentCount: number };

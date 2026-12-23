@@ -1,20 +1,16 @@
 "use client";
 
-import { CloudOff, ScrollText, ShieldCheck, X, type LucideIcon } from "lucide-react";
-import { usePathname } from "next/navigation";
-import { Dialog } from "radix-ui";
-import { createContext, createElement, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { CloudOff, ScrollText, ShieldCheck, type LucideIcon } from "lucide-react";
+import { createContext, createElement, use, useCallback, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { wantsNewTab } from "@/components/inbox/notice-link";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Flow } from "@/components/ui/flow";
-import { Grow } from "@/components/ui/grow";
-import { keepOpenForToast } from "@/components/ui/modal";
-import { useBackCloses } from "@/components/use-back-closes";
+import { HereCard } from "@/components/ui/here-card";
 import type { Notice } from "@/lib/community";
 import { useDictionary } from "@/lib/i18n/client";
 import { latePart } from "@/lib/late-part";
-import { growFrom, middle, type Source } from "@/lib/source";
+import { middle, type Source } from "@/lib/source";
 
 export type NoticeTexts = Record<Notice, string>;
 
@@ -54,12 +50,12 @@ const noticeOf = (target: EventTarget) => {
  * 在外面统一拦下链接，帖子里贴的也算；脚本没加载完、想在新标签页打开时，照常去整页。
  */
 export function CommunityHere({ children }: { children: ReactNode }) {
+  const t = useDictionary();
   const from = useRef<Source>({ x: 0, y: 0, element: null });
   const [name, setName] = useState<Notice>("rules");
   const [open, setOpen] = useState(false);
   const { texts, ask, retry } = useTexts();
   const close = useCallback(() => setOpen(false), []);
-  useBackCloses(open, close);
 
   const read = useCallback((next: Notice, source: Source) => {
     void ask();
@@ -80,65 +76,26 @@ export function CommunityHere({ children }: { children: ReactNode }) {
     <ReadContext value={read}>
       <div className="contents" onClickCapture={onClickCapture} onPointerDownCapture={(event) => { if (noticeOf(event.target)?.name) void ask(); }}>
         {children}
-        <Dialog.Root open={open} onOpenChange={setOpen}>
-          <Dialog.Portal>
-            <Dialog.Overlay className="veil fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px]" />
-            <Dialog.Content aria-describedby={undefined} onInteractOutside={keepOpenForToast}
-              onOpenAutoFocus={(event) => { event.preventDefault(); (event.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-reading]")?.focus({ preventScroll: true }); }}
-              onCloseAutoFocus={(event) => { event.preventDefault(); if (from.current.element?.isConnected) from.current.element.focus({ preventScroll: true }); }}
-              style={{ "--card": "38rem" } as CSSProperties} className="spring-card fixed z-50 isolate flex flex-col outline-none">
-              <Reader name={name} onName={setName} texts={texts} retry={retry} from={from} onLeave={close} />
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
+        <HereCard open={open} onClose={close} from={from} title={t.nav[name]} part={name} header={
+          <Flow id="community" color="var(--raised)" className="flex min-w-0 gap-1">
+            {TABS.map(([key, Icon]) => (
+              <button key={key} type="button" aria-pressed={name === key} onClick={() => setName(key)}
+                className="group flex h-10 items-center gap-2 rounded-drop px-3 font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-pressed:bg-raised aria-pressed:text-ink sm:px-4">
+                <Icon className="size-[18px] shrink-0 group-aria-pressed:text-award max-[23rem]:hidden" aria-hidden />{t.nav[key]}
+              </button>
+            ))}
+          </Flow>
+        }><Reading name={name} texts={texts} retry={retry} /></HereCard>
       </div>
     </ReadContext>
   );
 }
 
-type ReaderProps = { name: Notice; onName: (name: Notice) => void; texts: NoticeTexts | "failed" | null; retry: () => void; from: RefObject<Source>; onLeave: () => void };
-
-function Reader({ name, onName, texts, retry, from, onLeave }: ReaderProps) {
+function Reading({ name, texts, retry }: { name: Notice; texts: NoticeTexts | "failed" | null; retry: () => void }) {
   const t = useDictionary();
   const Text = body.usePart();
-  const scroller = useRef<HTMLDivElement>(null);
-  // 点了里面的链接，换到别的页面后，不留在屏幕上
-  const path = usePathname();
-  const [openedOn] = useState(path);
-  useEffect(() => { if (path !== openedOn) onLeave(); }, [path, openedOn, onLeave]);
-
-  useLayoutEffect(() => {
-    const card = scroller.current?.closest<HTMLElement>(".spring-card");
-    if (card) growFrom(card, from.current);
-  }, [from]);
-  useLayoutEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [name]);
-  return (
-    <>
-      <Dialog.Title className="sr-only">{t.nav[name]}</Dialog.Title>
-      <div aria-hidden className="shore-top absolute inset-0 -z-1 bg-surface md:hidden" />
-      <div aria-hidden className="panel lifted absolute inset-0 -z-1 max-md:hidden" />
-      <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-1 md:px-5 md:pt-4">
-        <Flow id="community" color="var(--raised)" className="flex min-w-0 gap-1">
-          {TABS.map(([key, Icon]) => (
-            <button key={key} type="button" aria-pressed={name === key} onClick={() => onName(key)}
-              className="group flex h-10 items-center gap-2 rounded-drop px-3 font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-pressed:bg-raised aria-pressed:text-ink sm:px-4">
-              <Icon className="size-[18px] shrink-0 group-aria-pressed:text-award max-[23rem]:hidden" aria-hidden />{t.nav[key]}
-            </button>
-          ))}
-        </Flow>
-        <Dialog.Close aria-label={t.nav.close} className="pebble grid size-10 shrink-0 place-items-center text-muted hover:bg-raised hover:text-ink"><X className="size-5" strokeWidth={2.5} aria-hidden /></Dialog.Close>
-      </div>
-      <div ref={scroller} data-reading tabIndex={-1} className="fade-ends min-h-0 overflow-y-auto overscroll-contain outline-none [scrollbar-width:thin] md:mr-1.5 md:mb-3">
-        <Grow>
-          <div className="px-5 pt-3 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-8">
-            {texts === "failed" ? <Empty bare pet="looking" icon={CloudOff} tone={7} action={<Button size="sm" onClick={retry}>{t.errors.retry}</Button>}>{t.nav.noticeOffline}</Empty>
-              : texts && Text ? createElement(Text, { key: name, text: texts[name] })
-              : <Waiting />}
-          </div>
-        </Grow>
-      </div>
-    </>
-  );
+  if (texts === "failed") return <Empty bare pet="looking" icon={CloudOff} tone={7} action={<Button size="sm" onClick={retry}>{t.errors.retry}</Button>}>{t.nav.noticeOffline}</Empty>;
+  return texts && Text ? createElement(Text, { key: name, text: texts[name] }) : <Waiting />;
 }
 
 function Waiting() {

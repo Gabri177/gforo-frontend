@@ -32,14 +32,16 @@ async function MailSettingsPanel() {
   const [settings, now] = await Promise.all([getMailSettings(), requestTime()]);
   const source = { database: t.mail.sourceDatabase, file: t.mail.sourceFile, none: t.mail.sourceNone }[settings.source];
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <p className="flex flex-wrap items-center gap-x-2.5 font-bold">
         <span aria-hidden className={`size-3 pebble ${settings.source === "none" ? "bg-danger" : "bg-ok"}`} />{source}
         {settings.updateTime && <span className="font-normal text-muted">{t.mail.updated} {timeAgo(settings.updateTime, lang, now)}</span>}
       </p>
       {/* 保存后 key 变化，表单按最新设置重新开始，密码框随之清空 */}
-      <MailSettingsForm key={settings.updateTime ?? settings.source} settings={settings} />
-      <TestMailForm disabled={settings.source === "none"} />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <MailSettingsForm key={settings.updateTime ?? settings.source} settings={settings} />
+        <TestMailForm disabled={settings.source === "none"} />
+      </div>
     </div>
   );
 }

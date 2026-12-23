@@ -35,19 +35,19 @@ export function BoardManager({ boards, categories, canAdd, canEdit }: Props) {
   return (
     <>
       <div className="mb-3 flex flex-wrap gap-2">
-        <label className="relative min-w-48 flex-1">
+        <label className="relative min-w-48 flex-1 max-sm:basis-full">
           <span className="sr-only">{t.boards.filter}</span>
           <Search className="pointer-events-none absolute inset-y-0 left-4 z-1 my-auto size-[18px] text-muted" aria-hidden />
           <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.boards.filter} inputClassName="pl-11" />
         </label>
-        {canEdit && <Button className="h-12" onClick={() => setSorting(true)}><FolderTree className="size-4" aria-hidden />{t.boardAdmin.categories}</Button>}
-        {canAdd && <Button variant="signal" className="h-12" onClick={() => setEditing(null)}><Plus className="size-4" strokeWidth={3} aria-hidden />{t.boardAdmin.add}</Button>}
+        {canEdit && <Button className="h-12 max-sm:flex-1" onClick={() => setSorting(true)}><FolderTree className="size-4" aria-hidden />{t.boardAdmin.categories}</Button>}
+        {canAdd && <Button variant="signal" className="h-12 max-sm:flex-1" onClick={() => setEditing(null)}><Plus className="size-4" strokeWidth={3} aria-hidden />{t.boardAdmin.add}</Button>}
       </div>
       <p role="status" className="mb-3 text-sm font-semibold text-muted">{shown.length || !query.trim() ? t.boards.count(shown.length) : t.boards.noMatch(query.trim())}</p>
       {shown.length > 0 && (
-        <ul className="panel ripple-list">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
           {shown.map((board) => (
-            <li key={board.id} className="flex items-center gap-3 px-4 py-3">
+            <li key={board.id} className="panel flex items-center gap-3 p-4">
               <BoardIcon board={board} className="size-11" />
               <div className="min-w-0 flex-1">
                 <h2 className="flex items-center gap-2 font-extrabold">
@@ -57,7 +57,7 @@ export function BoardManager({ boards, categories, canAdd, canEdit }: Props) {
                 </h2>
                 {board.description && <p className="truncate text-sm text-muted" title={board.description}>{board.description}</p>}
               </div>
-              {canEdit && <Button aria-label={`${t.boardAdmin.edit}: ${board.name}`} onClick={() => setEditing(board)}>{t.boardAdmin.edit}</Button>}
+              {canEdit && <Button size="sm" aria-label={`${t.boardAdmin.edit}: ${board.name}`} onClick={() => setEditing(board)}>{t.settings.change}</Button>}
             </li>
           ))}
         </ul>

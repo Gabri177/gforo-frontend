@@ -65,11 +65,11 @@ async function Title({ params, searchParams }: Props) {
         {query && <Link href={base} className="font-semibold text-link hover:underline">{t.titleAdmin.everyone}</Link>}
       </div>
       {people.length > 0 ? (
-        <ul className="panel p-2">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
           {people.map((person) => {
             const name = displayName(person, t.thread.deletedUser);
             return (
-              <li key={person.id} className="flex items-center gap-3.5 p-2.5 sm:px-3">
+              <li key={person.id} className="panel flex items-center gap-3.5 p-4">
                 <Avatar src={person.headerUrl} name={name} className="size-11" />
                 <div className="min-w-0 flex-1 leading-snug">
                   <p className="flex min-w-0"><AuthorLink user={person} name={name} className="font-semibold" /></p>

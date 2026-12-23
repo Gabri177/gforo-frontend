@@ -401,6 +401,8 @@
       curve to 3px calc(100% - var(--v)) with 18px calc(100% - 3px) / 2px calc(100% - 15px),
       close);
   }
+  /* 小窗口里的那排按钮不画弯边，弯边由小窗口自己画，见 components/ui/modal.tsx */
+  .sheet .panel-foot::after { inset: 0 4px; clip-path: none; }
   .rim { border-color: transparent; background: transparent; box-shadow: none; }
   .rim::before, .rim::after { content: ""; position: absolute; inset: -1px; z-index: -2; pointer-events: none; background: var(--rim); clip-path: var(--shape); transition: background-color 0.15s; }
   .rim::after { inset: calc(var(--rim-w) - 1px); background: var(--fill); }
@@ -450,6 +452,7 @@
   .panel:not(button)::before { inset: -1px 0; mask-image: var(--mask-pond); }
   .panel:not(:has(.panel-foot)):nth-child(even)::before { scale: -1 1; }
   .panel-foot::after { mask: var(--mask-pond) 0 100% / 100% calc(100% + 90px) no-repeat; }
+  .sheet .panel-foot::after { mask: none; }
   .bubble::before, .rim:not(.rounded-stream) > .level { mask-image: var(--mask-drop); }
   .rim:not(.rounded-stream)::before, .rim:not(.rounded-stream)::after { mask-image: var(--mask-drop); }
   .tall > .flow-layer > :first-child, .tall [data-spot] { mask: var(--mask-blob) 0 0 / 100% 100% no-repeat !important; }

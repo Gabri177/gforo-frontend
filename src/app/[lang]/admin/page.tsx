@@ -48,10 +48,10 @@ async function Overview() {
         {numbers.map(([label, value, icon, tone]) => <div key={label} className="flex items-center gap-3"><Mark icon={icon} tone={tone} /><div className="flex min-w-0 flex-col-reverse"><dt className="text-sm text-muted">{label}</dt><dd className="font-display text-[1.6rem] leading-tight font-bold">{compactNumber(value ?? 0, lang)}</dd></div></div>)}
       </dl>
       <div className="grid gap-4 sm:grid-cols-2">
-        <ColumnChart title={t.admin.posts} note={t.admin.week} table={t.admin.table} empty={t.admin.noData} data={week.map(({ date, postCount }) => ({ label: day(date), value: postCount }))} />
-        <ColumnChart title={t.admin.replies} note={t.admin.week} table={t.admin.table} empty={t.admin.noData} data={week.map(({ date, commentCount }) => ({ label: day(date), value: commentCount }))} />
+        <ColumnChart icon={FileText} tone={1} title={t.admin.posts} note={t.admin.week} table={t.admin.table} empty={t.admin.noData} data={week.map(({ date, postCount }) => ({ label: day(date), value: postCount }))} />
+        <ColumnChart icon={MessageCircle} tone={7} title={t.admin.replies} note={t.admin.week} table={t.admin.table} empty={t.admin.noData} data={week.map(({ date, commentCount }) => ({ label: day(date), value: commentCount }))} />
       </div>
-      <ColumnChart title={t.admin.newMembers} note={t.admin.year} table={t.admin.table} empty={t.admin.noData} data={year.map((item) => ({ label: month(item.month), value: item.registeredUsers }))} />
+      <ColumnChart icon={UsersRound} tone={3} title={t.admin.newMembers} note={t.admin.year} table={t.admin.table} empty={t.admin.noData} data={year.map((item) => ({ label: month(item.month), value: item.registeredUsers }))} />
     </div>
   );
 }

@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Area, Field, Input } from "@/components/ui/field";
-import { Mark, type Icon } from "@/components/ui/mark";
 import { useActionError } from "@/components/use-action-error";
 import { useLeaveWarning } from "@/components/use-leave-warning";
 import { useSubmit } from "@/components/use-submit";
@@ -17,8 +16,7 @@ import type { CommunitySettings } from "@/lib/api/types";
 import { attempt } from "@/lib/attempt";
 import { BUILT_IN, COMMUNITY_LIMITS } from "@/lib/community";
 import { useDictionary, useLang } from "@/lib/i18n/client";
-
-const Heading = ({ icon, tone, children }: { icon: Icon; tone: number; children: string }) => <h2 className="flex items-center gap-2.5 text-lg font-bold"><Mark icon={icon} tone={tone} className="size-9" />{children}</h2>;
+import { Heading } from "../heading";
 
 export function CommunityForm({ settings }: { settings: CommunitySettings }) {
   const t = useDictionary();
@@ -66,6 +64,7 @@ export function CommunityForm({ settings }: { settings: CommunitySettings }) {
           <Area id="community-words" aria-label={t.admin.words} rows={6} spellCheck={false} {...described("words")} {...register("words")} />
         </Field>
       </section>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
       {([["rules", ScrollText, 5, rules], ["privacy", ShieldCheck, 7, privacy]] as const).map(([name, icon, tone, value]) => (
         <section key={name} className="panel space-y-3 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -73,12 +72,13 @@ export function CommunityForm({ settings }: { settings: CommunitySettings }) {
             <a href={`/${name}`} target="_blank" className="flex items-center gap-1.5 rounded-drop px-2 py-1.5 text-sm font-semibold text-link hover:underline"><ExternalLink className="size-4" aria-hidden />{t.admin.seePage}</a>
           </div>
           <Field id={`community-${name}`} label="" hint={name === "privacy" ? `${t.admin.rulesHint} ${t.admin.contactHint}` : t.admin.rulesHint} error={errors[name]?.message}>
-            <Area id={`community-${name}`} aria-label={t.nav[name]} rows={8} {...described(name)} {...register(name)} />
+            <Area id={`community-${name}`} aria-label={t.nav[name]} rows={12} {...described(name)} {...register(name)} />
           </Field>
           {!value?.trim() && <Button size="sm" onClick={() => setValue(name, BUILT_IN[name][lang], { shouldDirty: true, shouldValidate: true })}>{t.admin.fillDefault}</Button>}
         </section>
       ))}
-      <div className="panel sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] flex justify-end p-3 shadow-lg"><Button type="submit" variant="signal" pending={pending} disabled={!isDirty}>{t.mail.save}</Button></div>
+      </div>
+      <div className="panel lifted sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 ml-auto w-fit p-2.5 max-md:bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"><Button type="submit" variant="signal" pending={pending} disabled={!isDirty}>{t.mail.save}</Button></div>
     </form>
   );
 }

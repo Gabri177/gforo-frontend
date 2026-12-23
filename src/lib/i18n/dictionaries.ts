@@ -24,7 +24,7 @@ const zh = {
     pinned: "置顶", featured: "精华", pagination: "分页", prev: "上一页", next: "下一页", more: "再看一些", loading: "正在加载…", end: "已经看到底了", newPosts: (n: number | string) => `${n} 个新帖`, offline: "帖子没取到，请检查网络后再试。",
   },
   home: {
-    announcements: "公告", open: "去看看", compose: "有什么想聊的？",
+    announcements: "公告", open: "去看看", moreNews: (n: number) => `还有 ${n} 条`, morePosts: (n: number) => `还有 ${n} 个帖子`, compose: "有什么想聊的？",
     welcome: "想到什么，来盖一层楼", members: (n: string) => `${n} 位成员`, online: (n: number) => `${n} 人在线`,
     join: "登录后就能发帖、回复和点赞",
   },
@@ -162,8 +162,10 @@ const zh = {
     email: "更换邮箱", emailNow: (email: string) => `现在的邮箱：${email}`, emailHint: "验证码会发到新邮箱。换过以后，30 天内不能再换。", sendCode: "发送验证码", codeSent: (email: string) => `验证码已发到 ${email}`, confirmEmail: "确认更换", emailSaved: "邮箱已更换", change: "修改",
   },
   announcementAdmin: {
-    heading: "公告管理", intro: "首页顶部的公告。保存后马上生效。", add: "新建公告", edit: "修改公告", remove: "删除公告", count: (n: number) => `${n} 条公告`, empty: "还没有公告。",
-    title: "标题", description: "内容", image: "图片", imageHint: "可以不传。", imageBroken: "图片打不开，首页上不会显示", link: "点开后去哪里", linkHint: "可以不填。站内页面写 /post/123，别的网站写完整网址。", linkInvalid: "要以 / 或 https:// 开头",
+    heading: "公告管理", intro: "显示在首页，可以带上指定的帖子。保存后马上生效。", add: "新建公告", edit: "修改公告", remove: "删除公告", count: (n: number) => `${n} 条公告`, empty: "还没有公告。",
+    title: "标题", description: "内容", image: "图片", imageHint: "可以不传。", imageBroken: "图片打不开，首页上不会显示", link: "别的链接", linkHint: "可以不填。填了，公告里会多一个“去看看”按钮。站内页面写 /boards，别的网站写完整网址。", linkInvalid: "要以 / 或 https:// 开头",
+    posts: "带上帖子", postsHint: "可以不选，最多 5 个。标题、内容和图片还空着的话，会照着帖子先填好。", postsFull: "已经选了 5 个，去掉一个才能再加", findPost: "搜帖子，或者贴上帖子链接", recentPosts: "最近的帖子", noPost: (query: string) => `没有找到“${query}”`, findFailed: "没取到帖子，请检查网络", picked: "已选", dropPost: (title: string) => `去掉：${title}`, forward: (title: string) => `往前挪：${title}`, backward: (title: string) => `往后挪：${title}`,
+    onClick: "点公告时", readFirst: "先看公告", readFirstHint: "帖子的卡片带在下面", straight: "直接打开帖子", straightHint: "不弹公告", gonePosts: (n: number) => `${n} 个帖子已经看不到了，首页不会显示`, onHome: "首页上的样子",
     saved: "公告已保存", removed: "公告已删除", removeTitle: "删除这条公告？", removeBody: "删除后首页不再显示，无法撤销。", forbidden: "只有站长可以管理公告。",
   },
   files: {
@@ -247,7 +249,7 @@ const zh = {
     40053: "对方的身份不比你低，你不能改", 70021: "砖不够了", 70022: "这个提议已经不在了", 70023: "这个提议已经结束了", 70024: "已经有人提过这个名字了，去给它添砖吧", 70025: "这个板块已经有了", 70026: "你已经有一个提议了，等它结束再提新的", 70027: "你添的砖已经到上限了", 70028: "不能送给自己",
     70029: "文件太大了", 70030: "这种格式不能传", 70031: "你的空间满了，先到“我的文件”里删掉一些", 70032: "这个文件已经不在了", 70033: "这条举报别人已经处理了",
     70014: "你还没有这个称号", 70016: "这个称号已经不在了", 70017: "自带的称号不能删除", 70034: "已经有叫这个名字的称号了", 70035: "已经有一个等级要这么多经验了",
-    70036: "有点太快了，歇一会儿再试", 70037: "里面有不能发的词，换个说法吧", 70038: "刚刚发过一样的内容了", 70039: "对方拉黑了你，不能这样做", 70040: "你拉黑了对方，要先取消", 70041: "投票已经结束了", 70042: "这个投票已经不在了", 70043: "有两个分类叫同一个名字", 70044: "这个分类已经不在了，刷新一下再试", 70045: "这个浏览器的推送服务不支持",
+    70036: "有点太快了，歇一会儿再试", 70037: "里面有不能发的词，换个说法吧", 70038: "刚刚发过一样的内容了", 70039: "对方拉黑了你，不能这样做", 70040: "你拉黑了对方，要先取消", 70041: "投票已经结束了", 70042: "这个投票已经不在了", 70043: "有两个分类叫同一个名字", 70044: "这个分类已经不在了，刷新一下再试", 70045: "这个浏览器的推送服务不支持", 70046: "这条公告已经被删掉了",
   } as Record<number, string>,
 };
 
@@ -271,7 +273,7 @@ const en: Dictionary = {
     pinned: "Pinned", featured: "Featured", pagination: "Pagination", prev: "Previous", next: "Next", more: "Show more", loading: "Loading…", end: "You're all caught up", newPosts: (n) => `${n} new ${n === 1 ? "post" : "posts"}`, offline: "Couldn't load the posts. Check your connection and try again.",
   },
   home: {
-    announcements: "Announcements", open: "Take a look", compose: "What's on your mind?",
+    announcements: "Announcements", open: "Take a look", moreNews: (n) => `${n} more`, morePosts: (n) => `${n} more ${n === 1 ? "post" : "posts"}`, compose: "What's on your mind?",
     welcome: "Say something, add a floor", members: (n) => `${n} members`, online: (n) => `${n} online`,
     join: "Log in to post, reply and like",
   },
@@ -407,8 +409,10 @@ const en: Dictionary = {
     email: "Change email", emailNow: (email) => `Current email: ${email}`, emailHint: "We'll send a code to the new address. You can change it again after 30 days.", sendCode: "Send code", codeSent: (email) => `Code sent to ${email}`, confirmEmail: "Change email", emailSaved: "Email changed", change: "Change",
   },
   announcementAdmin: {
-    heading: "Manage announcements", intro: "Shown at the top of the home page. Changes take effect right away.", add: "New announcement", edit: "Edit announcement", remove: "Delete announcement", count: (n) => `${n} ${n === 1 ? "announcement" : "announcements"}`, empty: "No announcements yet.",
-    title: "Title", description: "Text", image: "Picture", imageHint: "Optional.", imageBroken: "This image doesn't open, so the home page leaves it out", link: "Where it leads", linkHint: "Optional. Use /post/123 for pages here, or a full address for other sites.", linkInvalid: "Start with / or https://",
+    heading: "Manage announcements", intro: "Shown on the home page, with posts attached if you like. Changes take effect right away.", add: "New announcement", edit: "Edit announcement", remove: "Delete announcement", count: (n) => `${n} ${n === 1 ? "announcement" : "announcements"}`, empty: "No announcements yet.",
+    title: "Title", description: "Text", image: "Picture", imageHint: "Optional.", imageBroken: "This image doesn't open, so the home page leaves it out", link: "Another link", linkHint: "Optional. Adds a “Take a look” button. Use /boards for pages here, or a full address for other sites.", linkInvalid: "Start with / or https://",
+    posts: "Attach posts", postsHint: "Optional, up to 5. An empty title, text and picture are filled in from the post.", postsFull: "That's 5 posts. Remove one to add another", findPost: "Search posts, or paste a post link", recentPosts: "Recent posts", noPost: (query) => `Nothing found for “${query}”`, findFailed: "Couldn't load posts. Check your connection", picked: "Added", dropPost: (title) => `Remove: ${title}`, forward: (title) => `Move up: ${title}`, backward: (title) => `Move down: ${title}`,
+    onClick: "When someone taps it", readFirst: "Show the announcement", readFirstHint: "With the post card below", straight: "Open the post", straightHint: "Skip the announcement", gonePosts: (n) => `${n} ${n === 1 ? "post is" : "posts are"} no longer visible, so the home page leaves ${n === 1 ? "it" : "them"} out`, onHome: "On the home page",
     saved: "Announcement saved", removed: "Announcement deleted", removeTitle: "Delete this announcement?", removeBody: "It will disappear from the home page. This can't be undone.", forbidden: "Only the site owner can manage announcements.",
   },
   files: {
@@ -492,7 +496,7 @@ const en: Dictionary = {
     40053: "Their role isn't below yours, so you can't change it", 70021: "Not enough bricks", 70022: "This proposal is gone", 70023: "This proposal has ended", 70024: "Someone already proposed that name. Add bricks to it instead", 70025: "This board already exists", 70026: "You already have a proposal. Wait until it ends", 70027: "You've added as many bricks as one person can", 70028: "You can't give bricks to yourself",
     70029: "The file is too big", 70030: "This type can't be uploaded", 70031: "Your space is full. Delete something in My files first", 70032: "This file is gone", 70033: "Someone already handled this report",
     70014: "You don't have this title yet", 70016: "This title is gone", 70017: "Built-in titles can't be deleted", 70034: "There's already a title with this name", 70035: "Another level already needs this much XP",
-    70036: "That was a bit fast. Take a short break and try again", 70037: "This contains a word that isn't allowed here", 70038: "You just posted the same thing", 70039: "This person blocked you", 70040: "You blocked this person. Unblock them first", 70041: "This poll has closed", 70042: "This poll is gone", 70043: "Two categories have the same name", 70044: "That category is gone. Refresh and try again", 70045: "This browser's push service isn't supported",
+    70036: "That was a bit fast. Take a short break and try again", 70037: "This contains a word that isn't allowed here", 70038: "You just posted the same thing", 70039: "This person blocked you", 70040: "You blocked this person. Unblock them first", 70041: "This poll has closed", 70042: "This poll is gone", 70043: "Two categories have the same name", 70044: "That category is gone. Refresh and try again", 70045: "This browser's push service isn't supported", 70046: "This announcement has already been deleted",
   },
 };
 
