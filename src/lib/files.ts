@@ -1,4 +1,5 @@
 import type { Lang } from "./i18n/dictionaries";
+import { quotesIn } from "./quotes";
 
 /** 上传成功后，后端给的信息。 */
 export type StoredFile = { fileKey: string; name: string; size: number; image: boolean; width: number | null; height: number | null; downloads: number; createTime: string };
@@ -76,12 +77,15 @@ export const attachmentsIn = (text: string): Attachment[] => Array.from(text.mat
   key: `${match[4]}-${match.index}`, start: match.index, end: match.index + match[0].length, image: match[1] === "!", href: match[3], name: match[2],
 }));
 
-/** 正文里的一长串地址 → 输入框里显示的短字样，比如 [图片1]、[规则书.pdf]。 */
+/** 输入框里只显示短字样的：自己上传的东西，和引用的帖子。按先后排。 */
+const shortened = (text: string) => [...attachmentsIn(text), ...quotesIn(text).map((quote) => ({ ...quote, image: false }))].sort((a, b) => a.start - b.start);
+
+/** 正文里的一长串地址 → 输入框里显示的短字样，比如 [图片1]、[规则书.pdf]、[帖子的标题]。 */
 export type FileLabels = Record<string, string>;
 /** 给还没有短字样的取一个，已经有的不变，免得正在写的字忽然变了。没有新的就原样返回。 */
 export function labelFiles(text: string, labels: FileLabels, picture: (n: number) => string): FileLabels {
   let next = labels;
-  for (const { start, end, image, name } of attachmentsIn(text)) {
+  for (const { start, end, image, name } of shortened(text)) {
     const markdown = text.slice(start, end);
     if (Object.hasOwn(next, markdown)) continue;
     const taken = new Set(Object.values(next));
@@ -93,11 +97,20 @@ export function labelFiles(text: string, labels: FileLabels, picture: (n: number
   return next;
 }
 /** 正文 → 输入框里显示的。 */
-export const hideAddresses = (text: string, labels: FileLabels) => text.replace(ATTACHED, (markdown) => labels[markdown] ?? markdown);
+export function hideAddresses(text: string, labels: FileLabels): string {
+  let shown = "";
+  let done = 0;
+  for (const { start, end } of shortened(text)) {
+    const markdown = text.slice(start, end);
+    shown += text.slice(done, start) + (labels[markdown] ?? markdown);
+    done = end;
+  }
+  return shown + text.slice(done);
+}
 /** 输入框里显示的 → 正文。 */
 export function restoreAddresses(shown: string, labels: FileLabels): string {
   const names = Object.values(labels).map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   if (!names.length) return shown;
   const addresses = new Map(Object.entries(labels).map(([markdown, label]) => [label, markdown]));
-  return shown.replace(new RegExp(`(?:${names.join("|")})(?!\\(/file/)`, "g"), (label) => addresses.get(label) ?? label);
+  return shown.replace(new RegExp(`(?:${names.join("|")})(?!\\(/(?:file|post)/)`, "g"), (label) => addresses.get(label) ?? label);
 }

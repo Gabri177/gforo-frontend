@@ -33,6 +33,8 @@ export async function generateMetadata(): Promise<Metadata> {
     manifest: "/manifest.webmanifest",
     icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" }], apple: "/icons/apple.png" },
     appleWebApp: { title: t.site.name },
+    // 不然 Safari 会把回复里的一串数字当成电话号码
+    formatDetection: { telephone: false },
   };
 }
 

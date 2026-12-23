@@ -105,6 +105,12 @@ export async function searchPosts(keyword: string, page: number): Promise<PostPa
   };
 }
 
+/** 后端一次最多给这么多个。 */
+export const MAX_CARDS = 50;
+/** 按编号取几个帖子，看不到的不在结果里。 */
+export const getPostsByIds = async (ids: number[]): Promise<PostSummary[]> =>
+  ids.length ? shared(`/post/cards?ids=${ids.slice(0, MAX_CARDS).join(",")}`, { revalidate: 20, tags: [FEED_TAG] }) : [];
+
 export async function getAnnouncements(): Promise<Announcement[]> {
   const items = await shared<Announcement[] | null>("/layout", { revalidate: 60, tags: [LAYOUT_TAG, FEED_TAG] });
   // 链接由管理员填写，只接受网页地址和站内路径。

@@ -1,13 +1,20 @@
 "use client";
 
-import { AtSign, Bold, Code, Clapperboard, ImageIcon, Italic, Link2, List, Paperclip, Play, Quote, WifiOff, X } from "lucide-react";
-import { useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
+import { ArrowLeft, AtSign, Bold, CaseSensitive, Code, Clapperboard, EyeOff, ImageIcon, Italic, Link2, List, MessageSquareQuote, Paperclip, Play, Quote, WifiOff, X, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
+import { BriefCard } from "@/components/post/brief-card";
 import { FileBadge } from "@/components/post/file-card";
 import { Markdown } from "@/components/post/markdown";
+import { PostSearch } from "@/components/post/post-search";
+import { knownTitle, loadBriefs, rememberBrief, useBriefs } from "@/components/post/use-briefs";
+import { iconButtonStyles } from "@/components/shell/styles";
 import { Flow } from "@/components/ui/flow";
 import { RemoteImage } from "@/components/ui/remote-image";
-import { attachmentsIn, fileMarkdown, hideAddresses, IMAGE_ACCEPT, labelFiles, mediaKind, restoreAddresses, VIDEO_ACCEPT, type Attachment, type FileLabels, type StoredFile } from "@/lib/files";
+import { attachmentsIn, fileMarkdown, hideAddresses, IMAGE_ACCEPT, labelFiles, mediaKind, restoreAddresses, VIDEO_ACCEPT, type FileLabels, type StoredFile } from "@/lib/files";
 import { useDictionary } from "@/lib/i18n/client";
+import type { PostBrief } from "@/lib/post-brief";
+import { quotedIds, quoteMarkdown, quotesIn, shortenLinks, type Quoted } from "@/lib/quotes";
 import { cn } from "@/lib/utils";
 import { useMention } from "./mention";
 import { useUploads } from "./use-uploads";
@@ -24,6 +31,8 @@ export type MarkdownEditorProps = {
   invalid?: boolean;
   describedBy?: string;
   tall?: boolean;
+  /** 楼里面的回复框：矮一点，排版的按钮先收起来 */
+  compact?: boolean;
   /** 有文件正在上传时是 true，这时先别让人发出去 */
   onBusy?: (busy: boolean) => void;
   /** 放在右下角的按钮 */
@@ -46,7 +55,7 @@ const TOOLS: Tool[] = [
 /** 从别处复制来的图片网址，粘贴时直接变成图片。 */
 const IMAGE_LINK = /^https?:\/\/\S+\.(?:png|jpe?g|gif|webp|avif|svg)(?:\?\S*)?$/i;
 
-export default function MarkdownEditor({ id, label, value, onChange, onSubmit, maxLength, placeholder, autoFocus, invalid, describedBy, tall, onBusy, action }: MarkdownEditorProps) {
+export default function MarkdownEditor({ id, label, value, onChange, onSubmit, maxLength, placeholder, autoFocus, invalid, describedBy, tall, compact, onBusy, action }: MarkdownEditorProps) {
   const t = useDictionary();
   const [preview, setPreview] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -54,6 +63,9 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
   const videos = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const [dropping, setDropping] = useState(false);
+  const [formatting, setFormatting] = useState(!compact);
+  /** 正在选要引用的帖子，输入框先让开 */
+  const [quoting, setQuoting] = useState(false);
   const over = value.length > maxLength;
   // 正文里存的是图片和文件的地址，输入框里只显示 [图片1] 这样的短字样
   const [known, setKnown] = useState<FileLabels>({});
@@ -77,28 +89,61 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
       if (focused) element.focus();
     });
   };
-  const insertFile = (file: StoredFile) => {
+  /** 在输入框里的一段位置放进新的内容。上传、查标题都要一会儿，所以以输入框里现在的字为准。 */
+  const put = (markdown: string, start: number, end: number, keep?: [number, number]) => {
     const element = area.current;
     if (!element) return;
-    // 上传要一会儿，正文以输入框里现在的为准
-    const { value: text, selectionStart, selectionEnd } = element;
-    const lineEnd = text.indexOf("\n", selectionEnd);
-    const at = lineEnd < 0 ? text.length : lineEnd;
-    const lead = !at || text[at - 1] === "\n" ? "" : "\n";
-    const markdown = fileMarkdown(file);
     const named = labelFiles(markdown, latest.current, t.files.picture);
     latest.current = named;
     setKnown(named);
-    const added = `${lead}${named[markdown]}${text[at] === "\n" ? "" : "\n"}`;
-    const moved = selectionStart === at ? [at + added.length, at + added.length] as [number, number] : [selectionStart, selectionEnd] as [number, number];
-    replace(restoreAddresses(text.slice(0, at) + added + text.slice(at), named), moved);
+    const caret = start + hideAddresses(markdown, named).length;
+    replace(restoreAddresses(element.value.slice(0, start) + markdown + element.value.slice(end), named), keep ?? [caret, caret]);
   };
+  /** 单独放一行，不把正在写的那句话切开。 */
+  const putLine = (markdown: string) => {
+    const element = area.current;
+    if (!element) return;
+    const { value: text, selectionStart, selectionEnd } = element;
+    const lineEnd = text.indexOf("\n", selectionEnd);
+    const at = lineEnd < 0 ? text.length : lineEnd;
+    put(`${!at || text[at - 1] === "\n" ? "" : "\n"}${markdown}${text[at] === "\n" ? "" : "\n"}`, at, at, selectionStart === at ? undefined : [selectionStart, selectionEnd]);
+  };
+  const insertFile = (file: StoredFile) => putLine(fileMarkdown(file));
   const { uploads, add, cancel } = useUploads(insertFile, onBusy);
   const attached = attachmentsIn(value);
-  const remove = ({ start, end }: Attachment) => {
+  const quoted = quotesIn(value);
+  const briefs = useBriefs(quotedIds([value], location.origin));
+  /** 点了引用帖子的按钮，或者按了返回。同步切换，手机键盘才不会收起来。 */
+  const showQuoting = (open: boolean) => {
+    flushSync(() => { setQuoting(open); setPreview(false); });
+    if (!open) area.current?.focus();
+  };
+  const quote = (post: PostBrief) => {
+    rememberBrief(post);
+    showQuoting(false);
+    putLine(quoteMarkdown(post.id, post.title));
+  };
+  const remove = ({ start, end }: { start: number; end: number }) => {
     const next = value.slice(0, start) + value.slice(value[end] === "\n" && (!start || value[start - 1] === "\n") ? end + 1 : end);
     const caret = hideAddresses(value.slice(0, start), labels).length;
     replace(next, [caret, caret]);
+  };
+  /** 查到标题以后，把“帖子 123”换成标题。正在用输入法选字，或者已经改掉了，就不动。 */
+  const nameQuote = ({ id, name, href }: Quoted) => {
+    const element = area.current;
+    const title = knownTitle(id);
+    if (!element || !title || mention.isComposing()) return;
+    const old = `[${name}](${href})`;
+    const fresh = quoteMarkdown(id, title, href);
+    const swap = (text: string) => restoreAddresses(text, latest.current).replaceAll(old, () => fresh);
+    const next = swap(element.value);
+    if (!next.includes(fresh)) return;
+    const named = labelFiles(next, latest.current, t.files.picture);
+    const caret = (at: number) => hideAddresses(swap(element.value.slice(0, at)), named).length;
+    const place: [number, number] = [caret(element.selectionStart), caret(element.selectionEnd)];
+    latest.current = named;
+    setKnown(named);
+    replace(next, place);
   };
   const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const text = event.clipboardData.getData("text/plain");
@@ -108,9 +153,15 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
       add(event.clipboardData.files);
     } else if (IMAGE_LINK.test(text.trim())) {
       event.preventDefault();
-      const { selectionStart: start, selectionEnd: end } = event.currentTarget;
-      const image = `![](${text.trim()})`;
-      replace(restoreAddresses(shown.slice(0, start) + image + shown.slice(end), labels), [start + image.length, start + image.length]);
+      put(`![](${text.trim()})`, event.currentTarget.selectionStart, event.currentTarget.selectionEnd);
+    } else {
+      // 贴了站内帖子的网址，直接变成引用
+      const linked = shortenLinks(text, location.origin, (id) => knownTitle(id) ?? t.quote.unnamed(id));
+      if (linked === text) return;
+      event.preventDefault();
+      put(linked, event.currentTarget.selectionStart, event.currentTarget.selectionEnd);
+      const unnamed = quotesIn(linked).filter(({ id, name }) => name === t.quote.unnamed(id));
+      if (unnamed.length) void loadBriefs(unnamed.map(({ id }) => id)).then(() => unnamed.forEach(nameQuote));
     }
   };
   const drag = {
@@ -145,6 +196,16 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
     write(text);
     requestAnimationFrame(() => area.current?.setSelectionRange(caret, caret));
   });
+  const onType = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    const { value: typed, selectionStart } = event.target;
+    const next = restoreAddresses(typed, labels);
+    const named = labelFiles(next, labels, t.files.picture);
+    // 自己打完一个引用的网址，它会缩成短字样，光标要跟着
+    const at = hideAddresses(next, named) === typed ? -1 : hideAddresses(restoreAddresses(typed.slice(0, selectionStart), labels), named).length;
+    if (at < 0) onChange(next);
+    else replace(next, [at, at]);
+    mention.update();
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (mention.onKeyDown(event)) return;
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && onSubmit) {
@@ -154,31 +215,45 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
   };
 
   const tab = "h-8 rounded-drop px-3 text-sm font-semibold text-muted hover:bg-surface/60 hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink";
-  const height = tall ? "min-h-80" : "min-h-32 max-h-[45dvh]";
+  const height = tall ? "min-h-80" : compact ? "min-h-22 max-h-[40dvh]" : "min-h-32 max-h-[45dvh]";
+  const away = preview || quoting;
+  const attachments: [string, LucideIcon, RefObject<HTMLInputElement | null>][] = compact
+    ? [[t.editor.media, ImageIcon, pictures]]
+    : [[t.editor.picture, ImageIcon, pictures], [t.editor.video, Clapperboard, videos], [t.editor.file, Paperclip, files]];
+  // 和发送按钮挤在一行、又很窄时，只留图标
+  const word = compact ? "sr-only" : action ? "@max-xl:sr-only" : "@max-sm:sr-only";
   return (
     <div {...drag} data-invalid={invalid || over || undefined} className="pool">
       {dropping && <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-pond bg-raised/90 text-lg font-bold">{t.files.drop}</div>}
-      <div className="flex flex-wrap items-center gap-x-1 ripple-under px-2.5 pt-2 pb-1.5">
-        <Flow id={`${id}-mode`} className="flex">
-          <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)} className={tab}>{t.editor.write}</button>
-          <button type="button" aria-pressed={preview} onClick={() => setPreview(true)} className={tab}>{t.editor.preview}</button>
-        </Flow>
-        <div className={cn("ml-auto flex", preview && "invisible")}>
-          {TOOLS.map((tool) => (
-            <button key={tool.key} type="button" title={t.editor[tool.key]} aria-label={t.editor[tool.key]} onClick={() => applyTool(tool)}
-              className="grid size-9 place-items-center pebble text-muted hover:bg-surface hover:text-ink">
-              <tool.icon className="size-4" aria-hidden />
-            </button>
-          ))}
+      {formatting && !quoting && (
+        <div className="flex flex-wrap items-center gap-x-1 ripple-under px-2.5 pt-2 pb-1.5">
+          <Flow id={`${id}-mode`} className="flex">
+            <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)} className={tab}>{t.editor.write}</button>
+            <button type="button" aria-pressed={preview} onClick={() => setPreview(true)} className={tab}>{t.editor.preview}</button>
+          </Flow>
+          <div className={cn("ml-auto flex", preview && "invisible")}>
+            {TOOLS.map((tool) => (
+              <button key={tool.key} type="button" title={t.editor[tool.key]} aria-label={t.editor[tool.key]} onClick={() => applyTool(tool)}
+                className={cn("grid place-items-center pebble text-muted hover:bg-surface hover:text-ink", compact ? "size-8" : "size-9")}>
+                <tool.icon className="size-4" aria-hidden />
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-      {preview && <div className={cn("overflow-y-auto p-4", height)}>{value.trim() ? <Markdown>{value}</Markdown> : <p className="text-muted">{t.editor.previewEmpty}</p>}</div>}
-      <textarea ref={area} id={id} aria-label={label} value={shown} onChange={(event) => { write(event.target.value); mention.update(); }} onSelect={mention.update} onBlur={mention.close} {...mention.composing} onKeyDown={onKeyDown} onPaste={onPaste} placeholder={placeholder}
+      )}
+      {quoting && (
+        <div role="group" aria-label={t.quote.heading} className="relative p-2.5">
+          <button type="button" aria-label={t.quote.back} title={t.quote.back} onClick={() => showQuoting(false)} className={cn(iconButtonStyles, "absolute top-3.5 left-2")}><ArrowLeft className="size-5" aria-hidden /></button>
+          <PostSearch id={`${id}-quote`} always autoFocus onPick={quote} onEscape={() => showQuoting(false)} searchClassName="ml-10" listClassName={compact ? "h-56" : "h-60"} />
+        </div>
+      )}
+      {preview && <div className={cn("overflow-y-auto p-4", height)}>{value.trim() ? <Markdown quotes={briefs} origin={location.origin} small={compact}>{value}</Markdown> : <p className="text-muted">{t.editor.previewEmpty}</p>}</div>}
+      <textarea ref={area} id={id} aria-label={label} value={shown} onChange={onType} onSelect={mention.update} onBlur={mention.close} {...mention.composing} onKeyDown={onKeyDown} onPaste={onPaste} placeholder={placeholder}
         // 只在用户点了“回复”或“编辑”之后才会出现，直接聚焦是预期行为
         autoFocus={autoFocus} aria-invalid={invalid || over || undefined} aria-describedby={describedBy}
-        className={cn("field-sizing-content block w-full resize-y bg-transparent p-4 leading-relaxed outline-none placeholder:text-muted/80", height, preview && "hidden")} />
-      {!preview && mention.list}
-      {(attached.length > 0 || uploads.length > 0) && (
+        className={cn("field-sizing-content block w-full resize-y bg-transparent leading-relaxed outline-none placeholder:text-muted/80", compact ? "px-4 py-3" : "p-4", height, away && "hidden")} />
+      {!away && mention.list}
+      {!quoting && (attached.length > 0 || quoted.length > 0 || uploads.length > 0) && (
         <ul aria-label={t.files.attached} className="flex gap-2 overflow-x-auto px-3 pt-1 pb-3">
           {attached.map((item) => (
             <Tile key={item.key} label={t.files.remove(item.name || t.editor.picture)} onRemove={() => remove(item)}>
@@ -188,6 +263,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
                 : <NamedTile name={item.name} />}
             </Tile>
           ))}
+          {quoted.map((item) => <QuoteTile key={`q-${item.start}`} name={item.name} post={briefs.get(item.id)} onRemove={() => remove(item)} />)}
           {uploads.map((upload) => (
             <Tile key={`up-${upload.id}`} label={t.files.stop(upload.name)} onRemove={() => cancel(upload)}>
               {!upload.preview ? <NamedTile name={upload.name} /> : mediaKind(upload.name) === "video" ? <span className="opacity-45"><VideoTile src={upload.preview} /></span>
@@ -200,20 +276,23 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
           ))}
         </ul>
       )}
-      <div className="@container flex items-center gap-1 p-2.5 pt-0">
-        <input ref={pictures} {...picker(IMAGE_ACCEPT)} /><input ref={videos} {...picker(VIDEO_ACCEPT)} /><input ref={files} {...picker()} />
-        {([[t.editor.picture, ImageIcon, pictures], [t.editor.video, Clapperboard, videos], [t.editor.file, Paperclip, files]] as const).map(([label, Icon, input]) => (
-          // 和发送按钮挤在一行、又很窄时，只留图标
-          <button key={label} type="button" title={label} aria-label={label} onClick={() => input.current?.click()} className={attach}><Icon className="size-[18px]" aria-hidden /><span className={cn(action && "@max-md:hidden")}>{label}</span></button>
-        ))}
-        <button type="button" title={t.editor.mention} aria-label={t.editor.mention} disabled={preview} onMouseDown={(event) => event.preventDefault()} onClick={mention.start} className={cn(attach, "disabled:opacity-40")}><AtSign className="size-[18px]" aria-hidden /></button>
-        <div className="ml-auto flex shrink-0 items-center gap-1"><p className={cn("px-2 text-xs text-muted tabular-nums", over && "font-bold text-danger", !over && value.length < maxLength * 0.6 && "max-sm:hidden")}>{value.length} / {maxLength}</p>{action}</div>
-      </div>
+      <input ref={pictures} {...picker(compact ? `${IMAGE_ACCEPT},${VIDEO_ACCEPT}` : IMAGE_ACCEPT)} /><input ref={videos} {...picker(VIDEO_ACCEPT)} /><input ref={files} {...picker()} />
+      {!quoting && (
+        <div className="@container p-2.5 pt-0">
+          <div className="flex flex-wrap items-center gap-1">
+            {attachments.map(([label, Icon, input]) => <button key={label} type="button" title={label} onClick={() => input.current?.click()} className={cn(attach, compact && "@max-xs:px-2")}><Icon className="size-[18px]" aria-hidden /><span className={word}>{label}</span></button>)}
+            <button type="button" title={t.quote.add} onMouseDown={(event) => event.preventDefault()} onClick={() => showQuoting(true)} className={cn(attach, compact && "@max-xs:px-2")}><MessageSquareQuote className="size-[18px]" aria-hidden /><span className={word}>{t.quote.add}</span></button>
+            <button type="button" title={t.editor.mention} aria-label={t.editor.mention} disabled={preview} onMouseDown={(event) => event.preventDefault()} onClick={mention.start} className={cn(attach, "disabled:opacity-40", compact && "@max-xs:px-2")}><AtSign className="size-[18px]" aria-hidden /></button>
+            {compact && <button type="button" title={t.quote.format} aria-label={t.quote.format} aria-expanded={formatting} onMouseDown={(event) => event.preventDefault()} onClick={() => { setFormatting(!formatting); setPreview(false); }} className={cn(attach, formatting && "bg-surface text-ink", compact && "@max-xs:px-2")}><CaseSensitive className="size-5.5" aria-hidden /></button>}
+            <div className="ml-auto flex shrink-0 items-center gap-1"><p className={cn("px-2 text-xs text-muted tabular-nums", over && "font-bold text-danger", !over && value.length < maxLength * 0.6 && (compact ? "hidden" : "max-sm:hidden"))}>{value.length} / {maxLength}</p>{action}</div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-const attach = "flex h-10 items-center gap-1.5 rounded-drop px-3 text-sm font-semibold text-muted transition-colors hover:bg-surface hover:text-ink";
+const attach = "flex h-10 items-center gap-1.5 rounded-drop px-2.5 text-sm font-semibold text-muted transition-colors hover:bg-surface hover:text-ink";
 
 /** 已经放进正文的，和正在传的，都是一个小方块，右上角可以去掉。 */
 function Tile({ label, onRemove, children }: { label: string; onRemove: () => void; children: ReactNode }) {
@@ -221,6 +300,20 @@ function Tile({ label, onRemove, children }: { label: string; onRemove: () => vo
     <li className="relative size-20 shrink-0">
       <div className="relative size-full picture bg-surface">{children}</div>
       <button type="button" aria-label={label} title={label} onClick={onRemove} className="absolute top-0 right-0 grid size-8 place-items-center"><span className="grid size-5.5 place-items-center pebble bg-ink/75 text-bg"><X className="size-3.5" strokeWidth={3} aria-hidden /></span></button>
+    </li>
+  );
+}
+
+/** 引用的帖子，宽一点，能看清是哪个。 */
+function QuoteTile({ name, post, onRemove }: { name: string; post: PostBrief | null | undefined; onRemove: () => void }) {
+  const t = useDictionary().quote;
+  const label = t.remove(post?.title ?? name);
+  return (
+    <li className="pop relative flex h-20 w-72 max-w-[85%] shrink-0 items-center gap-2 rounded-stream bg-surface py-2 pr-9 pl-3.5">
+      {post ? <BriefCard post={post} tight className="flex-1" />
+        : post === null ? <span className="flex items-center gap-2 text-sm text-muted"><EyeOff className="size-4.5 shrink-0" aria-hidden />{t.gone}</span>
+        : <span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><MessageSquareQuote className="size-4.5 shrink-0 text-muted" aria-hidden /><span className="line-clamp-2 wrap-anywhere">{name}</span></span>}
+      <button type="button" aria-label={label} title={label} onClick={onRemove} className="absolute top-0 right-0 grid size-9 place-items-center"><span className="grid size-5.5 place-items-center pebble bg-ink/75 text-bg"><X className="size-3.5" strokeWidth={3} aria-hidden /></span></button>
     </li>
   );
 }

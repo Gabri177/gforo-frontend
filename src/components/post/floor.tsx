@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { TipButton } from "@/components/brick/tip-button";
 import { AuthorLink } from "@/components/ui/author-link";
 import { Avatar } from "@/components/ui/avatar";
@@ -10,7 +9,7 @@ import type { CurrentUser, Floor as FloorData, Reply } from "@/lib/api/types";
 import { displayName, knownId } from "@/lib/api/types";
 import type { Dictionary, Lang } from "@/lib/i18n/dictionaries";
 import { can, ownership } from "@/lib/permissions";
-import { splitMentions } from "@/lib/mentions";
+import type { Briefs } from "@/lib/post-brief";
 import { cn, timeAgo, timeUntil, withNext } from "@/lib/utils";
 import { EditableContent, FloorProvider, MoreMenu, ReplyButton, ReplyList, ReplySlot } from "./floor-client";
 import { LikeButton } from "./like-button";
@@ -26,6 +25,8 @@ export type FloorContextProps = {
   tips: Map<number, number>;
   /** 我拉黑了的人，写的回复收起来 */
   blocked: Set<number>;
+  /** 这一页里引用到的帖子 */
+  quotes: Briefs; origin?: string;
 };
 
 const fold = (hidden: boolean, name: string, content: ReactNode, number?: number) => (hidden ? <Folded name={name} number={number}>{content}</Folded> : content);
@@ -35,7 +36,7 @@ type Props = FloorContextProps & { floor: FloorData; number: number };
 
 /** 一层楼。number 为 0 是主楼（G 层）。 */
 export function Floor({ floor, number, ...context }: Props) {
-  const { t, lang, now, user, guestPage, postId, postAuthorId, boardId, tips, blocked } = context;
+  const { t, lang, now, user, guestPage, postId, postAuthorId, boardId, tips, blocked, quotes, origin } = context;
   const isPost = number === 0;
   const loginHref = guestPage && withNext("/login", `${guestPage}#f-${number}`);
   const name = displayName(floor.author, t.thread.deletedUser);
@@ -43,7 +44,7 @@ export function Floor({ floor, number, ...context }: Props) {
   const rights = ownership(user, isPost ? "post" : "comment", authorId, boardId);
   const replies = floor.replies ?? [];
   const canReply = !user || can(user, "comment:publish:tocomment");
-  const content = <Markdown mentions={floor.mentions}>{floor.content}</Markdown>;
+  const content = <Markdown {...{ quotes, blocked, origin }} mentions={floor.mentions}>{floor.content}</Markdown>;
   const other = user && authorId !== null && authorId !== user.id ? { id: authorId, name } : undefined;
 
   return (
@@ -87,12 +88,10 @@ export function Floor({ floor, number, ...context }: Props) {
   );
 }
 
-function NestedReply({ reply, canReply, t, lang, now, user, guestPage, postId, postAuthorId, boardId, blocked }: FloorContextProps & { reply: Reply; canReply: boolean }) {
+function NestedReply({ reply, canReply, t, lang, now, user, guestPage, postId, postAuthorId, boardId, blocked, quotes, origin }: FloorContextProps & { reply: Reply; canReply: boolean }) {
   const name = displayName(reply.author, t.thread.deletedUser);
   const loginHref = guestPage && withNext("/login", `${guestPage}#r-${reply.id}`);
   const authorId = knownId(reply.author);
-  // 一大片空行会把楼层撑得很高，最多留一个
-  const content = reply.content.trim().replace(/\n(?:[^\S\n]*\n){2,}/g, "\n\n");
   const other = user && authorId !== null && authorId !== user.id ? { id: authorId, name } : undefined;
   return (
     <li id={`r-${reply.id}`} className="floor -mx-3 px-3 py-2.5">
@@ -106,7 +105,7 @@ function NestedReply({ reply, canReply, t, lang, now, user, guestPage, postId, p
       </div>
       <div className="mt-1.5 sm:pl-8">
         <EditableContent commentId={reply.id} raw={reply.content} nested>
-          <p className="overflow-clip text-[15px] wrap-anywhere whitespace-pre-wrap">{splitMentions(content, reply.mentions).map((part, index) => typeof part === "string" ? <Fragment key={index}>{part}</Fragment> : <Link key={index} href={`/user/${part.id}`} className="mention">@{displayName(part, part.username)}</Link>)}</p>
+          <Markdown {...{ quotes, blocked, origin }} small mentions={reply.mentions}>{reply.content}</Markdown>
         </EditableContent>
       </div>
       <div className="mt-0.5 -ml-3 flex flex-wrap items-center sm:pl-8">

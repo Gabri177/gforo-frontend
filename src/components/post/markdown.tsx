@@ -5,12 +5,16 @@ import rehypeSanitize from "rehype-sanitize";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { displayName, type Author } from "@/lib/api/types";
+import type { Briefs, PostBrief } from "@/lib/post-brief";
+import { quotedPost } from "@/lib/quotes";
 import { isOwnFile, mediaKind } from "@/lib/files";
 import { splitMentions } from "@/lib/mentions";
+import { cn } from "@/lib/utils";
 import { videoLink } from "@/lib/video-links";
 import { FileCard } from "./file-card";
 import { OutsideVideo } from "./outside-video";
 import { PostImage } from "./post-image";
+import { PostQuote } from "./post-quote";
 import { VideoPlayer } from "./video-player";
 
 type Node = { type: string; tagName?: string; value?: unknown; properties?: Record<string, unknown>; children?: Node[] };
@@ -72,6 +76,49 @@ function rehypeMentions(people: Author[]) {
   return () => (tree: Node) => walk(tree);
 }
 
+/** 楼里的回复短，开头空几格多半只是想缩进，不当成代码。 */
+function remarkKeepIndent(this: { data: () => object }) {
+  const settings = this.data() as { micromarkExtensions?: object[] };
+  (settings.micromarkExtensions ??= []).push({ disable: { null: ["codeIndented"] } });
+}
+
+type Quote = { href: string; post?: PostBrief | null; card: boolean; small: boolean; hidden: boolean };
+/** 一段正文里最多这么多个画成卡片，再多就只是一小块字，免得刷屏。 */
+const MAX_CARDS = 5;
+const isBlank = (node: Node) => node.type === "text" && !String(node.value ?? "").trim();
+const isBreak = (node: Node) => node.tagName === "br";
+
+/** 指向站内帖子的链接，单独占一行的变成卡片，夹在句子里、列表里的变成一小块字。 */
+function rehypeQuotes({ quotes, blocked, small, origin }: Required<Pick<Props, "quotes" | "small">> & Pick<Props, "blocked" | "origin">) {
+  let cards = 0;
+  const quoteOf = (node: Node) => (node.tagName === "a" && !node.children?.some((child) => child.tagName === "img") ? quotedPost(String(node.properties?.href ?? ""), origin) : null);
+  const walk = (node: Node) => {
+    if (["code", "pre"].includes(node.tagName ?? "") || !node.children) return;
+    // 按换行切成一行一行，看哪一行只有引用
+    const lines: Node[][] = [[]];
+    for (const child of node.children) {
+      if (isBreak(child)) lines.push([]);
+      else lines[lines.length - 1].push(child);
+    }
+    const alone = new Set<Node[]>();
+    for (const line of lines) {
+      const rest = line.filter((child) => !isBlank(child));
+      const only = node.tagName === "p" && rest.length > 0 && rest.every(quoteOf);
+      for (const child of line) {
+        const found = quoteOf(child);
+        if (!found) { walk(child); continue; }
+        const post = quotes.get(found.id);
+        const card = only && post !== undefined && ++cards <= MAX_CARDS;
+        if (card) alone.add(line);
+        child.properties = { ...child.properties, quote: { href: found.href, post, card, small, hidden: !!post?.authorId && !!blocked?.has(post.authorId) } satisfies Quote as unknown as string };
+      }
+    }
+    // 卡片自己就占一行，前后的换行去掉，不然会空出一大块
+    if (alone.size) node.children = lines.flatMap((line, index) => (index && !alone.has(line) && !alone.has(lines[index - 1]) ? [{ type: "element", tagName: "br", properties: {}, children: [] } as Node, ...line] : line));
+  };
+  return () => (tree: Node) => walk(tree);
+}
+
 /** 只写了 example.com 的链接，补上 https://，否则会被当成站内地址。 */
 const fullLink = (href = "") => (/^(?:[\w-]+\.)+[a-z]{2,}(?:[/?#:]|$)/i.test(href) ? `https://${href}` : href);
 
@@ -80,6 +127,8 @@ const components: Components = {
     if (node?.properties.dataMention) return <Link href={written ?? ""} className="mention">{children}</Link>;
     const href = fullLink(written);
     const text = textOf(node as Node);
+    const quote = node?.properties.quote as unknown as Quote | undefined;
+    if (quote) return <PostQuote {...quote} text={text} bare={text === written} />;
     if (isOwnFile(href)) return mediaKind(text) === "video" ? <VideoPlayer href={href} name={text} size={props.title} /> : <FileCard href={href} name={text} size={props.title} />;
     // 只贴了一个视频网址，没有另外写字的，直接在这里放
     const video = text === written || text === href ? videoLink(href) : null;
@@ -92,20 +141,34 @@ const components: Components = {
 };
 
 /** 直接调用而不是写成 JSX，这样解析时的错误能在这里接住。 */
-function render(text: string, mentions: Author[]) {
+function render(text: string, { mentions, quotes, blocked, small = false, origin }: Omit<Props, "children">) {
   if (DEEP_LINE.test(text)) return null;
   try {
     return ReactMarkdown({
       children: text, components,
-      remarkPlugins: [remarkGfm, remarkHtmlAsText, remarkBreaks],
-      rehypePlugins: [rehypeSanitize, rehypeLimitDepth, rehypeMarkLinkedImages, rehypeMentions(mentions), rehypeHighlight],
+      remarkPlugins: [remarkGfm, remarkHtmlAsText, remarkBreaks, ...(small ? [remarkKeepIndent] : [])],
+      rehypePlugins: [rehypeSanitize, rehypeLimitDepth, rehypeMarkLinkedImages, rehypeMentions(mentions ?? []), rehypeQuotes({ quotes: quotes ?? NO_QUOTES, blocked, small, origin }), rehypeHighlight],
     });
   } catch {
     return null;
   }
 }
 
+type Props = {
+  children: string;
+  mentions?: Author[] | null;
+  /** 正文里引用到的帖子，见 lib/api/briefs.ts 的 getQuotes */
+  quotes?: Briefs;
+  /** 我拉黑了的人，引用他们的帖子时不显示内容 */
+  blocked?: ReadonlySet<number>;
+  /** 楼里面的回复：字小一点，间距紧一点 */
+  small?: boolean;
+  /** 网站自己的网址，用来认出写了完整网址的站内帖子 */
+  origin?: string;
+};
+const NO_QUOTES: Briefs = new Map();
+
 /** 用户内容里的 HTML 只会当成文字显示；先清洗再高亮。排不了版的内容按原文显示。 */
-export function Markdown({ children, mentions }: { children: string; mentions?: Author[] | null }) {
-  return <div className="prose-post">{render(children, mentions ?? []) ?? <p className="whitespace-pre-wrap">{children}</p>}</div>;
+export function Markdown({ children, ...options }: Props) {
+  return <div className={cn("prose-post", options.small && "is-small")}>{render(children, options) ?? <p className="whitespace-pre-wrap">{children}</p>}</div>;
 }

@@ -308,9 +308,13 @@
   /* 还没加载出来的地方，有一道光流过去 */
   .loading { background-image: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--ink) 5%, transparent) 50%, transparent 65%); background-size: 280% 100%; animation: stream 1.6s ease-in-out infinite; }
 
+  /* 手机上在楼里面写回复时，底部的回复条先收起来，不然会挤在键盘上面。写完或取消了才回来。
+     不能写成 :focus-within：点“回复”时输入框先失去焦点，这一条跟着冒出来，iPhone 就会把这次点击取消掉 */
+  @media (width < 48rem) { body:has([data-writing]) .dock { display: none; } }
+
   /* 用户写的 Markdown */
   /* clip 挡住叠加符号画出去的部分 */
-  .prose-post { overflow-wrap: anywhere; line-height: 1.75; overflow: clip; overflow-clip-margin: 0.4em; }
+  .prose-post { --block: var(--raised); overflow-wrap: anywhere; line-height: 1.75; overflow: clip; overflow-clip-margin: 0.4em; }
   .prose-post > * + * { margin-top: 0.9em; }
   .prose-post :is(h1, h2, h3, h4) { font-weight: 800; line-height: 1.35; margin-top: 1.5em; }
   .prose-post h1 { font-size: 1.4em; }
@@ -318,7 +322,15 @@
   .prose-post h3 { font-size: 1.1em; }
   .prose-post > :first-child { margin-top: 0; }
   .prose-post a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
-  .prose-post .file-card { @apply my-1 mr-2 inline-flex w-[min(100%,21rem)] max-w-full items-center gap-3 rounded-stream bg-raised px-3 py-2 align-bottom text-ink no-underline transition-colors hover:bg-rule; }
+  .prose-post .file-card { @apply my-1 mr-2 inline-flex w-[min(100%,21rem)] max-w-full items-center gap-3 rounded-stream px-3 py-2 align-bottom text-ink no-underline transition-colors; background: var(--block); }
+  @media (hover: hover) { .prose-post .file-card:hover { background: var(--rule); } }
+  /* 引用的帖子。单独一行的是卡片，句子里的是一小块字，见 components/post/post-quote.tsx */
+  .prose-post .quote-card { @apply my-1.5 flex w-full max-w-xl items-center gap-3 p-3.5 text-base leading-snug text-ink no-underline; transition: --glow 0.2s; }
+  .prose-post .quote-card.is-gone { @apply w-fit gap-2 px-4 py-2.5 text-sm text-muted; }
+  .prose-post .quote-word { font-weight: 600; text-decoration: none; }
+  .prose-post .quote-word:hover { text-decoration: underline; }
+  .prose-post .quote-word > svg { display: inline; width: 1.05em; height: 1.05em; margin-right: 0.22em; vertical-align: -0.17em; }
+  .prose-post .quote-word.is-gone { font-weight: inherit; color: var(--muted); text-decoration: none; }
   .prose-post ul { list-style: disc; padding-left: 1.5em; }
   .prose-post ol { list-style: decimal; padding-left: 1.6em; }
   .prose-post li + li { margin-top: 0.3em; }
@@ -331,10 +343,21 @@
   .prose-post :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) { padding-left: 0; list-style-position: inside; }
   .prose-post hr { border: 0; margin-block: 1.6em; @apply ripple-line; }
   .prose-post img { max-width: 100%; max-height: 32rem; }
-  .prose-post code { @apply font-mono; font-size: 0.88em; background: var(--raised); border-radius: 0.6em 0.45em 0.7em 0.4em / 0.5em 0.7em 0.45em 0.65em; padding: 0.15em 0.45em; }
-  .prose-post pre { overflow-x: auto; background: var(--raised); @apply rounded-pond; padding: 0.9em 1.2em; line-height: 1.6; }
+  .prose-post code { @apply font-mono; font-size: 0.88em; background: var(--block); border-radius: 0.6em 0.45em 0.7em 0.4em / 0.5em 0.7em 0.45em 0.65em; padding: 0.15em 0.45em; }
+  .prose-post pre { overflow-x: auto; background: var(--block); @apply rounded-pond; padding: 0.9em 1.2em; line-height: 1.6; }
   .prose-post pre code { background: none; border: 0; padding: 0; color: inherit; }
   .prose-post .table-scroll { overflow-x: auto; }
+  /* 楼里面的回复，底色本来就深一点，所以里面的块反过来用浅的 */
+  .prose-post.is-small { --block: var(--surface); font-size: 15px; line-height: 1.65; }
+  .prose-post.is-small > * + * { margin-top: 0.55em; }
+  .prose-post.is-small :is(h1, h2, h3, h4) { font-size: 1.05em; margin-top: 0.8em; }
+  .prose-post.is-small > :first-child { margin-top: 0; }
+  .prose-post.is-small img { max-height: 18rem; }
+  .prose-post.is-small pre { padding: 0.7em 1em; }
+  .prose-post.is-small hr { margin-block: 0.9em; }
+  .prose-post.is-small .quote-card { @apply my-1 py-2.5 text-[15px]; }
+  .prose-post.is-small .file-card > :first-child { background: var(--raised); }
+  .pool .prose-post { --block: var(--surface); }
   .prose-post table { border-collapse: separate; border-spacing: 0; font-size: 0.94em; }
   /* 列多的表格横着滑，不把每一列挤成一个字宽 */
   .prose-post :is(th, td) { min-width: 5.5em; max-width: 24em; overflow-wrap: break-word; padding: 0.5em 0.9em; text-align: left; }
@@ -354,6 +377,9 @@
 @property --glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
 .panel, .floor { --glow: var(--surface); }
 .panel.inner { --glow: var(--raised); }
+.prose-post .quote-card { --glow: var(--block); }
+.prose-post .mention { text-decoration: none; }
+@media (hover: hover) { .prose-post a.quote-card:hover { --glow: color-mix(in srgb, var(--ink) 9%, var(--surface)); } }
 .floor:not(.panel) { --glow: transparent; position: relative; isolation: isolate; }
 .floor:not(.panel)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--glow); @apply rounded-pond; }
 
@@ -365,7 +391,7 @@
   .pool { background: transparent; box-shadow: none; }
   .panel::before, .pool::before, .pool::after {
     content: ""; position: absolute; inset: -4px -2px; z-index: -1; pointer-events: none; background: var(--glow);
-    --v: min(38px, 44%); --a: 7px;
+    /* 角最多占到 36%，再大的话矮卡片的侧边会打个折 */ --v: min(38px, 36%); --a: 7px;
     clip-path: shape(from 3px calc(var(--v) + 2px),
       curve to 46px 4px with 1px 15px / 20px 5px,
       curve to calc(100% - 42px) 5px with 34% calc(4px - var(--a) / 2) / 64% calc(4px + var(--a)),
@@ -409,7 +435,7 @@
   .rim > .level, .field > * { clip-path: var(--shape); }
   .tall > .flow-layer > :first-child, .tall [data-spot] { clip-path: var(--wave-blob) !important; }
   .wash::after {
-    border-radius: 0; --v: min(25px, 44%); --a: 5px;
+    border-radius: 0; --v: min(25px, 36%); --a: 5px;
     clip-path: shape(from 2px calc(var(--v) + 1px),
       curve to 32px 2px with 1px 11px / 14px 3px,
       curve to calc(100% - 28px) 3px with 34% calc(2px - var(--a) / 3) / 64% calc(2px + var(--a)),
@@ -439,7 +465,7 @@
   [data-theme="dark"] .afloat { filter: drop-shadow(0 0 0.7px rgb(255 255 255 / 0.5)) drop-shadow(0 12px 24px rgb(0 0 0 / 0.5)); }
   .panel:is(.sheet, .lifted) { filter: drop-shadow(0 0 0.7px rgb(25 26 23 / 0.35)) drop-shadow(0 14px 28px rgb(25 26 23 / 0.18)); }
   [data-theme="dark"] .panel:is(.sheet, .lifted) { --glow: color-mix(in srgb, var(--raised) 40%, var(--surface)); filter: drop-shadow(0 0 0.7px rgb(255 255 255 / 0.5)) drop-shadow(0 14px 28px rgb(0 0 0 / 0.5)); }
-  @media (width < 40rem) { .panel::before, .pool::before, .pool::after { --v: min(29px, 44%); --a: 5px; } }
+  @media (width < 40rem) { .panel::before, .pool::before, .pool::after { --v: min(29px, 36%); --a: 5px; } }
   @media (hover: hover) {
     a.panel, .panel:has(a.cover) { transition: filter 0.3s; }
     a.panel:hover, .panel:has(a.cover):hover { filter: drop-shadow(0 8px 16px rgb(25 26 23 / 0.09)); }

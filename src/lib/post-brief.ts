@@ -1,11 +1,14 @@
-import { displayName, type PostSummary } from "./api/types";
+import { displayName, knownId, type PostSummary } from "./api/types";
 import { firstPicture } from "./files";
 import { toPlainText } from "./utils";
+
+/** 引用到的帖子。null 是已经看不到了；没有这一条是还不知道（没取到）。 */
+export type Briefs = ReadonlyMap<number, PostBrief | null>;
 
 /** 提到一个帖子时，小卡片上要显示的。 */
 export type PostBrief = {
   id: number; title: string; excerpt: string;
-  author: string; avatar: string | null;
+  author: string; authorId: number | null; avatar: string | null;
   board: { id: number; name: string } | null;
   replies: number; likes: number;
   picture: string | null;
@@ -17,7 +20,7 @@ export const toBrief = ({ discussPosts: post, user, commentCount, likeCount }: P
   const board = boards.find(({ id }) => id === post.boardId);
   return {
     id: post.id, title: post.title, excerpt: toPlainText(post.content, 120),
-    author: displayName(user, deletedUser), avatar: user?.headerUrl ?? null,
+    author: displayName(user, deletedUser), authorId: knownId(user), avatar: user?.headerUrl ?? null,
     board: board ? { id: board.id, name: board.name } : null,
     replies: commentCount, likes: likeCount, picture: firstPicture(post.content),
   };

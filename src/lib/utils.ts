@@ -64,6 +64,7 @@ export function toPlainText(markdown: string | null, max = 160): string {
     .replace(/```[\s\S]*?(```|$)/g, " ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)\]\(\/file\/[^)]*\)/g, (_, name) => ` ${/\.(mp4|webm|mov|m4v)$/i.test(name) ? "🎬" : "📎"} ${name} `)
+    .replace(/\[([^\]]+)\]\(\/post\/\d[^)]*\)/g, "「$1」")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     // 光秃秃的长网址只留网站名
     .replace(/https?:\/\/(?:www\.|m\.)?([^\s/?#)]+)[^\s)]*/gi, (_, host) => `🔗 ${host}`)

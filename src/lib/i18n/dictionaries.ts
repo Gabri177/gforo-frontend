@@ -57,9 +57,13 @@ const zh = {
     mention: "@人", mentionList: "选要 @ 的人", mentionNone: (name: string) => `没有找到“${name}”`,
     title: "标题", titleHint: "一句话说清楚要聊什么", chooseBoard: "发在哪个板块", otherBoards: "其他板块", autosaved: "会自动保存", clear: "清空", cleared: "已清空", undo: "撤销", content: "正文", contentHint: "把想说的写在这里", replyHint: "说点什么…",
     write: "编辑", preview: "预览", previewEmpty: "还没有内容。", publish: "发布帖子", save: "保存修改", cancel: "取消",
-    bold: "加粗", italic: "斜体", quote: "引用", code: "代码", link: "链接", picture: "图片", video: "视频", file: "文件", list: "列表",
+    bold: "加粗", italic: "斜体", quote: "引用", code: "代码", link: "链接", picture: "图片", video: "视频", media: "图片和视频", file: "文件", list: "列表",
     newHeading: "发布新帖", editHeading: "编辑帖子", loading: "正在打开编辑器…",
     noPublish: "你的账号没有发帖权限。", notYours: "只能编辑自己的帖子。",
+  },
+  quote: {
+    add: "引用帖子", heading: "引用哪个帖子", find: "搜帖子，或者贴上帖子链接", seen: "刚看过的", latest: "最新的", none: (query: string) => `没有找到“${query}”`, failed: "没取到帖子，请检查网络", added: "已选",
+    back: "不引用了", remove: (title: string) => `去掉引用：${title}`, gone: "引用的帖子已经看不到了", blocked: (name: string) => `${name} 的帖子，你拉黑了这个人`, unnamed: (id: number) => `帖子 ${id}`, format: "排版",
   },
   poll: {
     heading: "投票", add: "加个投票", drop: "不要投票了", option: (n: number) => `选项 ${n}`, addOption: "再加一个", removeOption: (n: number) => `去掉选项 ${n}`, multiple: "可以选多个", until: "什么时候结束",
@@ -164,7 +168,7 @@ const zh = {
   announcementAdmin: {
     heading: "公告管理", intro: "显示在首页，可以带上指定的帖子。保存后马上生效。", add: "新建公告", edit: "修改公告", remove: "删除公告", count: (n: number) => `${n} 条公告`, empty: "还没有公告。",
     title: "标题", description: "内容", image: "图片", imageHint: "可以不传。", imageBroken: "图片打不开，首页上不会显示", link: "别的链接", linkHint: "可以不填。填了，公告里会多一个“去看看”按钮。站内页面写 /boards，别的网站写完整网址。", linkInvalid: "要以 / 或 https:// 开头",
-    posts: "带上帖子", postsHint: "可以不选，最多 5 个。标题、内容和图片还空着的话，会照着帖子先填好。", postsFull: "已经选了 5 个，去掉一个才能再加", findPost: "搜帖子，或者贴上帖子链接", recentPosts: "最近的帖子", noPost: (query: string) => `没有找到“${query}”`, findFailed: "没取到帖子，请检查网络", picked: "已选", dropPost: (title: string) => `去掉：${title}`, forward: (title: string) => `往前挪：${title}`, backward: (title: string) => `往后挪：${title}`,
+    posts: "带上帖子", postsHint: "可以不选，最多 5 个。标题、内容和图片还空着的话，会照着帖子先填好。", postsFull: "已经选了 5 个，去掉一个才能再加", dropPost: (title: string) => `去掉：${title}`, forward: (title: string) => `往前挪：${title}`, backward: (title: string) => `往后挪：${title}`,
     onClick: "点公告时", readFirst: "先看公告", readFirstHint: "帖子的卡片带在下面", straight: "直接打开帖子", straightHint: "不弹公告", gonePosts: (n: number) => `${n} 个帖子已经看不到了，首页不会显示`, onHome: "首页上的样子",
     saved: "公告已保存", removed: "公告已删除", removeTitle: "删除这条公告？", removeBody: "删除后首页不再显示，无法撤销。", forbidden: "只有站长可以管理公告。",
   },
@@ -306,9 +310,13 @@ const en: Dictionary = {
     mention: "Mention someone", mentionList: "Choose who to mention", mentionNone: (name) => `Nobody called “${name}”`,
     title: "Title", titleHint: "Say what this is about in one line", chooseBoard: "Post in", otherBoards: "Others", autosaved: "Saved as you type", clear: "Clear", cleared: "Cleared", undo: "Undo", content: "Body", contentHint: "Write it all down here", replyHint: "Say something…",
     write: "Write", preview: "Preview", previewEmpty: "Nothing to preview yet.", publish: "Publish post", save: "Save changes", cancel: "Cancel",
-    bold: "Bold", italic: "Italic", quote: "Quote", code: "Code", link: "Link", picture: "Photo", video: "Video", file: "File", list: "List",
+    bold: "Bold", italic: "Italic", quote: "Quote", code: "Code", link: "Link", picture: "Photo", video: "Video", media: "Photos and videos", file: "File", list: "List",
     newHeading: "New post", editHeading: "Edit post", loading: "Opening the editor…",
     noPublish: "Your account can't publish posts.", notYours: "You can only edit your own posts.",
+  },
+  quote: {
+    add: "Quote a post", heading: "Which post?", find: "Search posts, or paste a post link", seen: "Just read", latest: "Latest", none: (query) => `Nothing found for “${query}”`, failed: "Couldn't load posts. Check your connection", added: "Added",
+    back: "Don't quote", remove: (title) => `Remove quote: ${title}`, gone: "The quoted post is no longer available", blocked: (name) => `A post by ${name}, whom you blocked`, unnamed: (id) => `Post ${id}`, format: "Format",
   },
   poll: {
     heading: "Poll", add: "Add a poll", drop: "Remove the poll", option: (n) => `Option ${n}`, addOption: "Add another", removeOption: (n) => `Remove option ${n}`, multiple: "Allow several choices", until: "Ends",
@@ -411,7 +419,7 @@ const en: Dictionary = {
   announcementAdmin: {
     heading: "Manage announcements", intro: "Shown on the home page, with posts attached if you like. Changes take effect right away.", add: "New announcement", edit: "Edit announcement", remove: "Delete announcement", count: (n) => `${n} ${n === 1 ? "announcement" : "announcements"}`, empty: "No announcements yet.",
     title: "Title", description: "Text", image: "Picture", imageHint: "Optional.", imageBroken: "This image doesn't open, so the home page leaves it out", link: "Another link", linkHint: "Optional. Adds a “Take a look” button. Use /boards for pages here, or a full address for other sites.", linkInvalid: "Start with / or https://",
-    posts: "Attach posts", postsHint: "Optional, up to 5. An empty title, text and picture are filled in from the post.", postsFull: "That's 5 posts. Remove one to add another", findPost: "Search posts, or paste a post link", recentPosts: "Recent posts", noPost: (query) => `Nothing found for “${query}”`, findFailed: "Couldn't load posts. Check your connection", picked: "Added", dropPost: (title) => `Remove: ${title}`, forward: (title) => `Move up: ${title}`, backward: (title) => `Move down: ${title}`,
+    posts: "Attach posts", postsHint: "Optional, up to 5. An empty title, text and picture are filled in from the post.", postsFull: "That's 5 posts. Remove one to add another", dropPost: (title) => `Remove: ${title}`, forward: (title) => `Move up: ${title}`, backward: (title) => `Move down: ${title}`,
     onClick: "When someone taps it", readFirst: "Show the announcement", readFirstHint: "With the post card below", straight: "Open the post", straightHint: "Skip the announcement", gonePosts: (n) => `${n} ${n === 1 ? "post is" : "posts are"} no longer visible, so the home page leaves ${n === 1 ? "it" : "them"} out`, onHome: "On the home page",
     saved: "Announcement saved", removed: "Announcement deleted", removeTitle: "Delete this announcement?", removeBody: "It will disappear from the home page. This can't be undone.", forbidden: "Only the site owner can manage announcements.",
   },

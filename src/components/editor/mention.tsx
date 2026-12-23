@@ -123,6 +123,8 @@ export function useMention(area: RefObject<HTMLTextAreaElement | null>, write: (
   };
   return {
     start, onKeyDown, update, close: () => setSpot(null),
+    /** 输入法正在选字，这时不能动输入框里的字 */
+    isComposing: () => composeFrom.current >= 0,
     composing: {
       onCompositionStart: () => { composeFrom.current = area.current?.selectionStart ?? -1; },
       onCompositionEnd: () => { composeFrom.current = -1; update(); },

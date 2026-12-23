@@ -11,12 +11,14 @@ import { Floor, type FloorContextProps } from "@/components/post/floor";
 import { LikeButton } from "@/components/post/like-button";
 import { Pagination } from "@/components/post/pagination";
 import { GuestDock, QuietDock, ReplyDock } from "@/components/post/reply-dock";
+import { SeenPost } from "@/components/post/seen-post";
 import { ResumeReading } from "@/components/post/resume-reading";
 import { ShareButton } from "@/components/post/share-button";
 import { BackButton } from "@/components/shell/back-button";
 import { Columns } from "@/components/shell/columns";
 import { Await } from "@/components/ui/await";
 import { Swap } from "@/components/ui/page-flow";
+import { getQuotes, siteOrigin } from "@/lib/api/briefs";
 import { getTips } from "@/lib/api/bricks";
 import { getBlockedIds, getBoards, getCurrentUser, getThread, locateReply, requestTime } from "@/lib/api/queries";
 import { displayName, knownId, type Author } from "@/lib/api/types";
@@ -72,7 +74,8 @@ async function ThreadView(props: Props) {
   // 最后一页的回复删光了，或者链接太旧，就去现在的最后一页
   if (page > last) redirect(threadHref(building, last));
 
-  const [boards, tips, blocked] = await Promise.all([getBoards(), getTips(post.id), getBlockedIds()]);
+  const written = [...(page === 1 ? [post] : []), ...(thread.replies ?? [])].flatMap((floor) => [floor.content, ...(floor.replies ?? []).map(({ content }) => content)]);
+  const [boards, tips, blocked, quotes] = await Promise.all([getBoards(), getTips(post.id), getBlockedIds(), getQuotes(written, t)]);
   const board = boards.find((item) => item.id === post.boardId);
   const href = (n: number) => threadHref(building, n);
   const offset = (page - 1) * FLOORS_PER_PAGE;
@@ -90,7 +93,7 @@ async function ThreadView(props: Props) {
   };
   const context: FloorContextProps = {
     t, lang, now, user, guestPage: user ? null : href(page),
-    postId: post.id, postAuthorId: knownId(post.author), boardId: post.boardId, tips, blocked,
+    postId: post.id, postAuthorId: knownId(post.author), boardId: post.boardId, tips, blocked, quotes, origin: siteOrigin,
   };
   // 打 @ 时先列出这一页里说过话的人，回得多的在前
   const speakers = new Map<number, Pick<Author, "id" | "username" | "nickname" | "headerUrl">>();
@@ -109,6 +112,7 @@ async function ThreadView(props: Props) {
   );
 
   return (
+    <><SeenPost id={post.id} />
     <PeopleProvider people={[...speakers.values()].slice(0, 12)}>
     <Columns aside={elevator("aside")}>
       <article className="hero panel">
@@ -145,7 +149,7 @@ async function ThreadView(props: Props) {
         : can(user, "comment:publish:topost") ? <ReplyDock building={building} postAuthorId={knownId(post.author)} me={{ id: user.id, name: displayName(user, ""), avatar: user.headerUrl }}>{tools}</ReplyDock>
           : <QuietDock>{tools}</QuietDock>}
     </Columns>
-    </PeopleProvider>
+    </PeopleProvider></>
   );
 }
 

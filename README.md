@@ -71,6 +71,9 @@ npm run lint
 - 社区规则和隐私说明也不换页：`src/components/community/community-here.tsx` 拦下 `/rules` 和 `/privacy` 的链接，就地弹出来，文字从 `/community` 取。加新入口时写普通的 `<a href="/rules">` 就行。整页还留着，给直接打开网址的人和搜索引擎。从点的地方长出来的卡片共用 `.spring-card` 和 `src/lib/source.ts`。
 - 就地弹出的卡片都用 `src/components/ui/here-card.tsx`（社区规则、公告）。卡片里的站内链接写 `ReadyLink`，它会顶替卡片那条历史记录，按一次返回就回到原来的页面。
 - 公告：后台“公告”里可以搜帖子或贴帖子网址，最多带 5 个，选“先看公告”或“直接打开帖子”。首页和公告卡片里的帖子都画成 `src/components/post/brief-card.tsx`；看不到的帖子（删了、板块隐藏了）自动不显示。选帖子时查的是 `/posts/find`。
+- 引用帖子：存的就是一条普通的 Markdown 链接 `[标题](/post/编号)`，规则都在 `src/lib/quotes.ts`。单独占一行的画成卡片，夹在句子里的是一小块字（`components/post/post-quote.tsx`）。编辑框里只显示 `[标题]`，地址藏起来；贴自己网站的帖子网址会自动变成引用。一页里引用到的帖子用 `getQuotes` 一次取完（后端 `GET /api/post/cards`），看不到的显示“看不到了”。搜帖子的列表是 `components/post/post-search.tsx`，编辑框和后台公告共用。
+- 编辑框只有一个：`components/editor/markdown-editor.tsx`。楼里的回复用 `compact`，平时只露一行按钮，排版和预览收在“Aa”里；显示时用 `<Markdown small>`。
+- 手机键盘：楼里的回复框用 `use-keep-in-view.ts` 停在键盘上面，底部那条用 `use-above-keyboard.ts`。iPhone 上点按钮的那一刻，页面不能因为输入框失去焦点而冒出新东西（比如用 `:focus-within` 控制显示），不然这次点击会被取消。改完要在 iPhone 上带着键盘点一遍。
 - 后台和首页用同一套样子：页面标题用 `src/app/[lang]/admin/heading.tsx`，一件东西一张 `.panel`，不要把整张列表画成一大块。写了一半不能丢的表单加 `data-unsaved`，点外面和按 Esc 都不会关。
 - 换页的动画：每组页面的 `template.tsx` 套一层 `PageFlow`，页内换排序、翻页用 `Swap`。谁长成谁看 `src/components/shell/page-current.tsx`，样子在 `globals.css` 的“换页”一节。等数据的地方用 `<Await>`，450 毫秒内到了就不露出占位。
 - 图标：标题前用 `Mark`，什么都没有时用 `Empty`（小动物），板块图标按名字自动配（`src/lib/board-icons.ts`）。

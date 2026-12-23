@@ -28,7 +28,7 @@ const MAX = 2000;
 /** 贴在屏幕底部的一条，读到哪一层都能马上回复。children 放点赞和选楼层。 */
 function Dock({ expanded = false, children }: { expanded?: boolean; children: ReactNode }) {
   return (
-    <div className={cn("fixed inset-x-0 bottom-0 z-20 pt-2 md:sticky md:bottom-4 md:mt-5", // 手机上写回复时盖住顶栏，键盘和 @ 的列表都在时，“收起”才不会被挡住
+    <div className={cn("dock fixed inset-x-0 bottom-0 z-20 pt-2 md:sticky md:bottom-4 md:mt-5", // 手机上写回复时盖住顶栏，键盘和 @ 的列表都在时，“收起”才不会被挡住
       expanded ? "max-md:z-35" : "pointer-events-none",
       // 下面的文字渐渐淡掉，不会从缝里露出半行
       "md:before:absolute md:before:inset-x-0 md:before:-bottom-4 md:before:h-16 md:before:bg-linear-to-t md:before:from-bg")}>

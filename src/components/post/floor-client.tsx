@@ -1,20 +1,19 @@
 "use client";
 
-import { AtSign, Ban, Ellipsis, Flag, MessageCircle, Pencil, Pin, Share2, Star, Trash2, type LucideIcon } from "lucide-react";
+import { Ban, Ellipsis, Flag, MessageCircle, Pencil, Pin, Share2, Star, Trash2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { toast } from "sonner";
 import { LazyMarkdownEditor } from "@/components/editor/lazy-editor";
-import { useMention } from "@/components/editor/mention";
 import { menuItemStyles, menuStyles } from "@/components/shell/account-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Area } from "@/components/ui/field";
 import { BlockDialog, type Person } from "@/components/user/block";
 import { useActionError } from "@/components/use-action-error";
 import { useIntent } from "@/components/use-intent";
+import { useKeepInView } from "@/components/use-keep-in-view";
 import { useLeaveWarning } from "@/components/use-leave-warning";
 import { useSubmit } from "@/components/use-submit";
 import { setPostType } from "@/lib/actions/admin";
@@ -30,9 +29,6 @@ import { cn, hasText } from "@/lib/utils";
 import { isFeatured, isPinned } from "@/lib/api/types";
 import { actionStyles } from "./like-button";
 import { ReportDialog } from "./report-dialog";
-
-/** 编辑已有内容时光标放在末尾；autoFocus 默认停在开头。 */
-const caretToEnd = (element: HTMLTextAreaElement | null) => { element?.setSelectionRange(element.value.length, element.value.length); };
 
 type Mode =
   | { kind: "idle" }
@@ -62,35 +58,21 @@ export function FloorProvider({ postId, floorId, userId, children }: { postId: n
 }
 
 type FormProps = {
-  id: string; label: string; initial?: string; markdown: boolean; maxLength: number; submitLabel: string; successText: string;
+  id: string; label: string; initial?: string; /** 楼里面的回复 */ nested: boolean; maxLength: number; submitLabel: string; successText: string;
   submit: (content: string) => Promise<ActionResult>; onClose: () => void;
   /** 传了就由外面保管草稿，关掉再打开还在。 */
   onDraft?: (content: string) => void;
 };
 
-function CommentForm({ id, label, initial = "", markdown, maxLength, submitLabel, successText, submit, onClose, onDraft }: FormProps) {
+function CommentForm({ id, label, initial = "", nested, maxLength, submitLabel, successText, submit, onClose, onDraft }: FormProps) {
   const t = useDictionary();
   const showError = useActionError();
   const [content, setText] = useState(initial);
   const [original] = useState(initial);
   const [pending, run] = useSubmit();
   const [uploading, setUploading] = useState(false);
-  const form = useRef<HTMLFormElement>(null);
-  const area = useRef<HTMLTextAreaElement>(null);
+  const form = useKeepInView<HTMLFormElement>();
   const setContent = (text: string) => { setText(text); onDraft?.(text); };
-  const mention = useMention(area, (text, caret) => {
-    setContent(text);
-    requestAnimationFrame(() => area.current?.setSelectionRange(caret, caret));
-  });
-  useEffect(() => caretToEnd(area.current), []);
-  // 打开时、@ 的列表出来时，别让底部的回复条挡住“发送”
-  useEffect(() => {
-    const box = form.current;
-    if (!box || markdown) return;
-    const watch = new ResizeObserver(() => { if (box.contains(document.activeElement)) box.scrollIntoView({ block: "nearest" }); });
-    watch.observe(box);
-    return () => watch.disconnect();
-  }, [markdown]);
   const valid = hasText(content) && !uploading && content.length <= maxLength;
   useLeaveWarning(uploading || (onDraft ? hasText(content) && !canSaveDrafts() : content !== original));
 
@@ -108,31 +90,14 @@ function CommentForm({ id, label, initial = "", markdown, maxLength, submitLabel
   };
   const onSubmit = (event: FormEvent) => { event.preventDefault(); send(); };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (mention.onKeyDown(event)) return;
     // 输入法选字时按 Esc 只是取消选字；改了一半的内容也不能一按就没
     if (event.key === "Escape" && !event.nativeEvent.isComposing && (onDraft || content === original)) onClose();
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); send(); }
   };
 
   return (
-    <form ref={form} onSubmit={onSubmit} className="sheet scroll-mt-20 scroll-mb-28 space-y-2.5 [--radix-popper-transform-origin:0_0]">
-      {markdown ? (
-        <LazyMarkdownEditor id={id} label={label} value={content} onChange={setContent} onSubmit={send} maxLength={maxLength} onBusy={setUploading} autoFocus />
-      ) : (
-        <div>
-          <Area ref={area} id={id} aria-label={label} placeholder={label} value={content} onChange={(event) => { setContent(event.target.value); mention.update(); }} onSelect={mention.update} onBlur={mention.close} {...mention.composing} onKeyDown={onKeyDown}
-            autoFocus rows={3} aria-invalid={content.length > maxLength || undefined} />
-          <div className="mt-1.5 -mb-1 empty:hidden">{mention.list}</div>
-          <div className="flex items-center justify-between">
-            <button type="button" title={t.editor.mention} aria-label={t.editor.mention} onMouseDown={(event) => event.preventDefault()} onClick={mention.start} className={cn(actionStyles, "w-10 justify-center px-0")}><AtSign className="size-4.5" aria-hidden /></button>
-            <p className={cn("text-xs text-muted tabular-nums", content.length > maxLength && "font-bold text-danger")}>{content.length} / {maxLength}</p>
-          </div>
-        </div>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" size="sm" onClick={onClose}>{t.editor.cancel}</Button>
-        <Button type="submit" variant="signal" size="sm" disabled={!valid} pending={pending}>{submitLabel}</Button>
-      </div>
+    <form ref={form} onSubmit={onSubmit} onKeyDown={onKeyDown} data-writing className="sheet [--radix-popper-transform-origin:0_0]">
+      <LazyMarkdownEditor id={id} label={label} placeholder={onDraft && label} value={content} onChange={setContent} onSubmit={send} maxLength={maxLength} compact={nested} onBusy={setUploading} autoFocus
+        action={<><Button variant="ghost" size="sm" onClick={onClose}>{t.editor.cancel}</Button><Button type="submit" variant="signal" size="sm" disabled={!valid} pending={pending}>{submitLabel}</Button></>} />
     </form>
   );
 }
@@ -143,7 +108,7 @@ export function EditableContent({ commentId, raw, nested, children }: { commentI
   const { mode, setMode } = useFloor();
   if (mode.kind !== "edit" || mode.commentId !== commentId) return children;
   return (
-    <CommentForm id={`edit-${commentId}`} label={t.thread.edit} initial={raw} markdown={!nested} maxLength={nested ? 500 : 2000}
+    <CommentForm id={`edit-${commentId}`} label={t.thread.edit} initial={raw} nested={nested} maxLength={nested ? 500 : 2000}
       submitLabel={t.editor.save} successText={t.thread.saved}
       submit={(content) => updateComment(commentId, content, nested)} onClose={() => setMode({ kind: "idle" })} />
   );
@@ -223,8 +188,8 @@ export function ReplySlot() {
   };
   return (
     <div className="mt-3">
-      <CommentForm key={`${mode.mentionId}-${mode.notifyId}`} id={`reply-${floorId ?? "g"}`} label={label} initial={draft} onDraft={setDraft} markdown={false} maxLength={500}
-        submitLabel={t.thread.postReply} successText={t.thread.replied}
+      <CommentForm key={`${mode.mentionId}-${mode.notifyId}`} id={`reply-${floorId ?? "g"}`} label={label} initial={draft} onDraft={setDraft} nested maxLength={500}
+        submitLabel={t.thread.reply} successText={t.thread.replied}
         submit={submit}
         onClose={() => setMode({ kind: "idle" })} />
     </div>
