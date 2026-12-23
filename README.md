@@ -1,26 +1,54 @@
 # gforo-web
 
-Gforo 论坛的新前端，Next.js + React + TypeScript + Tailwind。业务逻辑、数据库和权限都在 `gforo-backend`，这里只负责取数据、渲染页面和转发登录后的请求。
+Gforo 论坛的新前端，Next.js + React + TypeScript + Tailwind。业务逻辑、数据库和权限都在 [gforo-backend](https://github.com/Gabri177/gforo-backend/tree/gforo-next)，这里只负责取数据、渲染页面和转发登录后的请求。
+
+The Gforo forum site, built with Next.js, React, TypeScript and Tailwind. It fetches data, renders pages and forwards signed-in requests; everything else is in [gforo-backend](https://github.com/Gabri177/gforo-backend/tree/gforo-next).
+
+![帖子和投票](docs/desktop-post.jpg)
+
+<details>
+<summary>更多截图 | More screenshots</summary>
+
+![板块](docs/desktop-boards.jpg)
+![手机](docs/phone.jpg)
+
+</details>
 
 ## 运行
 
-需要 Node 20.9 以上，后端先启动（默认 `http://localhost/api`）。
+需要 Node 20.9 以上。后端先启动，步骤在后端的 README 里，默认地址是 `http://localhost/api`。
+Needs Node 20.9 or later, with the backend already running at `http://localhost/api`.
 
 ```bash
 npm install
-npm run dev
+GFORO_WS_BASE=ws://localhost/ws npm run dev
 ```
 
-生产环境用 `npm run build` 再 `npm start`。构建时不需要后端在线。
+然后打开 <http://localhost:3000>。`GFORO_WS_BASE` 是私信用的：后端用它自带的 `docker compose` 启动时，私信走 nginx 的 `/ws`，要这样写；直接在本机跑后端时不用写。
+
+正式环境用 `npm run build` 再 `npm start`，带上同样的环境变量，前面要有 HTTPS，不然推送用不了。构建时不需要后端在线。
+
+## 目录
+
+```text
+src/app/[lang]/(forum)   论坛的页面
+src/app/[lang]/admin     管理后台
+src/components           界面零件，按功能分文件夹
+src/lib/api              从后端取数据
+src/lib/actions          发帖、点赞这些会改数据的操作
+src/lib/i18n             中英文文案
+src/proxy.ts             登录续期和语言
+public                   头像、徽章、图标和推送脚本
+```
 
 ## 设置
 
-都有默认值，本地开发不用配。
+都有默认值，按需要改。
 
 | 环境变量 | 默认值 | 用途 |
 |---|---|---|
 | `GFORO_API_BASE` | `http://localhost/api` | Next 服务端访问 Java 后端的地址，浏览器看不到 |
-| `GFORO_WS_BASE` | `GFORO_API_BASE` 的主机加端口 8081，如 `ws://localhost:8081` | Next 服务端替用户发私信时连的后端端口，浏览器不直接连 |
+| `GFORO_WS_BASE` | `GFORO_API_BASE` 的主机加端口 8081，如 `ws://localhost:8081`。经过 nginx 时写 `ws://localhost/ws` | Next 服务端替用户发私信时连的后端端口，浏览器不直接连 |
 | `SITE_URL` | `http://localhost:3000` | 网站正式网址，用在分享卡片和 canonical 链接里 |
 
 发邮件的账号不在这里配，用超级管理员登录后到 `/admin/settings/mail` 设置。
