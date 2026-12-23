@@ -1,0 +1,209 @@
+import "server-only";
+import { cacheLife } from "next/cache";
+import { cookies } from "next/headers";
+import { cache } from "react";
+import { BOARD_STATUS, byActivity, NO_ICON } from "../boards";
+import type { ProposalPage } from "../bricks";
+import { FLOORS_PER_PAGE } from "../floors";
+import { COOKIE, type Session } from "../session";
+import { ApiError, callBackend, CODE } from "./backend";
+import type { Announcement, Board, CurrentUser, MailSettings, ManagedBoard, MyReplyPage, NoticePage, PostPage, PostSummary, Profile, Statistics, Thread } from "./types";
+
+export const FEED_TAG = "feed";
+export const BOARDS_TAG = "boards";
+export const LAYOUT_TAG = "layout";
+export const PROPOSALS_TAG = "proposals";
+export const PAGE_SIZE = 20;
+
+export async function getSession(): Promise<Session | null> {
+  const store = await cookies();
+  const access = store.get(COOKIE.access)?.value;
+  const device = store.get(COOKIE.device)?.value;
+  return access && device ? { access, device } : null;
+}
+
+/**
+ * 下面这些用 "use cache: private"：结果只留在这个人的浏览器里，最多 30 秒，服务器上不存。
+ * 这样手指或鼠标刚碰到链接时，就能把整页内容提前取好，点下去马上显示（见 ReadyLink）。
+ * 它们在构建时不会执行，所以构建不需要后端。
+ * 缓存里抛出的错误会丢掉类型，所以先存成普通数据，出来再还原。
+ */
+type Outcome<T> = { ok: true; data: T } | { ok: false; code: number; message: string; status: number };
+
+/** Next 规定至少 30 秒，才会被提前取。失败的结果不留。 */
+const keepBriefly = (ok = true) => cacheLife({ stale: ok ? 30 : 0 });
+
+async function settle<T>(call: Promise<T>): Promise<Outcome<T>> {
+  try {
+    const data = await call;
+    keepBriefly();
+    return { ok: true, data };
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    keepBriefly(false);
+    return { ok: false, code: error.code, message: error.message, status: error.status };
+  }
+}
+
+function open<T>(outcome: Outcome<T>): T {
+  if (outcome.ok) return outcome.data;
+  throw new ApiError(outcome.code, outcome.message, outcome.status);
+}
+
+/** 这次请求的时间，用来算“2 小时前”。 */
+export async function requestTime(): Promise<number> {
+  "use cache: private";
+  keepBriefly();
+  return Date.now();
+}
+
+type Cached = { revalidate: number; tags?: string[] };
+/** 对所有人都一样的内容，在服务器上也缓存一小会儿。 */
+async function sharedOutcome<T>(path: string, next: Cached): Promise<Outcome<T>> {
+  "use cache: private";
+  return settle(callBackend<T>(path, { next }));
+}
+const shared = async <T>(path: string, next: Cached): Promise<T> => open(await sharedOutcome<T>(path, next));
+
+/** 全部板块，热闹的排前面。 */
+export const getBoards = cache(async (): Promise<Board[]> => {
+  const [data, now] = await Promise.all([shared<{ boardInfos: Board[] }>("/board", { revalidate: 60, tags: [BOARDS_TAG] }), requestTime()]);
+  return byActivity(data.boardInfos ?? [], now);
+});
+
+export const getFeed = (page: number, order: "latest" | "liked"): Promise<PostPage> =>
+  shared(`/post/feed?currentPage=${page}&pageSize=${PAGE_SIZE}&orderMode=${order === "liked" ? 1 : 0}`, { revalidate: 20, tags: [FEED_TAG] });
+
+export const getBoardPosts = (boardId: number, page: number, order: "time" | "heat"): Promise<PostPage> =>
+  shared(`/post/board/${boardId}?currentPage=${page}&pageSize=${PAGE_SIZE}&orderMode=${order === "heat" ? 1 : 0}`, { revalidate: 20, tags: [FEED_TAG] });
+
+export const getHotPosts = (limit = 8): Promise<PostSummary[]> => shared(`/post/ranking/top-liked?limit=${limit}`, { revalidate: 60, tags: [FEED_TAG] });
+
+export async function searchPosts(keyword: string, page: number): Promise<PostPage> {
+  const data = await shared<PostPage>(`/post/search?keyword=${encodeURIComponent(keyword)}&currentPage=${page}&pageSize=${PAGE_SIZE}`, { revalidate: 20, tags: [FEED_TAG] });
+  // 后端用 Elasticsearch 时，会在命中的词外面加 <em>，这里按纯文字显示。
+  const plain = (text: string) => text.replace(/<\/?em>/g, "");
+  return {
+    ...data,
+    discussPosts: (data.discussPosts ?? []).map((entry) => ({
+      ...entry,
+      discussPosts: { ...entry.discussPosts, title: plain(entry.discussPosts.title), content: plain(entry.discussPosts.content) },
+    })),
+  };
+}
+
+export async function getAnnouncements(): Promise<Announcement[]> {
+  const items = await shared<Announcement[] | null>("/layout", { revalidate: 60, tags: [LAYOUT_TAG] });
+  // 链接由管理员填写，只接受网页地址和站内路径。
+  return (items ?? []).map((item) => ({ ...item, imageUrl: item.imageUrl === NO_ICON ? null : item.imageUrl, targetUrl: item.targetUrl && /^(https?:\/\/|\/(?!\/))/i.test(item.targetUrl) ? item.targetUrl : null }));
+}
+
+/** 最接近建成的两个新板块提议，给首页和板块页的入口用。 */
+export const getOpenProposals = (): Promise<ProposalPage> => shared("/board-proposal/list?open=true&currentPage=1&pageSize=2", { revalidate: 30, tags: [PROPOSALS_TAG] });
+
+export const getStatistics = (): Promise<Statistics> => shared("/statistics", { revalidate: 60 });
+
+const fetchThread = async (id: number, page: number, ascending: boolean) =>
+  callBackend<Thread>(`/post/detail/${id}?currentPage=${page}&pageSize=${FLOORS_PER_PAGE}&isAsc=${ascending}`, { session: await getSession() });
+
+async function threadOutcome(id: number, page: number, ascending: boolean) {
+  "use cache: private";
+  return settle(fetchThread(id, page, ascending));
+}
+
+/** 带上登录信息读取，这样 isLike 才是对的。帖子不存在时返回 null。 */
+export const getThread = cache(async (id: number, page: number, ascending: boolean): Promise<Thread | null> => {
+  const outcome = await threadOutcome(id, page, ascending);
+  return !outcome.ok && outcome.code === CODE.postNotFound ? null : open(outcome);
+});
+
+type UserInfo = Omit<CurrentUser, "permissions" | "boardIds"> & {
+  accessControl: { permissions: string[] | null; boardIds: number[] | null } | null;
+};
+
+async function currentUserOutcome(): Promise<Outcome<UserInfo> | null> {
+  "use cache: private";
+  const session = await getSession();
+  if (!session) {
+    keepBriefly();
+    return null;
+  }
+  return settle(callBackend<UserInfo>("/user/info", { session }));
+}
+
+/** 当前登录的人。没登录、登录失效或后端连不上时都返回 null。 */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const outcome = await currentUserOutcome();
+  if (!outcome?.ok) return null;
+  const info = outcome.data;
+  return {
+    id: info.id,
+    username: info.username,
+    nickname: info.nickname,
+    headerUrl: info.headerUrl,
+    permissions: info.accessControl?.permissions ?? [],
+    boardIds: info.accessControl?.boardIds ?? [],
+  };
+});
+
+/** 包括已隐藏的板块，最近建的在前。只有管理员能看。 */
+export async function getAllBoards(): Promise<ManagedBoard[]> {
+  const boards = await callBackend<(Omit<ManagedBoard, "visible"> & { status: number })[]>("/board/detail", { session: await getSession() });
+  return boards.map(({ id, name, description, iconUrl, status }) => ({ id, name, description, iconUrl: iconUrl === NO_ICON ? null : iconUrl, visible: status === BOARD_STATUS.normal }));
+}
+
+export async function getMailSettings(): Promise<MailSettings> {
+  return callBackend("/admin/settings/mail", { session: await getSession() });
+}
+
+export async function getUnreadNotices(): Promise<number> {
+  const { totalRows } = await callBackend<{ totalRows: number }>("/notification/unread?currentPage=1&pageSize=1", { session: await getSession() });
+  return totalRows;
+}
+
+export async function getNotices(page: number, unreadOnly: boolean, size = PAGE_SIZE): Promise<NoticePage> {
+  return callBackend(`/notification${unreadOnly ? "/unread" : ""}?currentPage=${page}&pageSize=${size}`, { session: await getSession() });
+}
+
+/** 别人的主页也要登录才能看。没有这个人时返回 null。 */
+export const getProfile = cache(async (id: number): Promise<Profile | null> => {
+  try {
+    return await callBackend<Profile>(`/user/info?userId=${id}`, { session: await getSession() });
+  } catch (error) {
+    if (error instanceof ApiError && error.code === CODE.userNotFound) return null;
+    throw error;
+  }
+});
+
+export async function getUserPosts(id: number, page: number): Promise<PostPage> {
+  return callBackend(`/user/posts?userId=${id}&currentPage=${page}&pageSize=${PAGE_SIZE}`, { session: await getSession() });
+}
+
+/** 只能看自己的，后端不提供别人的回复列表。 */
+export async function getMyReplies(page: number): Promise<MyReplyPage> {
+  return callBackend(`/user/comments?currentPage=${page}&pageSize=${PAGE_SIZE}`, { session: await getSession() });
+}
+
+type Location = { page: number; /** 是不是主楼下面的点评 */ isPostFloor: boolean; /** 所在的楼层（主楼时是帖子）的编号 */ entityId: number; /** 楼内回复的编号，本身就是一层时为 0 */ targetId: number };
+
+/** 一条回复在帖子里的位置，通知和“我的回复”点进去时用。找不到时去帖子开头。 */
+export async function locateReply(commentId: number, postId: number): Promise<string> {
+  const session = await getSession();
+  const locate = (id: number) => callBackend<Location>(`/comment/location/${id}`, { session });
+  const threadPage = async (page: number) => (page < 1 ? [] : ((await fetchThread(postId, page, true)).replies ?? []));
+  try {
+    const spot = await locate(commentId);
+    if (spot.isPostFloor) return `/post/${postId}#r-${commentId}`;
+    // 楼内回复直接查到的页码不对，要再查一次它所在的楼层
+    const { page } = spot.targetId ? await locate(spot.entityId) : spot;
+    for (const candidate of [page, page - 1, page + 1]) {
+      const index = (await threadPage(candidate)).findIndex((floor) => floor.id === spot.entityId);
+      if (index < 0) continue;
+      const number = (candidate - 1) * FLOORS_PER_PAGE + index + 1;
+      return `/post/${postId}${candidate > 1 ? `?page=${candidate}` : ""}#${spot.targetId ? `r-${commentId}` : `f-${number}`}`;
+    }
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+  }
+  return `/post/${postId}`;
+}

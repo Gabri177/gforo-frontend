@@ -1,0 +1,90 @@
+import type { Session } from "../session";
+
+// 后端地址只在服务器上使用，浏览器不会直接访问 Java 服务。
+export const API_BASE = (process.env.GFORO_API_BASE ?? "http://localhost/api").replace(/\/+$/, "");
+
+const SUCCESS = 20000;
+export const CODE = {
+  unreachable: 0,
+  notLoggedIn: 40028,
+  accessInvalid: 70001,
+  accessExpired: 70002,
+  refreshInvalid: 70003,
+  refreshExpired: 70004,
+  userNotFound: 40003,
+  noPermission: 40007,
+  postNotFound: 40024,
+  boardNotFound: 40045,
+} as const;
+
+export class ApiError extends Error {
+  constructor(readonly code: number, message: string, readonly status = 0) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+type Options = {
+  method?: "GET" | "POST" | "PUT" | "DELETE";
+  body?: unknown;
+  session?: Session | null;
+  timeoutMs?: number;
+  next?: { revalidate?: number; tags?: string[] };
+};
+
+export async function callBackend<T>(path: string, options: Options = {}): Promise<T> {
+  const { method = "GET", body, session, timeoutMs = 10_000, next } = options;
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (session) {
+    headers.Authorization = `Bearer ${session.access}`;
+    headers["gforo-deviceId"] = session.device;
+  }
+
+  let status = 0;
+  let payload: { code: number; message: string; data: T };
+  try {
+    const response = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+      ...(next ? { next } : { cache: "no-store" as const }),
+    });
+    status = response.status;
+    payload = await response.json();
+  } catch (error) {
+    // 预渲染阶段 Next 会用特殊的 rejection 中断请求，必须原样抛出。
+    if (error instanceof Error && "digest" in error) throw error;
+    throw new ApiError(CODE.unreachable, "Backend unreachable", status);
+  }
+  if (payload?.code !== SUCCESS) throw new ApiError(payload?.code ?? CODE.unreachable, payload?.message ?? "", status);
+  return payload.data;
+}
+
+export type RefreshResult = { status: "ok"; access: string } | { status: "rejected" } | { status: "unavailable" };
+
+// 刷新后旧 token 立刻失效，所以同时到达的请求要共用同一次刷新的结果。
+const inFlight = new Map<string, Promise<RefreshResult>>();
+
+export function refreshAccessToken(refreshToken: string, device: string): Promise<RefreshResult> {
+  const pending = inFlight.get(refreshToken);
+  if (pending) return pending;
+
+  const request = callBackend<{ newAccessToken: string }>("/auth/refresh-token", {
+    method: "POST",
+    body: { refreshToken, symbol: device },
+  }).then<RefreshResult, RefreshResult>(
+    (data) => ({ status: "ok", access: data.newAccessToken }),
+    (error) => {
+      const rejected = error instanceof ApiError && (error.code === CODE.refreshInvalid || error.code === CODE.refreshExpired);
+      return { status: rejected ? "rejected" : "unavailable" };
+    },
+  );
+  inFlight.set(refreshToken, request);
+  void request.then((result) => {
+    const keepMs = result.status === "ok" ? 30_000 : 0;
+    setTimeout(() => inFlight.delete(refreshToken), keepMs).unref?.();
+  });
+  return request;
+}

@@ -1,0 +1,279 @@
+"use client";
+
+import { ArrowDown, Check, LoaderCircle, SendHorizontal, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { toast } from "sonner";
+import { iconButtonStyles } from "@/components/shell/styles";
+import { useUnread } from "@/components/shell/unread";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { UserName } from "@/components/ui/user-name";
+import { useAboveKeyboard } from "@/components/use-above-keyboard";
+import { useActionError } from "@/components/use-action-error";
+import { useLeaveWarning } from "@/components/use-leave-warning";
+import { useSubmit } from "@/components/use-submit";
+import { deleteChat, sendMessage } from "@/lib/actions/chat";
+import { attempt } from "@/lib/attempt";
+import { CHAT_LIMITED, MESSAGE_MAX, type ChatUpdate, type Message } from "@/lib/chat";
+import { canSaveDrafts, draftKey, useDraft } from "@/lib/drafts";
+import { useDictionary } from "@/lib/i18n/client";
+import { play } from "@/lib/motion";
+import { cn, hasText } from "@/lib/utils";
+import { ChatTime } from "./chat-time";
+import { MessageText } from "./message-text";
+
+const POLL_MS = 4000;
+/** 刚说过话时查得勤一些，一来一回不用等。 */
+const LIVELY_POLL_MS = 1500;
+const LIVELY_MS = 60_000;
+/** 隔了这么久没说话，中间写上时间。一直在聊的话，每个整点也写一次。 */
+const PAUSE_MS = 10 * 60_000;
+const HOUR_MS = 60 * 60_000;
+
+type Person = { id: number; name: string; avatar: string | null; gone: boolean };
+/** 还没确认发出去的消息。 */
+type Outgoing = { key: number; text: string; state: "sending" | "failed" | "limited" };
+
+export function Conversation({ me, person, initial }: { /** 自己的编号 */ me: number; person: Person; initial: ChatUpdate }) {
+  const t = useDictionary();
+  const router = useRouter();
+  const showError = useActionError();
+  const { reload } = useUnread();
+  const [chat, setChat] = useState(initial.chat);
+  const [messages, setMessages] = useState(initial.messages);
+  const [more, setMore] = useState(initial.more);
+  const [outbox, setOutbox] = useState<Outgoing[]>([]);
+  /** 打开时已经有的最后一条，在它后面的是刚来的 */
+  const [opened] = useState(() => initial.messages.at(-1)?.id ?? 0);
+  const [fresh, setFresh] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, submitDelete] = useSubmit();
+  const [loadingEarlier, loadEarlier] = useSubmit();
+  const scroller = useRef<HTMLDivElement>(null);
+  // 发送和定时查询都是异步的，要拿到当时最新的值，而不是开始时的
+  const live = useRef({ chat: initial.chat, last: initial.messages.at(-1)?.id ?? 0, sending: 0, talkedAt: 0 });
+  const queue = useRef(Promise.resolve());
+
+  const forget = useCallback(() => {
+    live.current.chat = null;
+    live.current.last = 0;
+    setChat(null);
+    setMessages([]);
+    setMore(false);
+  }, []);
+
+  /** 收下新消息。之前显示没发出去、其实已经到了的，不再重复显示。 */
+  const absorb = useCallback((update: ChatUpdate) => {
+    if (live.current.chat !== null && update.chat !== live.current.chat) forget();
+    if (update.chat === null) return;
+    live.current.chat = update.chat;
+    setChat(update.chat);
+    const added = update.messages.filter((message) => message.id > live.current.last);
+    if (!added.length) return;
+    live.current.last = added[added.length - 1].id;
+    live.current.talkedAt = Date.now();
+    setMessages((current) => [...current, ...added]);
+    setOutbox((current) => {
+      const arrived = added.filter((message) => message.mine).map((message) => message.text);
+      return current.filter((item) => {
+        const index = item.state === "sending" ? -1 : arrived.indexOf(item.text);
+        if (index >= 0) arrived.splice(index, 1);
+        return index < 0;
+      });
+    });
+    if (added.some((message) => !message.mine) && (scroller.current?.scrollTop ?? 0) < -120) setFresh(true);
+  }, [forget]);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    let busy = false;
+    const check = async () => {
+      if (document.hidden || busy || live.current.sending) return;
+      busy = true;
+      const { chat: known, last } = live.current;
+      try {
+        const response = await fetch(`/messages/${person.id}/updates?${new URLSearchParams({ after: String(last), ...(known !== null && { chat: String(known) }) })}`, { signal: abort.signal, cache: "no-store" });
+        if (!response.ok) return;
+        const update = (await response.json()) as ChatUpdate;
+        // 等结果时又发了消息，这份就过时了，下一次再查
+        if (live.current.sending || live.current.last !== last) return;
+        if (known !== null && update.chat === null) toast(t.chat.removed);
+        absorb(update);
+        if (update.messages.length || update.chat !== known) reload();
+      } catch { /* 断网时等下一次 */ } finally {
+        busy = false;
+      }
+    };
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      timer = setTimeout(() => { void check().finally(() => { if (!abort.signal.aborted) next(); }); }, Date.now() - live.current.talkedAt < LIVELY_MS ? LIVELY_POLL_MS : POLL_MS);
+    };
+    void check();
+    next();
+    document.addEventListener("visibilitychange", check);
+    // 打开这一页时后端已经标为已读，更新红点
+    reload();
+    return () => {
+      abort.abort();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [person.id, absorb, reload, t]);
+
+  const toBottom = () => {
+    if (scroller.current) scroller.current.scrollTop = 0;
+    setFresh(false);
+  };
+
+  /** 排队一条条发，保证先后顺序。 */
+  const send = (text: string, key: number) => {
+    live.current.sending += 1;
+    setOutbox((current) => [...current.filter((item) => item.key !== key), { key, text, state: "sending" }]);
+    requestAnimationFrame(toBottom);
+    queue.current = queue.current.then(async () => {
+      const { chat: known, last } = live.current;
+      const result = await attempt(sendMessage({ to: person.id, chat: known, after: last, content: text }));
+      live.current.sending -= 1;
+      if (result.ok) {
+        absorb(result.data);
+        setOutbox((current) => current.filter((item) => item.key !== key));
+        reload();
+        return;
+      }
+      setOutbox((current) => current.map((item) => (item.key === key ? { ...item, state: result.code === CHAT_LIMITED ? "limited" : "failed" } : item)));
+      if (result.code !== CHAT_LIMITED) showError(result);
+    });
+  };
+
+  const showEarlier = () => loadEarlier(async () => {
+    try {
+      const response = await fetch(`/messages/${person.id}/updates?chat=${chat}&before=${messages[0].id}`, { cache: "no-store" });
+      if (!response.ok) throw new Error(String(response.status));
+      const page = (await response.json()) as ChatUpdate;
+      setMessages((current) => [...page.messages.filter((message) => message.id < current[0]?.id), ...current]);
+      setMore(page.more);
+    } catch {
+      toast.error(t.errors.generic);
+    }
+  });
+
+  const remove = () => submitDelete(async () => {
+    if (chat === null) return;
+    const result = await attempt(deleteChat(chat));
+    if (!result.ok) return showError(result);
+    setConfirming(false);
+    toast.success(t.chat.deleted);
+    forget();
+    router.replace("/messages");
+    router.refresh();
+  });
+
+  const name = <><Avatar src={person.avatar} name={person.name} className="size-9" /><UserName className="text-lg font-bold">{person.name}</UserName></>;
+  return (
+    <section aria-label={person.name} className="relative isolate flex h-[calc(100dvh-3.75rem)] flex-col max-md:-mx-3 max-md:bg-surface max-md:-mt-3 max-md:-mb-24 max-md:sm:-mx-4 md:max-lg:-mb-6 md:max-lg:h-[calc(100dvh-6.5rem)] lg:h-full">
+      <div aria-hidden className="panel absolute inset-0 -z-1 max-md:hidden" />
+      <header className="ripple-under flex items-center gap-2 px-3 py-2 md:px-4">
+        <h1 className="min-w-0 flex-1">
+          {person.gone
+            ? <span className="flex min-w-0 items-center gap-2.5">{name}</span>
+            : <Link href={`/user/${person.id}`} className="flex w-fit max-w-full min-w-0 items-center gap-2.5 rounded-drop pr-3 transition-colors hover:text-link">{name}</Link>}
+        </h1>
+        {chat !== null && messages.length > 0 && (
+          <button type="button" onClick={() => setConfirming(true)} aria-label={t.chat.delete} title={t.chat.delete} className={iconButtonStyles}><Trash2 className="size-5" aria-hidden /></button>
+        )}
+      </header>
+
+      <div className="relative min-h-0 flex-1">
+        {/* 反向排列，这样一打开就停在最新的消息，往上加载更早的也不会跳动 */}
+        <div ref={scroller} tabIndex={0} role="log" aria-label={person.name} onScroll={() => { if (fresh && (scroller.current?.scrollTop ?? 0) > -40) setFresh(false); }}
+          className="relative flex h-full flex-col-reverse overflow-y-auto overscroll-contain px-3 [scrollbar-width:thin] focus-visible:outline-offset-[-2px] md:px-5">
+          {messages.length || outbox.length ? (
+            <ol className="flex flex-col gap-1.5 py-4">
+              {/* overflow-anchor：不然浏览器会盯住这个按钮，加载后画面跳到最上面 */}
+              {more && <li className="text-center [overflow-anchor:none]"><Button variant="ghost" size="sm" pending={loadingEarlier} onClick={showEarlier}>{t.chat.earlier}</Button></li>}
+              {messages.map((message, index) => <Bubble key={message.id} message={message} previous={messages[index - 1]} fresh={message.id > opened} />)}
+              {!outbox.length && messages.at(-1)?.mine && messages[messages.length - 1].id > opened && <li key="sent" className="flex items-center justify-end gap-1 pr-1 text-[13px] text-muted"><Check className="pop size-3.5" strokeWidth={3} aria-hidden />{t.chat.sent}</li>}
+              {outbox.map((item) => (
+                <li key={item.key} className="flex flex-col items-end">
+                  <p className={cn(bubbleStyles, mineStyles, "bubble-mine", item.state !== "sending" && "opacity-60")}><MessageText>{item.text}</MessageText></p>
+                  {item.state === "sending"
+                    ? <LoaderCircle className="mt-1 mr-1 size-3.5 animate-spin text-muted" aria-label={t.chat.sending} />
+                    : (
+                      <p className="wobble mt-0.5 flex items-center pr-1 text-sm text-danger">
+                        {item.state === "limited" ? t.chat.limited : t.chat.failed}
+                        <button type="button" onClick={() => send(item.text, item.key)} className="ml-1 rounded-drop px-2 py-1.5 font-semibold underline underline-offset-3">{t.chat.retry}</button>
+                      </p>
+                    )}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div className="m-auto flex flex-col items-center gap-1 px-6 text-center text-muted">
+              <Avatar src={person.avatar} name={person.name} className="mb-2 size-16 text-2xl" />
+              {!person.gone && <><p className="font-semibold text-ink wrap-anywhere">{t.chat.hello(person.name)}</p><p className="text-sm">{t.chat.limit}</p></>}
+            </div>
+          )}
+        </div>
+        {fresh && <button type="button" onClick={toBottom} className="sheet absolute bottom-3 left-1/2 flex h-10 -translate-x-1/2 items-center gap-1.5 rounded-drop rim px-4 text-sm font-semibold [--rim:var(--rule)] [filter:drop-shadow(0_6px_14px_rgb(25_26_23/0.14))]"><ArrowDown className="size-4" aria-hidden />{t.chat.fresh}</button>}
+      </div>
+
+      {person.gone
+        ? <p className="ripple-over px-4 py-4 text-center text-muted max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]">{t.chat.gone}</p>
+        : <Composer onSend={(text) => send(text, Date.now() + Math.random())} unsent={outbox.length > 0} draft={draftKey(me, `chat-${person.id}`)} />}
+      <ConfirmDialog open={confirming} onOpenChange={setConfirming} title={t.chat.delete} body={t.chat.deleteBody} action={t.chat.delete} pending={deleting} onConfirm={remove} />
+    </section>
+  );
+}
+
+const mineStyles = "[--fill:color-mix(in_srgb,var(--signal)_30%,transparent)]";
+const theirStyles = "theirs [--fill:var(--raised)]";
+const bubbleStyles = "bubble w-fit max-w-[min(82%,34rem)] px-4 py-2.5 leading-relaxed whitespace-pre-wrap wrap-anywhere";
+
+function Bubble({ message, previous, fresh }: { message: Message; previous?: Message; fresh: boolean }) {
+  const [time, before] = [Date.parse(message.time), previous ? Date.parse(previous.time) : -Infinity];
+  const paused = time - before > PAUSE_MS || Math.floor(time / HOUR_MS) > Math.floor(before / HOUR_MS);
+  return (
+    <li>
+      {paused && <ChatTime iso={message.time} />}
+      <p className={cn(bubbleStyles, message.mine ? cn("ml-auto", mineStyles) : cn(theirStyles, fresh && "bubble-theirs"), previous && !paused && previous.mine !== message.mine && "mt-2")}><MessageText>{message.text}</MessageText></p>
+    </li>
+  );
+}
+
+/** 电脑上按回车发送，Shift 加回车换行；手机键盘的回车是换行，用按钮发送。 */
+function Composer({ onSend, unsent, draft }: { onSend: (text: string) => void; unsent: boolean; draft: string }) {
+  const t = useDictionary();
+  const [text, setText] = useDraft(draft);
+  const form = useAboveKeyboard(true);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const left = MESSAGE_MAX - text.trim().length;
+  const valid = hasText(text) && left >= 0;
+  useLeaveWarning(unsent || (hasText(text) && !canSaveDrafts()));
+
+  const submit = () => {
+    if (!valid) return;
+    onSend(text.trim());
+    setText("");
+    play(form.current?.querySelector("[type=submit] svg"), [{ translate: "0 0" }, { translate: "16px -10px", opacity: 0, offset: 0.4 }, { translate: "-12px 6px", opacity: 0, offset: 0.41 }, { translate: "0 0", opacity: 1 }], { duration: 520, easing: "ease-out" });
+    input.current?.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    // 输入法选字时按回车只是选字
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || matchMedia("(pointer: coarse)").matches) return;
+    event.preventDefault();
+    submit();
+  };
+  return (
+    <form ref={form} onSubmit={(event) => { event.preventDefault(); submit(); }} className="ripple-over max-md:pb-[env(safe-area-inset-bottom)]">
+      <div className="flex items-end gap-2 p-2.5 md:p-3">
+        <span className="pool block min-w-0 flex-1"><textarea ref={input} value={text} onChange={(event) => setText(event.target.value)} onKeyDown={onKeyDown} rows={1} aria-label={t.chat.write} placeholder={t.chat.write} aria-invalid={left < 0 || undefined}
+          className="field-sizing-content block max-h-36 min-h-11 w-full resize-none bg-transparent px-4 py-2.5 text-base leading-6 outline-none placeholder:text-muted" /></span>
+        {left <= 50 && <span role="status" className={cn("mb-3 text-sm tabular-nums", left < 0 ? "font-bold text-danger" : "text-muted")}>{left}</span>}
+        <Button type="submit" variant="signal" size="icon" disabled={!valid} aria-label={t.chat.send} title={t.chat.send} className="size-11"><SendHorizontal className="size-5" aria-hidden /></Button>
+      </div>
+    </form>
+  );
+}

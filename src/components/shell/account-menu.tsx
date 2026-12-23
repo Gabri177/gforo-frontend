@@ -1,0 +1,79 @@
+"use client";
+
+import { Award, CircleUserRound, Ellipsis, FolderOpen, Languages, LogOut, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { DropdownMenu } from "radix-ui";
+import { useTransition, type ComponentType, type SVGProps } from "react";
+import { toast } from "sonner";
+import { BrickIcon } from "@/components/brick/brick-icon";
+import { Avatar } from "@/components/ui/avatar";
+import { UserName } from "@/components/ui/user-name";
+import { logout } from "@/lib/actions/auth";
+import { clearDrafts } from "@/lib/drafts";
+import { useDictionary, useLang } from "@/lib/i18n/client";
+import { forgetLikes } from "@/lib/likes";
+import { clearReading } from "@/lib/reading";
+import { iconButtonStyles } from "./styles";
+import { toggleLang, toggleTheme } from "./toggles";
+import { useUnread } from "./unread";
+
+export const menuStyles = "panel sheet z-40 min-w-52 p-1.5 text-ink shadow-lift";
+export const menuItemStyles =
+  "flex cursor-pointer items-center gap-3 rounded-stream px-3.5 py-2.5 text-[15px] font-medium outline-none data-highlighted:bg-ink/7";
+
+export type Account = { id: number; name: string; username: string; avatar: string | null; /** 能进管理后台的哪一页，都不能进就是 null */ adminHref: string | null };
+
+/** 右上角的头像菜单。没登录时 account 是 null，菜单里只剩外观和语言。 */
+export function AccountMenu({ account }: { account: Account | null }) {
+  const t = useDictionary();
+  const lang = useLang();
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const { bricks } = useUnread();
+
+  const link = (href: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, extra?: string) => (
+    <DropdownMenu.Item key={href} className={menuItemStyles} onSelect={() => router.push(href)}><Icon className="size-[18px] text-muted" aria-hidden />{label}{extra && <span className="ml-auto pl-4 font-semibold text-muted tabular-nums">{extra}</span>}</DropdownMenu.Item>
+  );
+  const separator = <DropdownMenu.Separator className="ripple-line mx-3 my-0.5" />;
+  const signOut = () => startTransition(async () => { await logout().then(() => { clearDrafts(); clearReading(); forgetLikes(); router.refresh(); toast.success(t.nav.loggedOut); }, () => toast.error(t.errors.offline)); });
+
+  return (
+    <DropdownMenu.Root modal={false}>
+      {account ? (
+        <DropdownMenu.Trigger aria-label={t.nav.account} disabled={pending}
+          className="pebble shrink-0 disabled:opacity-60">
+          <Avatar src={account.avatar} name={account.name} className="size-10" />
+        </DropdownMenu.Trigger>
+      ) : (
+        <DropdownMenu.Trigger aria-label={t.nav.menu} title={t.nav.menu} className={iconButtonStyles}><Ellipsis className="size-[22px]" aria-hidden /></DropdownMenu.Trigger>
+      )}
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content align="end" sideOffset={8} collisionPadding={12} className={menuStyles}>
+          {account && (
+            <>
+              <div className="px-3 pt-1.5 pb-1 leading-tight">
+                <p className="flex max-w-60 font-semibold"><UserName>{account.name}</UserName></p>
+                <p className="mt-0.5 text-sm text-muted">@{account.username}</p>
+              </div>
+              {separator}
+              {link(`/user/${account.id}`, t.nav.profile, CircleUserRound)}
+              {link("/bricks", t.nav.bricks, BrickIcon, bricks?.balance.toLocaleString("en-US"))}
+              {link("/titles", t.titles.heading, Award)}
+              {link("/files", t.nav.files, FolderOpen)}
+              {link("/settings", t.nav.settings, Settings)}
+              {account.adminHref && link(account.adminHref, t.nav.admin, ShieldCheck)}
+              {separator}
+            </>
+          )}
+          {/* 切换深浅色后菜单不关，能马上看到效果 */}
+          <DropdownMenu.Item className={menuItemStyles} onSelect={(event) => { event.preventDefault(); toggleTheme(event.target as Element); }}>
+            <Sun className="size-[18px] text-muted not-dark:hidden" aria-hidden /><Moon className="size-[18px] text-muted dark:hidden" aria-hidden />
+            <span className="not-dark:hidden">{t.nav.light}</span><span className="dark:hidden">{t.nav.dark}</span>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className={menuItemStyles} onSelect={() => toggleLang(lang)}><Languages className="size-[18px] text-muted" aria-hidden />{t.nav.language}</DropdownMenu.Item>
+          {account && <DropdownMenu.Item className={menuItemStyles} onSelect={signOut}><LogOut className="size-[18px] text-muted" aria-hidden />{t.nav.logout}</DropdownMenu.Item>}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}

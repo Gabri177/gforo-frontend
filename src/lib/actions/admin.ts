@@ -1,0 +1,83 @@
+"use server";
+
+import { refresh, updateTag } from "next/cache";
+import { z } from "zod";
+import { callBackend } from "../api/backend";
+import { BOARDS_TAG, FEED_TAG } from "../api/queries";
+import { BROADCAST_LIMITS, REPORT_LIMITS, ROLE_IDS } from "../admin";
+import { hasText } from "../utils";
+import { runAsUser, type ActionResult } from "./run";
+
+const INVALID: ActionResult<never> = { ok: false, code: 40018 };
+const id = z.number().int().positive();
+const text = (max: number) => z.string().trim().max(max).refine(hasText);
+
+const change = async (path: string, method: "POST" | "PUT" | "DELETE", body?: unknown): Promise<ActionResult> => {
+  const result = await runAsUser((session) => callBackend<unknown>(path, { method, body, session }));
+  if (!result.ok) return result;
+  refresh();
+  return { ok: true, data: null };
+};
+
+const reportInput = z.object({ kind: z.enum(["post", "comment"]), id, reason: text(REPORT_LIMITS.reason) });
+/** 任何登录的人都能举报。 */
+export async function submitReport(input: z.input<typeof reportInput>): Promise<ActionResult> {
+  const parsed = reportInput.safeParse(input);
+  if (!parsed.success) return INVALID;
+  const { kind, id: targetId, reason } = parsed.data;
+  const result = await runAsUser((session) => callBackend<unknown>("/report/submit", { method: "POST", body: { targetType: kind === "post" ? 1 : 2, targetId, reason }, session }));
+  return result.ok ? { ok: true, data: null } : result;
+}
+
+const handleInput = z.object({
+  id, approved: z.boolean(), note: z.string().trim().max(REPORT_LIMITS.note),
+  /** 同时删掉被举报的内容 */
+  remove: z.object({ kind: z.enum(["post", "comment"]), id }).optional(),
+});
+export async function handleReport(input: z.input<typeof handleInput>): Promise<ActionResult> {
+  const parsed = handleInput.safeParse(input);
+  if (!parsed.success) return INVALID;
+  const { id: reportId, approved, note, remove } = parsed.data;
+  if (remove) {
+    const removed = await runAsUser((session) => callBackend<unknown>(`/admin/${remove.kind}/delete/${remove.id}`, { method: "DELETE", session }));
+    // 已经被别人删掉的，也算删好了
+    if (!removed.ok && ![40024, 40025, 40030].includes(removed.code)) return removed;
+    updateTag(FEED_TAG);
+    updateTag(BOARDS_TAG);
+  }
+  return change("/report/handle", "PUT", { id: reportId, isApproved: approved, handleNote: note });
+}
+
+export async function setUserActive(userId: number, active: boolean): Promise<ActionResult> {
+  return id.safeParse(userId).success ? change(`/admin/user/${active ? "activate" : "disable"}/${userId}`, "PUT") : INVALID;
+}
+
+export async function signOutUser(userId: number): Promise<ActionResult> {
+  return id.safeParse(userId).success ? change(`/admin/user/logout/${userId}`, "DELETE") : INVALID;
+}
+
+const roleInput = z.object({ userId: id, role: z.enum(["user", "moderator", "admin"]), boardIds: z.array(id).max(500) });
+export async function setUserRole(input: z.input<typeof roleInput>): Promise<ActionResult> {
+  const parsed = roleInput.safeParse(input);
+  if (!parsed.success) return INVALID;
+  const { userId, role, boardIds } = parsed.data;
+  return change("/permission/user-role", "PUT", { userId, roleIds: [ROLE_IDS[role]], boardIds: role === "moderator" ? boardIds : [] });
+}
+
+const broadcastInput = z.object({ title: text(BROADCAST_LIMITS.title), content: text(BROADCAST_LIMITS.content) });
+export async function sendBroadcast(input: z.input<typeof broadcastInput>): Promise<ActionResult> {
+  const parsed = broadcastInput.safeParse(input);
+  return parsed.success ? change("/admin/notification", "POST", parsed.data) : INVALID;
+}
+
+export async function deleteBroadcast(broadcastId: number): Promise<ActionResult> {
+  return id.safeParse(broadcastId).success ? change(`/admin/notification/${broadcastId}`, "DELETE") : INVALID;
+}
+
+/** 0 普通，1 置顶，2 精华，3 置顶加精华 */
+export async function setPostType(postId: number, type: number): Promise<ActionResult> {
+  if (!id.safeParse(postId).success || ![0, 1, 2, 3].includes(type)) return INVALID;
+  const result = await change(`/post/change-type/${postId}/${type}`, "PUT");
+  if (result.ok) updateTag(FEED_TAG);
+  return result;
+}

@@ -1,0 +1,55 @@
+import { Flame, Heart, UsersRound } from "lucide-react";
+import { Await } from "@/components/ui/await";
+import { ReadyLink } from "@/components/ui/ready-link";
+import { ApiError } from "@/lib/api/backend";
+import { getHotPosts, getStatistics } from "@/lib/api/queries";
+import { getDictionary, getLang } from "@/lib/i18n/server";
+import { compactNumber } from "@/lib/utils";
+import { Mark } from "@/components/ui/mark";
+
+const orNothing = <T,>(fallback: T) => (error: unknown) => {
+  if (error instanceof ApiError) return fallback;
+  throw error;
+};
+
+/** 右侧栏：点赞最多的帖子，下面一行小字写论坛有多少人。 */
+export function HotPosts() {
+  return (
+    <>
+      <Await fallback={<div className="panel h-72 loading" />}><HotList /></Await>
+      <Await><Members /></Await>
+    </>
+  );
+}
+
+async function HotList() {
+  const [t, items] = await Promise.all([getDictionary(), getHotPosts().catch(orNothing([]))]);
+  const liked = items.filter((entry) => entry.likeCount > 0);
+  if (!liked.length) return null;
+  return (
+    <section aria-labelledby="hot-heading" className="panel p-2 pt-4">
+      <h2 id="hot-heading" className="mb-1.5 flex items-center gap-2 px-3 text-[17px] font-bold"><Mark icon={Flame} tone={2} className="size-8" />{t.nav.hot}</h2>
+      <ol>
+        {liked.map(({ discussPosts: post, likeCount }) => (
+          <li key={post.id}>
+            <ReadyLink href={`/post/${post.id}`} className="wash block px-3 py-2.5">
+              <span className="line-clamp-2 leading-snug font-medium wrap-anywhere">{post.title}</span>
+              <span className="mt-1 flex items-center gap-1 text-[13px] text-muted tabular-nums"><Heart className="size-3.5" aria-hidden />{likeCount}<span className="sr-only"> {t.feed.likes}</span></span>
+            </ReadyLink>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+async function Members() {
+  const [t, lang, statistics] = await Promise.all([getDictionary(), getLang(), getStatistics().catch(orNothing(null))]);
+  if (!statistics) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 px-4 text-[13px] text-muted tabular-nums">
+      <span className="flex items-center gap-1.5"><UsersRound className="size-3.5" aria-hidden />{t.home.members(compactNumber(statistics.totalUsers, lang))}</span>
+      {statistics.activeUsers > 0 && <span className="flex items-center gap-1.5"><span aria-hidden className="size-1.5 pebble bg-ok" />{t.home.online(statistics.activeUsers)}</span>}
+    </p>
+  );
+}

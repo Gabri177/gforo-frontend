@@ -1,0 +1,143 @@
+import { ArrowDownUp } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { BoardChip } from "@/components/board/board-chip";
+import { Elevator } from "@/components/post/elevator";
+import { FeedSkeleton, PostBadges } from "@/components/post/feed";
+import { Floor, type FloorContextProps } from "@/components/post/floor";
+import { LikeButton } from "@/components/post/like-button";
+import { Pagination } from "@/components/post/pagination";
+import { GuestDock, QuietDock, ReplyDock } from "@/components/post/reply-dock";
+import { ResumeReading } from "@/components/post/resume-reading";
+import { BackButton } from "@/components/shell/back-button";
+import { Columns } from "@/components/shell/columns";
+import { Await } from "@/components/ui/await";
+import { Swap } from "@/components/ui/page-flow";
+import { getTips } from "@/lib/api/bricks";
+import { getBoards, getCurrentUser, getThread, requestTime } from "@/lib/api/queries";
+import { displayName, knownId } from "@/lib/api/types";
+import { FLOORS_PER_PAGE, floorHref, threadHref, type Building } from "@/lib/floors";
+import { getDictionary, getLang } from "@/lib/i18n/server";
+import { can } from "@/lib/permissions";
+import { pageNumber, toPlainText, withNext } from "@/lib/utils";
+
+type Props = PageProps<"/[lang]/post/[id]">;
+
+async function loadThread({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  if (!/^[1-9]\d{0,17}$/.test(id)) return null;
+  const page = pageNumber(query.page);
+  const ascending = query.order !== "desc";
+  const thread = await getThread(Number(id), page, ascending);
+  return thread && { thread, page, ascending };
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const loaded = await loadThread(props);
+  if (!loaded) return {};
+  const { originalPost: post } = loaded.thread;
+  const title = post.title ?? "";
+  const description = toPlainText(post.content);
+  const canonical = `/post/${post.id}${loaded.page > 1 ? `?page=${loaded.page}` : ""}`;
+  return { title, description, alternates: { canonical }, openGraph: { title, description, type: "article", url: canonical, publishedTime: post.createTime } };
+}
+
+export default function PostPage(props: Props) {
+  return (
+    <Await fallback={<Columns><ThreadSkeleton /></Columns>}>
+      <ThreadView {...props} />
+    </Await>
+  );
+}
+
+async function ThreadView(props: Props) {
+  const [loaded, user, t, lang, now] = await Promise.all([loadThread(props), getCurrentUser(), getDictionary(), getLang(), requestTime()]);
+  if (!loaded) notFound();
+  const { thread, page, ascending } = loaded;
+  const { originalPost: post, totalRows: total } = thread;
+  const last = Math.max(1, Math.ceil(total / FLOORS_PER_PAGE));
+  const building: Building = { postId: post.id, total, ascending };
+  // 脚本还没加载完时，“去第几层”会变成普通的表单提交
+  const wanted = Number.parseInt([(await props.searchParams).floor].flat()[0] ?? "", 10);
+  if (wanted >= 0) redirect(floorHref(building, Math.min(wanted, total)));
+  // 最后一页的回复删光了，或者链接太旧，就去现在的最后一页
+  if (page > last) redirect(threadHref(building, last));
+
+  const [boards, tips] = await Promise.all([getBoards(), getTips(post.id)]);
+  const board = boards.find((item) => item.id === post.boardId);
+  const href = (n: number) => threadHref(building, n);
+  const offset = (page - 1) * FLOORS_PER_PAGE;
+  const floors = (thread.replies ?? []).map((floor, index) => ({ floor, number: ascending ? offset + index + 1 : total - offset - index }));
+  const stops = [...(page === 1 ? [0] : []), ...floors.map(({ number }) => number)];
+  const step = ascending ? 1 : -1;
+  const before = page > 1 && floors.length ? floors[0].number - step : null;
+  const after = page < last && floors.length ? floors[floors.length - 1].number + step : null;
+  // 翻页按钮上写楼层范围，比页码更好找
+  const range = (n: number) => {
+    const from = (n - 1) * FLOORS_PER_PAGE + 1;
+    const to = Math.min(n * FLOORS_PER_PAGE, total);
+    const [a, b] = ascending ? [from, to] : [total - from + 1, total - to + 1];
+    return a === b ? `${a}F` : `${a}–${b}F`;
+  };
+  const context: FloorContextProps = {
+    t, lang, now, user, guestPage: user ? null : href(page),
+    postId: post.id, postAuthorId: knownId(post.author), boardId: post.boardId, tips,
+  };
+
+  const elevator = (place: "aside" | "dock") => total > 1 && stops.length > 0 && <Elevator place={place} building={building} stops={stops} before={before} after={after} />;
+  const tools = (
+    <>
+      <LikeButton kind="post" id={post.id} liked={post.isLike} count={post.likeCount} loginHref={context.guestPage && withNext("/login", context.guestPage)} allowed={can(user, "like:post")} />
+      {elevator("dock")}
+    </>
+  );
+
+  return (
+    <Columns aside={elevator("aside")}>
+      <article className="hero panel">
+        <header className="px-4 pt-4 sm:px-6 sm:pt-5">
+          <div className="flex min-h-9 flex-wrap items-center gap-2">
+            <BackButton className="-ml-2 max-md:hidden" />
+            {board && <BoardChip id={board.id} name={board.name} />}
+            <PostBadges type={post.type} t={t} />
+            {page === 1 && ascending && <ResumeReading building={building} />}
+          </div>
+          <h1 className="mt-3 text-[1.6rem] leading-snug font-bold tracking-tight wrap-anywhere text-balance sm:text-[1.9rem]">{post.title}</h1>
+        </header>
+        {/* 后面几页也留着标题，但不重复主楼 */}
+        {page === 1 ? <Floor floor={post} number={0} {...context} /> : <Link href={href(1)} className="block px-4 pt-2 pb-5 text-[15px] font-semibold text-link hover:underline sm:px-6">{t.thread.backToTop}</Link>}
+      </article>
+
+      <div className="mt-6 mb-2 flex flex-wrap items-center justify-between gap-3 px-1">
+        <h2 className="text-lg font-bold">{t.thread.floors(total)}</h2>
+        {total > 1 && (
+          <Link href={threadHref({ ...building, ascending: !ascending })} className="-my-2 flex items-center gap-1.5 py-2 text-sm font-semibold text-muted hover:text-ink"><ArrowDownUp className="size-4" aria-hidden />{ascending ? t.thread.newest : t.thread.oldest}</Link>
+        )}
+      </div>
+      {floors.length > 0 && (
+        <Swap key={`${page}-${ascending}`}><div className="floors">
+          {floors.map(({ floor, number }) => <Floor key={floor.id} floor={floor} number={number} {...context} />)}
+        </div></Swap>
+      )}
+      <Pagination page={page} last={last} href={href} label={range} t={t} />
+
+      {!user ? <GuestDock postId={post.id} page={href(page)}>{tools}</GuestDock>
+        : can(user, "comment:publish:topost") ? <ReplyDock building={building} postAuthorId={knownId(post.author)} me={{ id: user.id, name: displayName(user, ""), avatar: user.headerUrl }}>{tools}</ReplyDock>
+          : <QuietDock>{tools}</QuietDock>}
+    </Columns>
+  );
+}
+
+function ThreadSkeleton() {
+  return (
+    <div className="space-y-5" aria-hidden>
+      <div className="hero panel loading min-h-96 space-y-4 p-4 sm:p-6">
+        <div className="h-7 w-20 rounded-drop bg-raised" /><div className="h-8 w-3/5 rounded-drop bg-raised" />
+        <div className="flex items-center gap-3"><div className="pebble size-11 bg-raised" /><div className="h-4 w-28 rounded-drop bg-raised" /></div>
+        <div className="h-4 w-full rounded-drop bg-raised" /><div className="h-4 w-11/12 rounded-drop bg-raised" /><div className="h-4 w-2/3 rounded-drop bg-raised" />
+      </div>
+      <FeedSkeleton rows={2} />
+    </div>
+  );
+}

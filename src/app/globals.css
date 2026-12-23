@@ -1,0 +1,706 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* 视觉语言是水：卡片像一摊水，四个角弯得不一样；楼层之间有一段水连着；分隔线是水面，进度是水位。
+   平时不动，点了才动。信号黄只留给最重要的那个动作；每个板块有自己固定的颜色。 */
+:root {
+  color-scheme: light;
+  --bg: #f4f4f1;
+  --surface: #ffffff;
+  --raised: #f1f1ed;
+  --ink: #191a17;
+  --muted: #666860;
+  --rule: #e5e5df;
+  --field: #cfd0c8;
+  --signal: #ffd02b;
+  --signal-press: #f7c200;
+  --on-signal: #191a17;
+  --link: #1656cc;
+  --danger: #c92f27;
+  --ok: #1c8148;
+  --award: #7d5600;
+  --lift: 0 1px 2px rgb(25 26 23 / 0.04), 0 10px 28px -14px rgb(25 26 23 / 0.16);
+  --line-1: #0c8c7d;
+  --line-2: #dd5418;
+  --line-3: #2f66f0;
+  --line-4: #d6307f;
+  --line-5: #3a8c35;
+  --line-6: #7d52e0;
+  --line-7: #0d7fb0;
+  --line-8: #d93636;
+  /* 水面：fill 是水面以上的部分，under 是水面以下，line 是一条线，side 是竖着的 */
+  --wave-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0H480V6C400-2 320-2 240 6S80 14 0 6Z'/%3E%3C/svg%3E");
+  --wave-under: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 12' preserveAspectRatio='none'%3E%3Cpath d='M0 12H480V6C400-2 320-2 240 6S80 14 0 6Z'/%3E%3C/svg%3E");
+  --wave-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 12' preserveAspectRatio='none'%3E%3Cpath d='M-9 6.8 0 6C80 14 160 14 240 6S400-2 480 6L489 6.8' fill='none' stroke='%23000' stroke-width='1.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --wave-side: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 48'%3E%3Cpath d='M4-1V0C8 8 8 16 4 24S0 40 4 48V49' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E");
+  --wave-front: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H4C8 4 8 8 4 12S0 20 4 24H0Z'/%3E%3C/svg%3E");
+  /* 会弹一下再停住 */
+  --spring: linear(0, 0.036 2%, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.077 20.4%, 1.149 24.3%, 1.163 27%, 1.129 32.8%, 1.051 39.6%, 0.991 46%, 0.974 53.8%, 0.997 69.8%, 1.004 83.8%, 1);
+  --flow: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f100e;
+  --surface: #1a1b18;
+  --raised: #262823;
+  --ink: #eeeee9;
+  --muted: #a0a399;
+  --rule: #2c2e29;
+  --field: #45483f;
+  --signal-press: #ffdc5e;
+  --link: #8fb6ff;
+  --danger: #ff8d80;
+  --ok: #69d293;
+  --award: #e6c065;
+  --lift: 0 0 0 1px rgb(255 255 255 / 0.05), 0 12px 32px -12px rgb(0 0 0 / 0.7);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-field: var(--field);
+  --color-signal: var(--signal);
+  --color-signal-press: var(--signal-press);
+  --color-on-signal: var(--on-signal);
+  --color-link: var(--link);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-award: var(--award);
+  --shadow-lift: var(--lift);
+  --font-sans: var(--font-onest), "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-display: var(--font-gabarito), "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", sans-serif;
+  --font-mono: var(--font-overpass-mono), "SFMono-Regular", Consolas, monospace;
+  --radius-xl: 20px 15px 23px 16px / 15px 22px 16px 21px;
+  --radius-2xl: 29px 21px 31px 20px / 21px 31px 22px 28px;
+  --radius-panel: var(--drop);
+}
+
+/* 分隔线是一段水面，两头淡掉 */
+@utility ripple-line {
+  height: 9px;
+  background: var(--rule);
+  -webkit-mask: var(--wave-line) center / 100% 100% no-repeat, linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: var(--wave-line) center / 100% 100% no-repeat, linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+
+:root {
+  --wave: shape(from 0% 55%,
+    curve to min(38%, 1.15em) 4% with 0% 18% / 0.3em 6%,
+    curve to calc(100% - min(36%, 1.05em)) 7% with 42% -3% / 60% 22%,
+    curve to 100% 45% with calc(100% - 0.3em) 3% / 100% 20%,
+    curve to calc(100% - min(38%, 1.2em)) 97% with 100% 82% / calc(100% - 0.35em) 96%,
+    curve to min(36%, 1.1em) 93% with 58% 103% / 40% 79%,
+    curve to 0% 55% with 0.35em 98% / 0% 82%);
+  --wave-long: shape(from 1px 53%,
+    curve to 30px 2px with 0px 18% / 10px 2px,
+    curve to calc(100% - 28px) 4px with 32% -2px / 64% 11px,
+    curve to calc(100% - 1px) 46% with calc(100% - 10px) 2px / 100% 16%,
+    curve to calc(100% - 32px) calc(100% - 2px) with 100% 82% / calc(100% - 12px) calc(100% - 2px),
+    curve to 28px calc(100% - 4px) with 67% calc(100% + 2px) / 36% calc(100% - 11px),
+    curve to 1px 53% with 11px calc(100% - 1px) / 2px 84%);
+  /* 底部导航选中的那滴水、方方的小图：和高度差不多宽，四面都要圆 */
+  --wave-blob: shape(from 1% 56%,
+    curve to 35% 3% with 0% 20% / 13% 5%,
+    curve to 72% 6% with 49% 1% / 58% 11%,
+    curve to 99% 45% with 91% 0% / 99% 18%,
+    curve to 67% 97% with 99% 78% / 90% 95%,
+    curve to 29% 94% with 53% 99% / 43% 88%,
+    curve to 1% 56% with 9% 101% / 2% 84%);
+}
+
+/* 整站的弯边有两套裁法，样子差不多：
+   一、浏览器认识 shape()（Chrome、Safari 18.4 起），用 clip-path 裁，角的大小固定，边长了起伏跟着拉开；
+   二、不认识的，用下面这几张图当蒙版。所以哪个浏览器上都不会是普通圆角。 */
+:root {
+  --mask-pond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cmask id='m'%3E%3Cpath fill='%23fff' d='M0 0H9999V9999H0z'/%3E%3Csvg width='100%25' height='9' viewBox='0 0 100 10' preserveAspectRatio='none' overflow='visible'%3E%3Cpath d='M0 0H100C78 0 78 0 72 0C62 0 58 9 44 9S30 0 24 0z'/%3E%3C/svg%3E%3Csvg y='100%25' width='100%25' height='9' viewBox='0 0 100 10' preserveAspectRatio='none' overflow='visible'%3E%3Cpath transform='rotate(180 50 0)' d='M0 0H100C78 0 78 0 72 0C62 0 58 9 44 9S30 0 24 0z'/%3E%3C/svg%3E%3Csvg width='7' height='100%25' viewBox='0 0 10 100' preserveAspectRatio='none' overflow='visible'%3E%3Cpath d='M0 0V100C0 78 0 78 0 74C0 64 9 60 9 48S0 32 0 26z'/%3E%3C/svg%3E%3Csvg x='100%25' width='7' height='100%25' viewBox='0 0 10 100' preserveAspectRatio='none' overflow='visible'%3E%3Cpath transform='rotate(180 0 50)' d='M0 0V100C0 78 0 78 0 74C0 64 9 60 9 48S0 32 0 26z'/%3E%3C/svg%3E%3Cpath d='M0 0H62C24 0 0 14 0 44z'/%3E%3Csvg x='100%25' overflow='visible'%3E%3Cpath d='M0 0H-46C-16 0 0 18 0 50z'/%3E%3C/svg%3E%3Csvg y='100%25' overflow='visible'%3E%3Cpath d='M0 0H48C18 0 0 -18 0 -50z'/%3E%3C/svg%3E%3Csvg x='100%25' y='100%25' overflow='visible'%3E%3Cpath d='M0 0H-64C-24 0 0 -14 0 -42z'/%3E%3C/svg%3E%3C/mask%3E%3Cpath d='M0 0H9999V9999H0z' mask='url(%23m)'/%3E%3C/svg%3E");
+  --mask-long: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cmask id='m'%3E%3Cpath fill='%23fff' d='M0 0H9999V9999H0z'/%3E%3Csvg width='100%25' height='6' viewBox='0 0 100 10' preserveAspectRatio='none' overflow='visible'%3E%3Cpath d='M0 0H100C78 0 78 0 72 0C62 0 58 9 44 9S30 0 24 0z'/%3E%3C/svg%3E%3Csvg y='100%25' width='100%25' height='6' viewBox='0 0 100 10' preserveAspectRatio='none' overflow='visible'%3E%3Cpath transform='rotate(180 50 0)' d='M0 0H100C78 0 78 0 72 0C62 0 58 9 44 9S30 0 24 0z'/%3E%3C/svg%3E%3Csvg width='30' height='100%25' viewBox='0 0 30 100' preserveAspectRatio='none' overflow='visible'%3E%3Cpath d='M0 0H32C11 0 0 16 0 52C0 85 9 100 28 100H0z'/%3E%3C/svg%3E%3Csvg x='100%25' width='30' height='100%25' viewBox='0 0 30 100' preserveAspectRatio='none' overflow='visible'%3E%3Cpath d='M0 0H-28C-10 0 0 16 0 46C0 82 -11 100 -32 100H0z'/%3E%3C/svg%3E%3C/mask%3E%3Cpath d='M0 0H9999V9999H0z' mask='url(%23m)'/%3E%3C/svg%3E");
+  --mask-drop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 53C0 18 4 5 14 4C32 1 52 14 68 9S82 2 88 4C97 7 100 22 100 45C100 80 96 96 86 97C66 101 50 86 34 91S18 96 12 94C3 92 0 80 0 53z'/%3E%3C/svg%3E");
+  --mask-picture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 33C0 12 6 0 18 0C36 0 40 6 56 6S72 1 86 1C95 1 100 14 100 32C100 50 96 52 96 70C96 90 92 99 80 99C62 99 60 94 45 94S26 100 14 100C6 100 3 86 3 66S0 52 0 33z'/%3E%3C/svg%3E");
+  --mask-blob: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M1 56C0 20 13 5 35 3C49 1 58 11 72 6C91 0 99 18 99 45C99 78 90 95 67 97C53 99 43 88 29 94C9 101 2 84 1 56z'/%3E%3C/svg%3E");
+}
+
+/* rounded-drop 给标签、按钮、页签这类短的，rounded-stream 给长条，rounded-pond 给代码块这类大块。图片用 .picture，在下面。
+   输入框没法直接裁，由外面的壳来画，见 components/ui/field.tsx。
+   带描边的加 .rim；有东西要伸到外面的加 .loose，不裁；细水管和提示条也不在这里裁。用键盘选中时也不裁，不然看不到选中框。裁的时候圆角要收小，不然宽按钮的两头会被削尖 */
+@utility rounded-drop {
+  border-radius: 46% 54% 52% 48% / 46% 38% 44% 36%;
+  @supports (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) {
+    &:not(.rim, .loose, :focus-visible, :has(.splash)) { border-radius: 0.3em; clip-path: var(--wave); }
+  }
+  @supports not (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) {
+    &:not(.rim, .loose, :focus-visible, :has(.splash)) { border-radius: 0.3em; mask: var(--mask-shape, var(--mask-drop)) 0 0 / 100% 100% no-repeat; }
+  }
+}
+@utility rounded-stream {
+  border-radius: 24px 20px 26px 21px / 54% 47% 53% 46%;
+  @supports (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) {
+    &:not(.rim, .loose, .tube, [data-sonner-toast], :focus-visible) { border-radius: 0.3em; clip-path: var(--wave-long); }
+  }
+  @supports not (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) {
+    &:not(.rim, .loose, .tube, [data-sonner-toast], :focus-visible) { border-radius: 0.3em; mask: var(--mask-long) 0 0 / 100% 100% no-repeat; }
+  }
+}
+@utility rounded-pond {
+  @supports (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) { clip-path: shape(from calc(min(8px, 4%) * 0.35) min(50px * 0.62, 33%),
+      curve to min(62px * 0.62, 27%) 0px with calc(min(8px, 4%) * 0.35) calc(min(50px * 0.62, 33%) * 0.36) / calc(min(62px * 0.62, 27%) * 0.36) 0px,
+      curve to 56% calc(min(8px, 4%) * 1) with calc(min(62px * 0.62, 27%) * 0.55 + 56% * 0.45) 0px / calc(56% * 0.55 + min(62px * 0.62, 27%) * 0.45) calc(min(8px, 4%) * 1),
+      curve to calc(100% - min(44px * 0.62, 24%)) calc(min(8px, 4%) * 0.1) with calc(56% * 0.55 + (100% - min(44px * 0.62, 24%)) * 0.45) calc(min(8px, 4%) * 1) / calc((100% - min(44px * 0.62, 24%)) * 0.55 + 56% * 0.45) calc(min(8px, 4%) * 0.1),
+      curve to 100% min(58px * 0.62, 36%) with calc(100% - min(44px * 0.62, 24%) * 0.36) calc(min(8px, 4%) * 0.1) / 100% calc(min(58px * 0.62, 36%) * 0.36),
+      curve to calc(100% - min(8px, 4%) * 0.35) calc(100% - min(46px * 0.62, 31%)) with 100% calc(min(58px * 0.62, 36%) * 0.50 + (100% - min(46px * 0.62, 31%)) * 0.50) / calc(100% - min(8px, 4%) * 0.35) calc((100% - min(46px * 0.62, 31%)) * 0.50 + min(58px * 0.62, 36%) * 0.50),
+      curve to calc(100% - min(66px * 0.62, 28%)) calc(100% - min(8px, 4%) * 0.05) with calc(100% - min(8px, 4%) * 0.35) calc(100% - min(46px * 0.62, 31%) * 0.36) / calc(100% - min(66px * 0.62, 28%) * 0.36) calc(100% - min(8px, 4%) * 0.05),
+      curve to 45% calc(100% - min(8px, 4%) * 0.8) with calc((100% - min(66px * 0.62, 28%)) * 0.55 + 45% * 0.45) calc(100% - min(8px, 4%) * 0.05) / calc(45% * 0.55 + (100% - min(66px * 0.62, 28%)) * 0.45) calc(100% - min(8px, 4%) * 0.8),
+      curve to min(48px * 0.62, 25%) 100% with calc(45% * 0.55 + min(48px * 0.62, 25%) * 0.45) calc(100% - min(8px, 4%) * 0.8) / calc(min(48px * 0.62, 25%) * 0.55 + 45% * 0.45) 100%,
+      curve to calc(min(8px, 4%) * 0.1) calc(100% - min(60px * 0.62, 35%)) with calc(min(48px * 0.62, 25%) * 0.36) 100% / calc(min(8px, 4%) * 0.1) calc(100% - min(60px * 0.62, 35%) * 0.36),
+      curve to calc(min(8px, 4%) * 0.35) min(50px * 0.62, 33%) with calc(min(8px, 4%) * 0.1) calc((100% - min(60px * 0.62, 35%)) * 0.50 + min(50px * 0.62, 33%) * 0.50) / calc(min(8px, 4%) * 0.35) calc(min(50px * 0.62, 33%) * 0.50 + (100% - min(60px * 0.62, 35%)) * 0.50)); }
+  @supports not (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) { mask: var(--mask-pond) 0 0 / 100% 100% no-repeat; }
+  &:is(:focus-visible, :fullscreen) { clip-path: none; mask: none; }
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  /* 滚到某一块时，给顶栏和底栏让出位置。不能写成整页的 scroll-padding：
+     那样顶栏里的按钮也算"被挡住"，一有焦点（比如菜单收起时）整页就会自己滚一段 */
+  :where(main *) { scroll-margin-block: 5rem 6rem; }
+  :where(.sticky, .fixed), :where(.sticky, .fixed) :where(*) { scroll-margin-block: 0; }
+  body { background: var(--bg); color: var(--ink); line-height: 1.6; @apply font-sans; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  button:not(:disabled), [role="menuitem"], select { cursor: pointer; }
+  a, button, label, [role="menuitem"] { -webkit-tap-highlight-color: transparent; }
+  ::selection { background: var(--signal); color: var(--on-signal); }
+  hr { border: 0; }
+}
+
+@layer components {
+  .panel { background: var(--glow); border-radius: var(--drop); }
+  a.panel, .panel:has(a.cover) { transition: border-radius 0.7s var(--flow), box-shadow 0.3s; }
+  [data-theme="dark"] .panel { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04); }
+  /* 小标签用的浅黄，实心的信号黄只留给按钮 */
+  .tint-signal { background: color-mix(in srgb, var(--signal) 38%, var(--surface)); color: var(--ink); }
+  [data-theme="dark"] .tint-signal { background: color-mix(in srgb, var(--signal) 18%, var(--surface)); color: var(--signal); }
+  .no-scrollbar { scrollbar-width: none; }
+
+  /* 鹅卵石：头像、板块图标这类小东西的形状，每个不太一样。鼠标移上去时慢慢变成另一种 */
+  .pebble { border-radius: 47% 53% 44% 56% / 55% 46% 54% 45%; transition: border-radius 0.7s var(--flow); }
+  .pebble:is([data-shape="1"]) { border-radius: 56% 44% 52% 48% / 46% 55% 45% 54%; }
+  .pebble:is([data-shape="2"]) { border-radius: 44% 56% 57% 43% / 52% 44% 56% 48%; }
+  .pebble:is([data-shape="3"]) { border-radius: 53% 47% 46% 54% / 44% 53% 47% 56%; }
+  @media (hover: hover) { :is(a, button, .group):hover .pebble { border-radius: 55% 45% 56% 44% / 44% 57% 43% 56%; } }
+
+  /* 楼层：一滴一滴，中间有一段水连着，看得出是同一栋楼 */
+  .floors > * + * { margin-top: 13px; }
+  .floors > * + *::after { content: ""; position: absolute; z-index: -1; top: -24px; left: 46px; width: 92px; height: 34px; background: var(--surface); clip-path: path("M0 0V6C24 7 31 11 31 17S24 27 0 28V34H92V28C68 27 61 23 61 17S68 7 92 6V0Z"); pointer-events: none; }
+  [data-theme="dark"] .floors > .panel { box-shadow: none; }
+
+  /* 列表里的一行，鼠标移上去或选中时底下漫开一片水，盖住整行 */
+  .wash { position: relative; isolation: isolate; }
+  .wash::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--wash, var(--raised)); @apply rounded-pond; opacity: 0; scale: 0.97 0.86; transition: opacity 0.2s, scale 0.5s var(--spring); }
+  @media (hover: hover) { .wash:hover::after { opacity: 1; scale: 1; } }
+  .wash:is([aria-current="page"], :has(:checked), :focus-visible, [data-fresh])::after { opacity: 1; scale: 1; }
+  /* 还没读的：底下一直有一片浅浅的黄 */
+  .wash[data-fresh] { --wash: color-mix(in srgb, var(--signal) 8%, var(--surface)); }
+  .wash[data-fresh]:hover { --wash: color-mix(in srgb, var(--signal) 20%, var(--surface)); }
+  /* 小窗里的列表：下边淡出去，看得出还能往下滑 */
+  .fade-end { mask: linear-gradient(#000 calc(100% - 1.75rem), transparent); }
+
+  /* 角标：一滴水，四面都是圆的，左下角连着一小滴。太小了，长条的波浪放上来会坑坑洼洼 */
+  .count-drop { position: absolute; isolation: isolate; display: grid; place-items: center; height: 1.25rem; min-width: 1.3rem; padding-inline: 0.36rem; font-size: 0.75rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--surface); }
+  .count-drop::before, .count-drop::after { content: ""; position: absolute; z-index: -1; background: var(--danger); }
+  .count-drop::before { inset: 0; border-radius: 56% 44% 52% 48% / 62% 52% 48% 38%; }
+  .count-drop::after { left: -1px; bottom: -2px; width: 7px; height: 7px; border-radius: 40% 60% 45% 55% / 55% 45% 60% 40%; transition: translate 0.5s var(--spring); }
+  @media (hover: hover) { :is(a, button):hover > .count-drop::after { translate: -2px 2px; } }
+
+  /* 编辑框：一个浅浅的水池，正在写的时候描一圈边 */
+  .pool { --glow: var(--raised); --edge: transparent; position: relative; isolation: isolate; background: var(--glow); border-radius: var(--radius-2xl); box-shadow: 0 0 0 1.5px var(--edge); }
+  .pool:hover { --edge: var(--field); }
+  .pool:focus-within { --edge: var(--ink); }
+  .pool[data-invalid] { --edge: var(--danger); }
+  .pool.area { --glow: var(--surface); --edge: var(--field); }
+  .pool.area:hover { --edge: var(--muted); }
+  .pool.area:focus-within { --edge: var(--ink); }
+  .pool:has(> [aria-invalid="true"]) { --edge: var(--danger) !important; }
+
+  /* 方方正正的小图：长条的波浪放在上面会坑坑洼洼，用更圆的水滴 */
+  .blob { --wave: var(--wave-blob); --mask-shape: var(--mask-blob); }
+
+  /* 有描边的按钮和选项：描边和底色各画一层，描边跟着边一起起伏。改 --rim、--fill、--rim-w 换颜色和粗细 */
+  .rim { --rim: var(--field); --fill: var(--surface); --rim-w: 1.2px; --shape: var(--wave); position: relative; isolation: isolate; border: 1px solid var(--rim); background: var(--fill); box-shadow: inset 0 0 0 calc(var(--rim-w) - 1px) var(--rim); }
+  .rim.rounded-stream { --shape: var(--wave-long); }
+  /* 输入框的壳：平时、碰到、正在填、填错、不能填时的描边 */
+  .field { --rim-now: var(--field); --rim: var(--rim-now); }
+  .field.plain { --rim-now: transparent; }
+  .field:hover { --rim: var(--muted); }
+  .field.plain:hover { --rim: var(--field); }
+  .field:has(:focus-visible) { --rim: var(--ink) !important; --rim-w: 2.2px; }
+  .field:has([aria-invalid="true"]) { --rim: var(--danger) !important; }
+  .field:has(:disabled) { opacity: 0.6; }
+  .field > * { border-radius: inherit; }
+  .rim.tint-signal { --rim: var(--signal); --fill: color-mix(in srgb, var(--signal) 38%, var(--surface)); }
+  [data-theme="dark"] .rim.tint-signal { --fill: color-mix(in srgb, var(--signal) 18%, var(--surface)); }
+
+  /* 下拉框的箭头自己画：系统自带的那个紧贴右边，会压到弯边上 */
+  .chooser { appearance: none; text-overflow: ellipsis; background-repeat: no-repeat; background-position: right 0.95rem center; background-size: 1.05rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808279' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M5 9.2c2.6 1.5 4.6 3.6 7 6.1 2.3-2.6 4.4-4.6 7-6.1'/%3E%3C/svg%3E"); }
+
+  /* 卡片底下一直看得见的那排按钮，底边和卡片的底边是同一条线 */
+  .panel-foot::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--glow); border-radius: 0 0 24px 24px; }
+
+  /* 聊天气泡：靠近说话人的那个角尖一点，像要滴下来 */
+  .bubble { position: relative; isolation: isolate; background: var(--fill); border-radius: 24px 21px 7px 26px / 22px 24px 9px 24px; }
+  .bubble.theirs { border-radius: 21px 25px 24px 7px / 24px 22px 26px 9px; }
+
+  .ripple-list > * { position: relative; }
+  .ripple-list > * + *::before { content: ""; position: absolute; top: -5px; inset-inline: 14px; @apply ripple-line; }
+  /* 贴在屏幕边上的条，边缘是水面：header 的下边、底部输入条的上边 */
+  .shore-bottom::after { content: ""; position: absolute; inset-inline: 0; top: calc(100% - 1px); height: 13px; background: inherit; pointer-events: none; -webkit-mask: var(--wave-fill) 0 0 / 420px 100% repeat-x; mask: var(--wave-fill) 0 0 / 420px 100% repeat-x; }
+  @media (width < 48rem) { .shore-top::before { content: ""; position: absolute; inset-inline: 0; bottom: calc(100% - 1px); height: 12px; background: inherit; pointer-events: none; -webkit-mask: var(--wave-under) 0 0 / 420px 100% repeat-x; mask: var(--wave-under) 0 0 / 420px 100% repeat-x; } }
+  .ripple-under, .ripple-over { position: relative; }
+  .ripple-under::after, .ripple-over::before { content: ""; position: absolute; inset-inline: 0; z-index: 1; pointer-events: none; @apply ripple-line; }
+  .ripple-under::after { top: calc(100% - 5px); }
+  .ripple-over::before { bottom: calc(100% - 5px); }
+
+  /* 首页的发帖条：左边一滴，右边一长条，靠得近就连在一起；鼠标移上去时完全融合 */
+  .opener-water { position: absolute; inset: 0; filter: url(#goo); }
+  .opener-water > * { position: absolute; background: var(--surface); transition: left 0.6s var(--spring), inset 0.6s var(--spring); }
+  .opener-water > :first-child { inset-block: 0; left: 0; aspect-ratio: 1; border-radius: 47% 53% 48% 52% / 54% 47% 53% 46%; }
+  .opener-water > :last-child { inset-block: 4px; right: 0; left: calc(var(--drop-size) + 5px); @apply rounded-stream; }
+  @media (hover: hover) { a:hover > .opener-water > :last-child { left: calc(var(--drop-size) - 12px); } }
+
+  /* 水位。--level 从 0 到 1，水面只在水位变的时候晃 */
+  .level { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+  .level::before { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: calc(var(--level) * (100% + 6px)); background: var(--water); -webkit-mask: var(--wave-under) calc(var(--level) * -320px) 0 / 72px 6px repeat-x, linear-gradient(#000 0 0) 0 5.5px / 100% 100% no-repeat; mask: var(--wave-under) calc(var(--level) * -320px) 0 / 72px 6px repeat-x, linear-gradient(#000 0 0) 0 5.5px / 100% 100% no-repeat; transition: height 0.8s var(--flow), -webkit-mask-position 1s ease-out, mask-position 1s ease-out; }
+  /* 横着的水：经验、已用空间、上传进度 */
+  .tube { overflow: hidden; @apply rounded-stream; background: var(--raised); }
+  .tube > * { display: block; height: 100%; min-width: 10px; background: var(--water, var(--signal)); -webkit-mask: linear-gradient(#000 0 0) 0 0 / calc(100% - 5.5px) 100% no-repeat, var(--wave-front) 100% 0 / 6px 100% no-repeat; mask: linear-gradient(#000 0 0) 0 0 / calc(100% - 5.5px) 100% no-repeat, var(--wave-front) 100% 0 / 6px 100% no-repeat; transition: width 0.5s var(--flow); }
+  .tube > .full { -webkit-mask: none; mask: none; }
+  /* 正在进行：按钮里的水一边涨一边晃 */
+  .filling::before { animation: fill-up 2.6s cubic-bezier(0.1, 0.7, 0.3, 1) both, slosh 1.1s linear infinite; }
+
+  /* 选中的标记：一滴水流到新的位置，见 components/ui/flow.tsx */
+  .flow { position: relative; }
+  .flow > :not(.flow-layer) { position: relative; z-index: 1; }
+  .flow-layer { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; filter: url(#goo); }
+  .flow[data-flow] > .flow-layer { opacity: 1; }
+  .flow-layer > * { position: absolute; background: var(--flow-color); }
+  .flow[data-flow] :is([aria-current]:not([aria-current="false"]), [aria-pressed="true"]) { background: transparent !important; }
+
+  /* 还没加载出来的地方，有一道光流过去 */
+  .loading { background-image: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--ink) 5%, transparent) 50%, transparent 65%); background-size: 280% 100%; animation: stream 1.6s ease-in-out infinite; }
+
+  /* 用户写的 Markdown */
+  /* clip 挡住叠加符号画出去的部分 */
+  .prose-post { overflow-wrap: anywhere; line-height: 1.75; overflow: clip; overflow-clip-margin: 0.4em; }
+  .prose-post > * + * { margin-top: 0.9em; }
+  .prose-post :is(h1, h2, h3, h4) { font-weight: 800; line-height: 1.35; margin-top: 1.5em; }
+  .prose-post h1 { font-size: 1.4em; }
+  .prose-post h2 { font-size: 1.25em; }
+  .prose-post h3 { font-size: 1.1em; }
+  .prose-post > :first-child { margin-top: 0; }
+  .prose-post a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+  .prose-post .file-card { @apply my-1 mr-2 inline-flex w-[min(100%,21rem)] max-w-full items-center gap-3 rounded-stream bg-raised px-3 py-2 align-bottom text-ink no-underline transition-colors hover:bg-rule; }
+  .prose-post ul { list-style: disc; padding-left: 1.5em; }
+  .prose-post ol { list-style: decimal; padding-left: 1.6em; }
+  .prose-post li + li { margin-top: 0.3em; }
+  .prose-post li > :is(ul, ol, pre) { margin-top: 0.3em; }
+  .prose-post blockquote { position: relative; padding-left: 1.2em; color: var(--muted); }
+  .prose-post blockquote::before { content: ""; position: absolute; inset-block: 0; left: 0; width: 7px; background: var(--signal); -webkit-mask: var(--wave-side) 0 0 / 7px 42px no-repeat round; mask: var(--wave-side) 0 0 / 7px 42px no-repeat round; }
+  /* 套得太深就不再往里缩，免得手机上只剩一条缝 */
+  .prose-post blockquote blockquote blockquote blockquote blockquote { padding-left: 0; }
+  .prose-post blockquote blockquote blockquote blockquote blockquote::before { display: none; }
+  .prose-post :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) :is(ul, ol) { padding-left: 0; list-style-position: inside; }
+  .prose-post hr { border: 0; margin-block: 1.6em; @apply ripple-line; }
+  .prose-post img { max-width: 100%; max-height: 32rem; }
+  .prose-post code { @apply font-mono; font-size: 0.88em; background: var(--raised); border-radius: 0.6em 0.45em 0.7em 0.4em / 0.5em 0.7em 0.45em 0.65em; padding: 0.15em 0.45em; }
+  .prose-post pre { overflow-x: auto; background: var(--raised); @apply rounded-pond; padding: 0.9em 1.2em; line-height: 1.6; }
+  .prose-post pre code { background: none; border: 0; padding: 0; color: inherit; }
+  .prose-post .table-scroll { overflow-x: auto; }
+  .prose-post table { border-collapse: separate; border-spacing: 0; font-size: 0.94em; }
+  /* 列多的表格横着滑，不把每一列挤成一个字宽 */
+  .prose-post :is(th, td) { min-width: 5.5em; max-width: 24em; overflow-wrap: break-word; padding: 0.5em 0.9em; text-align: left; }
+  .prose-post tr + tr:has(> td) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 6'%3E%3Cpath d='M-1 3.2 0 3C12 0 24 0 36 3S60 6 72 3L73 2.8' fill='none' stroke='%238b8d84' stroke-opacity='.42' stroke-width='1.2'/%3E%3C/svg%3E") 0 -1px / 72px 6px repeat-x; }
+  /* 表头是一条水，两头是弯的 */
+  .prose-post th { font-weight: 700; }
+  .prose-post thead tr { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 8'%3E%3Cpath d='M-1 4.2 0 4C12 0 24 0 36 4S60 8 72 4L73 3.8' fill='none' stroke='%23c9a21a' stroke-width='2.2'/%3E%3C/svg%3E") 0 100% / 72px 8px repeat-x; }
+
+  .hljs-comment, .hljs-quote { color: light-dark(#666860, #a0a399); }
+  .hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-built_in { color: light-dark(#835300, #ffcd1a); }
+  .hljs-string, .hljs-attr, .hljs-addition { color: light-dark(#1a6d3c, #9bd3a5); }
+  .hljs-number, .hljs-symbol, .hljs-deletion { color: light-dark(#b5371f, #ff9d85); }
+  .hljs-title, .hljs-type, .hljs-name { color: light-dark(#1656cc, #8cc4f5); }
+}
+
+/* 卡片上点亮的颜色，平时就是卡片的底色。登记成颜色才能慢慢变 */
+@property --glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
+.panel, .floor { --glow: var(--surface); }
+.panel.inner { --glow: var(--raised); }
+.floor:not(.panel) { --glow: transparent; position: relative; isolation: isolate; }
+.floor:not(.panel)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--glow); @apply rounded-pond; }
+
+/* 卡片的四条边也是弯的，像一摊水的边。底色画在单独一层，里面的内容不会被裁掉。不认识 shape() 的浏览器会跳过下面的 clip-path，改用后面那段蒙版 */
+@supports (mask: none) {
+  .panel { background: transparent; isolation: isolate; box-shadow: none; }
+  .panel.loading { animation: none; }
+  .panel:not(.fixed, .absolute, .sticky) { position: relative; }
+  .pool { background: transparent; box-shadow: none; }
+  .panel::before, .pool::before, .pool::after {
+    content: ""; position: absolute; inset: -4px -2px; z-index: -1; pointer-events: none; background: var(--glow);
+    --v: min(38px, 44%); --a: 7px;
+    clip-path: shape(from 3px calc(var(--v) + 2px),
+      curve to 46px 4px with 1px 15px / 20px 5px,
+      curve to calc(100% - 42px) 5px with 34% calc(4px - var(--a) / 2) / 64% calc(4px + var(--a)),
+      curve to calc(100% - 2px) var(--v) with calc(100% - 18px) 3px / calc(100% - 3px) 14px,
+      curve to calc(100% - 3px) calc(100% - var(--v)) with calc(100% + 0px) 46% / calc(100% - 6px) 58%,
+      curve to calc(100% - 48px) calc(100% - 4px) with calc(100% - 1px) calc(100% - 14px) / calc(100% - 20px) calc(100% - 5px),
+      curve to 44px calc(100% - 4px) with 66% calc(100% - 4px + var(--a) / 2) / 36% calc(100% - 4px - var(--a)),
+      curve to 3px calc(100% - var(--v)) with 18px calc(100% - 3px) / 2px calc(100% - 15px),
+      curve to 3px calc(var(--v) + 2px) with 6px 58% / 0px 44%);
+    transition: clip-path 0.8s var(--flow);
+  }
+  /* 还在加载的，那道光画在弯边里面 */
+  .panel.loading::before { background: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--ink) 5%, transparent) 50%, transparent 65%) 0 0 / 280% 100%, var(--glow); animation: stream 1.6s ease-in-out infinite; }
+  .pool::after { inset: -5.5px -3.5px; z-index: -2; background: var(--edge); transition: background 0.2s; }
+  /* 相邻的卡片，起伏的方向反过来 */
+  .panel:not(:has(.panel-foot)):nth-child(even)::before {
+    clip-path: shape(from 2px var(--v),
+      curve to 40px 4px with 3px 13px / 17px 3px,
+      curve to calc(100% - 48px) 4px with 36% calc(4px + var(--a)) / 66% calc(4px - var(--a) / 2),
+      curve to calc(100% - 3px) calc(var(--v) + 2px) with calc(100% - 20px) 5px / calc(100% - 1px) 15px,
+      curve to calc(100% - 2px) calc(100% - var(--v)) with calc(100% - 6px) 44% / calc(100% + 0px) 60%,
+      curve to calc(100% - 40px) calc(100% - 4px) with calc(100% - 3px) calc(100% - 13px) / calc(100% - 17px) calc(100% - 3px),
+      curve to 50px calc(100% - 4px) with 64% calc(100% - 4px - var(--a)) / 34% calc(100% - 4px + var(--a) / 2),
+      curve to 2px calc(100% - var(--v)) with 20px calc(100% - 5px) / 3px calc(100% - 14px),
+      curve to 2px var(--v) with 0px 60% / 6px 42%);
+  }
+  .panel-foot::after {
+    inset: 0 -2px -4px; border-radius: 0; --v: 38px; --a: 7px;
+    clip-path: shape(from 5px 0, hline to calc(100% - 6px),
+      line to calc(100% - 3px) calc(100% - var(--v)),
+      curve to calc(100% - 48px) calc(100% - 4px) with calc(100% - 1px) calc(100% - 14px) / calc(100% - 20px) calc(100% - 5px),
+      curve to 44px calc(100% - 4px) with 66% calc(100% - 4px + var(--a) / 2) / 36% calc(100% - 4px - var(--a)),
+      curve to 3px calc(100% - var(--v)) with 18px calc(100% - 3px) / 2px calc(100% - 15px),
+      close);
+  }
+  .rim { border-color: transparent; background: transparent; box-shadow: none; }
+  .rim::before, .rim::after { content: ""; position: absolute; inset: -1px; z-index: -2; pointer-events: none; background: var(--rim); clip-path: var(--shape); transition: background-color 0.15s; }
+  .rim::after { inset: calc(var(--rim-w) - 1px); background: var(--fill); }
+  .rim > .level, .field > * { clip-path: var(--shape); }
+  .tall > .flow-layer > :first-child, .tall [data-spot] { clip-path: var(--wave-blob) !important; }
+  .wash::after {
+    border-radius: 0; --v: min(25px, 44%); --a: 5px;
+    clip-path: shape(from 2px calc(var(--v) + 1px),
+      curve to 32px 2px with 1px 11px / 14px 3px,
+      curve to calc(100% - 28px) 3px with 34% calc(2px - var(--a) / 3) / 64% calc(2px + var(--a)),
+      curve to calc(100% - 2px) var(--v) with calc(100% - 12px) 2px / calc(100% - 2px) 10px,
+      curve to calc(100% - 2px) calc(100% - var(--v)) with calc(100% + 0px) 46% / calc(100% - 4px) 58%,
+      curve to calc(100% - 34px) calc(100% - 2px) with calc(100% - 1px) calc(100% - 9px) / calc(100% - 14px) calc(100% - 3px),
+      curve to 30px calc(100% - 2px) with 66% calc(100% - 2px + var(--a) / 3) / 36% calc(100% - 2px - var(--a)),
+      curve to 2px calc(100% - var(--v)) with 12px calc(100% - 2px) / 2px calc(100% - 10px),
+      curve to 2px calc(var(--v) + 1px) with 4px 58% / 0px 44%);
+  }
+  .bubble, .bubble.theirs { background: transparent; border-radius: 0; }
+  .bubble::before {
+    content: ""; position: absolute; inset: -2px; z-index: -1; pointer-events: none; background: var(--fill); --v: min(20px, 45%); --a: min(5px, 7%);
+    clip-path: shape(from 2px var(--v),
+      curve to 24px 2px with 2px 9px / 11px 2px,
+      curve to calc(100% - 22px) 3px with 36% calc(2px - var(--a) / 3) / 64% calc(2px + var(--a)),
+      curve to calc(100% - 2px) var(--v) with calc(100% - 9px) 2px / calc(100% - 2px) 10px,
+      curve to calc(100% - 4px) calc(100% - 13px) with calc(100% + 0px) 50% / calc(100% - 6px) calc(100% - 20px),
+      curve to calc(100% - 13px) calc(100% - 2px) with calc(100% - 2px) calc(100% - 3px) / calc(100% - 6px) calc(100% - 1px),
+      curve to 24px calc(100% - 2px) with 66% calc(100% - 2px - var(--a)) / 38% calc(100% - 2px + var(--a) / 3),
+      curve to 2px calc(100% - var(--v)) with 10px calc(100% - 2px) / 2px calc(100% - 10px),
+      curve to 2px var(--v) with 4px 58% / 0px 44%);
+  }
+  .bubble.theirs::before { transform: scaleX(-1); }
+  /* 影子跟着水的边走 */
+  .afloat { filter: drop-shadow(0 0 0.7px rgb(25 26 23 / 0.35)) drop-shadow(0 10px 18px rgb(25 26 23 / 0.12)); }
+  [data-theme="dark"] .afloat { filter: drop-shadow(0 0 0.7px rgb(255 255 255 / 0.5)) drop-shadow(0 12px 24px rgb(0 0 0 / 0.5)); }
+  .panel:is(.sheet, .lifted) { filter: drop-shadow(0 0 0.7px rgb(25 26 23 / 0.35)) drop-shadow(0 14px 28px rgb(25 26 23 / 0.18)); }
+  [data-theme="dark"] .panel:is(.sheet, .lifted) { --glow: color-mix(in srgb, var(--raised) 40%, var(--surface)); filter: drop-shadow(0 0 0.7px rgb(255 255 255 / 0.5)) drop-shadow(0 14px 28px rgb(0 0 0 / 0.5)); }
+  @media (width < 40rem) { .panel::before, .pool::before, .pool::after { --v: min(29px, 44%); --a: 5px; } }
+  @media (hover: hover) {
+    a.panel, .panel:has(a.cover) { transition: filter 0.3s; }
+    a.panel:hover, .panel:has(a.cover):hover { filter: drop-shadow(0 8px 16px rgb(25 26 23 / 0.09)); }
+    a.panel:hover::before, .panel:has(a.cover):hover::before { --a: -7px; }
+  }
+}
+
+@supports not (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) {
+  :is(.panel, .pool, .rim)::before, :is(.pool, .rim, .wash)::after, .bubble::before, .floor::before, .rim > .level, .field > * { mask: var(--mask-long) 0 0 / 100% 100% no-repeat; }
+  .panel:not(button)::before { inset: -1px 0; mask-image: var(--mask-pond); }
+  .panel:not(:has(.panel-foot)):nth-child(even)::before { scale: -1 1; }
+  .panel-foot::after { mask: var(--mask-pond) 0 100% / 100% calc(100% + 90px) no-repeat; }
+  .bubble::before, .rim:not(.rounded-stream) > .level { mask-image: var(--mask-drop); }
+  .rim:not(.rounded-stream)::before, .rim:not(.rounded-stream)::after { mask-image: var(--mask-drop); }
+  .tall > .flow-layer > :first-child, .tall [data-spot] { mask: var(--mask-blob) 0 0 / 100% 100% no-repeat !important; }
+}
+
+/* 图片：每张都是一摊不规则的水。data-shape 是 0、1、2 三种，并排时左边那张的右边和右边那张的左边弯得一样，中间那条缝就像一股水。
+   --bend 是角的大小，--dip 是边上起伏的深浅。起伏只往里收，不会露出图片原来的直边 */
+.picture { clip-path: shape(from calc(var(--dip, min(14px, 5%)) * 0.15) min(50px * var(--bend, 1), 33%),
+      curve to min(62px * var(--bend, 1), 27%) 0px with calc(var(--dip, min(14px, 5%)) * 0.15) calc(min(50px * var(--bend, 1), 33%) * 0.36) / calc(min(62px * var(--bend, 1), 27%) * 0.36) 0px,
+      curve to 56% calc(var(--dip, min(14px, 5%)) * 1) with calc(min(62px * var(--bend, 1), 27%) * 0.55 + 56% * 0.45) 0px / calc(56% * 0.55 + min(62px * var(--bend, 1), 27%) * 0.45) calc(var(--dip, min(14px, 5%)) * 1),
+      curve to calc(100% - min(44px * var(--bend, 1), 24%)) calc(var(--dip, min(14px, 5%)) * 0.1) with calc(56% * 0.55 + (100% - min(44px * var(--bend, 1), 24%)) * 0.45) calc(var(--dip, min(14px, 5%)) * 1) / calc((100% - min(44px * var(--bend, 1), 24%)) * 0.55 + 56% * 0.45) calc(var(--dip, min(14px, 5%)) * 0.1),
+      curve to 100% min(58px * var(--bend, 1), 36%) with calc(100% - min(44px * var(--bend, 1), 24%) * 0.36) calc(var(--dip, min(14px, 5%)) * 0.1) / 100% calc(min(58px * var(--bend, 1), 36%) * 0.36),
+      curve to calc(100% - var(--dip, min(14px, 5%)) * 0.85) calc(100% - min(46px * var(--bend, 1), 31%)) with 100% calc(min(58px * var(--bend, 1), 36%) * 0.50 + (100% - min(46px * var(--bend, 1), 31%)) * 0.50) / calc(100% - var(--dip, min(14px, 5%)) * 0.85) calc((100% - min(46px * var(--bend, 1), 31%)) * 0.50 + min(58px * var(--bend, 1), 36%) * 0.50),
+      curve to calc(100% - min(66px * var(--bend, 1), 28%)) calc(100% - var(--dip, min(14px, 5%)) * 0.05) with calc(100% - var(--dip, min(14px, 5%)) * 0.85) calc(100% - min(46px * var(--bend, 1), 31%) * 0.36) / calc(100% - min(66px * var(--bend, 1), 28%) * 0.36) calc(100% - var(--dip, min(14px, 5%)) * 0.05),
+      curve to 45% calc(100% - var(--dip, min(14px, 5%)) * 0.9) with calc((100% - min(66px * var(--bend, 1), 28%)) * 0.55 + 45% * 0.45) calc(100% - var(--dip, min(14px, 5%)) * 0.05) / calc(45% * 0.55 + (100% - min(66px * var(--bend, 1), 28%)) * 0.45) calc(100% - var(--dip, min(14px, 5%)) * 0.9),
+      curve to min(48px * var(--bend, 1), 25%) 100% with calc(45% * 0.55 + min(48px * var(--bend, 1), 25%) * 0.45) calc(100% - var(--dip, min(14px, 5%)) * 0.9) / calc(min(48px * var(--bend, 1), 25%) * 0.55 + 45% * 0.45) 100%,
+      curve to calc(var(--dip, min(14px, 5%)) * 0.9) calc(100% - min(60px * var(--bend, 1), 35%)) with calc(min(48px * var(--bend, 1), 25%) * 0.36) 100% / calc(var(--dip, min(14px, 5%)) * 0.9) calc(100% - min(60px * var(--bend, 1), 35%) * 0.36),
+      curve to calc(var(--dip, min(14px, 5%)) * 0.15) min(50px * var(--bend, 1), 33%) with calc(var(--dip, min(14px, 5%)) * 0.9) calc((100% - min(60px * var(--bend, 1), 35%)) * 0.50 + min(50px * var(--bend, 1), 33%) * 0.50) / calc(var(--dip, min(14px, 5%)) * 0.15) calc(min(50px * var(--bend, 1), 33%) * 0.50 + (100% - min(60px * var(--bend, 1), 35%)) * 0.50)); }
+.picture[data-shape="1"] { clip-path: shape(from calc(var(--dip, min(14px, 5%)) * 0.85) min(60px * var(--bend, 1), 35%),
+      curve to min(46px * var(--bend, 1), 25%) calc(var(--dip, min(14px, 5%)) * 0.7) with calc(var(--dip, min(14px, 5%)) * 0.85) calc(min(60px * var(--bend, 1), 35%) * 0.36) / calc(min(46px * var(--bend, 1), 25%) * 0.36) calc(var(--dip, min(14px, 5%)) * 0.7),
+      curve to 45% 0px with calc(min(46px * var(--bend, 1), 25%) * 0.55 + 45% * 0.45) calc(var(--dip, min(14px, 5%)) * 0.7) / calc(45% * 0.55 + min(46px * var(--bend, 1), 25%) * 0.45) 0px,
+      curve to calc(100% - min(64px * var(--bend, 1), 28%)) calc(var(--dip, min(14px, 5%)) * 0.8) with calc(45% * 0.55 + (100% - min(64px * var(--bend, 1), 28%)) * 0.45) 0px / calc((100% - min(64px * var(--bend, 1), 28%)) * 0.55 + 45% * 0.45) calc(var(--dip, min(14px, 5%)) * 0.8),
+      curve to calc(100% - var(--dip, min(14px, 5%)) * 0.85) min(46px * var(--bend, 1), 31%) with calc(100% - min(64px * var(--bend, 1), 28%) * 0.36) calc(var(--dip, min(14px, 5%)) * 0.8) / calc(100% - var(--dip, min(14px, 5%)) * 0.85) calc(min(46px * var(--bend, 1), 31%) * 0.36),
+      curve to 100% calc(100% - min(62px * var(--bend, 1), 36%)) with calc(100% - var(--dip, min(14px, 5%)) * 0.85) calc(min(46px * var(--bend, 1), 31%) * 0.50 + (100% - min(62px * var(--bend, 1), 36%)) * 0.50) / 100% calc((100% - min(62px * var(--bend, 1), 36%)) * 0.50 + min(46px * var(--bend, 1), 31%) * 0.50),
+      curve to calc(100% - min(46px * var(--bend, 1), 24%)) calc(100% - var(--dip, min(14px, 5%)) * 0.8) with 100% calc(100% - min(62px * var(--bend, 1), 36%) * 0.36) / calc(100% - min(46px * var(--bend, 1), 24%) * 0.36) calc(100% - var(--dip, min(14px, 5%)) * 0.8),
+      curve to 58% 100% with calc((100% - min(46px * var(--bend, 1), 24%)) * 0.55 + 58% * 0.45) calc(100% - var(--dip, min(14px, 5%)) * 0.8) / calc(58% * 0.55 + (100% - min(46px * var(--bend, 1), 24%)) * 0.45) 100%,
+      curve to min(60px * var(--bend, 1), 27%) calc(100% - var(--dip, min(14px, 5%)) * 0.6) with calc(58% * 0.55 + min(60px * var(--bend, 1), 27%) * 0.45) 100% / calc(min(60px * var(--bend, 1), 27%) * 0.55 + 58% * 0.45) calc(100% - var(--dip, min(14px, 5%)) * 0.6),
+      curve to 0px calc(100% - min(48px * var(--bend, 1), 32%)) with calc(min(60px * var(--bend, 1), 27%) * 0.36) calc(100% - var(--dip, min(14px, 5%)) * 0.6) / 0px calc(100% - min(48px * var(--bend, 1), 32%) * 0.36),
+      curve to calc(var(--dip, min(14px, 5%)) * 0.85) min(60px * var(--bend, 1), 35%) with 0px calc((100% - min(48px * var(--bend, 1), 32%)) * 0.50 + min(60px * var(--bend, 1), 35%) * 0.50) / calc(var(--dip, min(14px, 5%)) * 0.85) calc(min(60px * var(--bend, 1), 35%) * 0.50 + (100% - min(48px * var(--bend, 1), 32%)) * 0.50)); }
+.picture[data-shape="2"] { clip-path: shape(from 0px min(44px * var(--bend, 1), 31%),
+      curve to min(56px * var(--bend, 1), 27%) calc(var(--dip, min(14px, 5%)) * 0.1) with 0px calc(min(44px * var(--bend, 1), 31%) * 0.36) / calc(min(56px * var(--bend, 1), 27%) * 0.36) calc(var(--dip, min(14px, 5%)) * 0.1),
+      curve to 38% calc(var(--dip, min(14px, 5%)) * 0.7) with calc(min(56px * var(--bend, 1), 27%) * 0.55 + 38% * 0.45) calc(var(--dip, min(14px, 5%)) * 0.1) / calc(38% * 0.55 + min(56px * var(--bend, 1), 27%) * 0.45) calc(var(--dip, min(14px, 5%)) * 0.7),
+      curve to calc(100% - min(48px * var(--bend, 1), 25%)) 0px with calc(38% * 0.55 + (100% - min(48px * var(--bend, 1), 25%)) * 0.45) calc(var(--dip, min(14px, 5%)) * 0.7) / calc((100% - min(48px * var(--bend, 1), 25%)) * 0.55 + 38% * 0.45) 0px,
+      curve to calc(100% - var(--dip, min(14px, 5%)) * 0.2) min(62px * var(--bend, 1), 36%) with calc(100% - min(48px * var(--bend, 1), 25%) * 0.36) 0px / calc(100% - var(--dip, min(14px, 5%)) * 0.2) calc(min(62px * var(--bend, 1), 36%) * 0.36),
+      curve to calc(100% - var(--dip, min(14px, 5%)) * 0.9) calc(100% - min(48px * var(--bend, 1), 33%)) with calc(100% - var(--dip, min(14px, 5%)) * 0.2) calc(min(62px * var(--bend, 1), 36%) * 0.50 + (100% - min(48px * var(--bend, 1), 33%)) * 0.50) / calc(100% - var(--dip, min(14px, 5%)) * 0.9) calc((100% - min(48px * var(--bend, 1), 33%)) * 0.50 + min(62px * var(--bend, 1), 36%) * 0.50),
+      curve to calc(100% - min(60px * var(--bend, 1), 27%)) 100% with calc(100% - var(--dip, min(14px, 5%)) * 0.9) calc(100% - min(48px * var(--bend, 1), 33%) * 0.36) / calc(100% - min(60px * var(--bend, 1), 27%) * 0.36) 100%,
+      curve to 60% calc(100% - var(--dip, min(14px, 5%)) * 1) with calc((100% - min(60px * var(--bend, 1), 27%)) * 0.55 + 60% * 0.45) 100% / calc(60% * 0.55 + (100% - min(60px * var(--bend, 1), 27%)) * 0.45) calc(100% - var(--dip, min(14px, 5%)) * 1),
+      curve to min(44px * var(--bend, 1), 24%) calc(100% - var(--dip, min(14px, 5%)) * 0.15) with calc(60% * 0.55 + min(44px * var(--bend, 1), 24%) * 0.45) calc(100% - var(--dip, min(14px, 5%)) * 1) / calc(min(44px * var(--bend, 1), 24%) * 0.55 + 60% * 0.45) calc(100% - var(--dip, min(14px, 5%)) * 0.15),
+      curve to calc(var(--dip, min(14px, 5%)) * 0.85) calc(100% - min(58px * var(--bend, 1), 35%)) with calc(min(44px * var(--bend, 1), 24%) * 0.36) calc(100% - var(--dip, min(14px, 5%)) * 0.15) / calc(var(--dip, min(14px, 5%)) * 0.85) calc(100% - min(58px * var(--bend, 1), 35%) * 0.36),
+      curve to 0px min(44px * var(--bend, 1), 31%) with calc(var(--dip, min(14px, 5%)) * 0.85) calc((100% - min(58px * var(--bend, 1), 35%)) * 0.50 + min(44px * var(--bend, 1), 31%) * 0.50) / 0px calc(min(44px * var(--bend, 1), 31%) * 0.50 + (100% - min(58px * var(--bend, 1), 35%)) * 0.50)); }
+@supports not (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) { .picture { mask: var(--mask-picture) 0 0 / 100% 100% no-repeat; } }
+
+/* 卡片四个角的弯法，相邻几张不一样 */
+:root { --drop: 38px 30px 42px 28px / 30px 40px 30px 40px; }
+:is(li, article, section, div, a).panel:nth-child(3n + 2) { --drop: 28px 42px 30px 38px / 40px 28px 38px 30px; }
+:is(li, article, section, div, a).panel:nth-child(3n) { --drop: 42px 28px 36px 40px / 32px 38px 42px 28px; }
+@media (width < 40rem) {
+  :root { --drop: 28px 22px 30px 21px / 23px 30px 22px 29px; }
+  :is(li, article, section, div, a).panel:nth-child(3n + 2) { --drop: 21px 30px 22px 28px / 29px 21px 28px 22px; }
+  :is(li, article, section, div, a).panel:nth-child(3n) { --drop: 30px 21px 27px 29px / 24px 28px 30px 21px; }
+}
+@media (hover: hover) { a.panel:hover, .panel:has(a.cover):hover { --drop: 33px 38px 31px 41px / 41px 31px 38px 33px; } }
+
+@keyframes arrive { from { --glow: color-mix(in srgb, var(--signal) 40%, var(--surface)); } }
+.floor:target { animation: arrive 1.8s ease-out; }
+
+/* 展开的菜单、小窗和弹窗：从点的地方像水一样涌出来，关掉时缩回去 */
+@keyframes sheet { from { opacity: 0; scale: 0.86 0.7; } 60% { opacity: 1; } }
+.sheet { transform-origin: var(--radix-popper-transform-origin, 50% 100%); animation: sheet 0.42s var(--spring); }
+.sheet[data-state="closed"] { animation: sheet 0.14s ease-in reverse both; }
+@keyframes veil { from { opacity: 0; } }
+.veil { animation: veil 0.25s ease-out; }
+.veil[data-state="closed"] { animation: veil 0.16s ease-in reverse both; }
+@keyframes bubble { from { opacity: 0; scale: 0.7 0.5; } 50% { opacity: 1; } }
+.bubble-mine { transform-origin: 100% 100%; animation: bubble 0.5s var(--spring); }
+.bubble-theirs { transform-origin: 0 100%; animation: bubble 0.5s var(--spring); }
+
+@keyframes stream { from { background-position: 110% 0; } to { background-position: -30% 0; } }
+@keyframes fill-up { from { height: 0; } to { height: 88%; } }
+@keyframes slosh { to { -webkit-mask-position: -72px 0, 0 5.5px; mask-position: -72px 0, 0 5.5px; } }
+
+/* 数字变了：旧的让开，新的从下面涨上来，变小就从上面落下来 */
+@keyframes roll { from { opacity: 0; translate: 0 var(--from); } }
+.roll-up { --from: 0.7em; animation: roll 0.45s var(--spring); }
+.roll-down { --from: -0.7em; animation: roll 0.45s var(--spring); }
+
+/* 点赞：颜色从下往上灌满，四周溅几滴 */
+@keyframes pour-in { from { clip-path: inset(100% 0 0); } to { clip-path: inset(-10%); } }
+.pour-in { animation: pour-in 0.38s var(--flow) both; }
+@keyframes plump { 30% { scale: 0.78 0.7; } 60% { scale: 1.28 1.32; } 80% { scale: 0.95; } }
+.plump { animation: plump 0.55s ease-out; }
+.splash { position: absolute; inset: -22px; pointer-events: none; filter: url(#goo-fine); }
+.splash > * { position: absolute; top: 50%; left: 50%; width: var(--size); height: var(--size); margin: calc(var(--size) / -2); border-radius: 50%; background: currentColor; animation: splash 0.62s cubic-bezier(0.15, 0.7, 0.4, 1) both; }
+@keyframes splash { from { translate: 0 0; } 70% { scale: 0.9; } to { translate: var(--x) var(--y); scale: 0; } }
+@keyframes float-up { from { opacity: 0; translate: -50% 6px; scale: 0.6; } 25% { opacity: 1; scale: 1.1; } 70% { opacity: 1; } to { opacity: 0; translate: -50% -26px; } }
+.float-up { position: absolute; bottom: 100%; left: 50%; white-space: nowrap; pointer-events: none; animation: float-up 1.3s ease-out both; }
+
+/* 打勾：像一笔画出来的 */
+@keyframes draw { from { stroke-dashoffset: 1; } }
+.draw { stroke-dasharray: 1; animation: draw 0.4s 0.18s ease-out both; }
+/* 新帖提示：从顶栏落下来，收起时缩回去 */
+@keyframes fall-in { from { opacity: 0; translate: 0 -46px; scale: 0.5 0.7; } 45% { opacity: 1; } }
+@keyframes fall-out { to { opacity: 0; translate: 0 -30px; scale: 0.6 0.7; } }
+.fall-in { animation: fall-in 0.6s var(--spring); }
+.fall-in[data-state="closed"] { animation: fall-out 0.2s ease-in both; }
+/* 在原地登录的卡片。电脑上从点的地方长出来；手机上像水一样从底下涨上来，--seen 是键盘上面看得见的高度，--lift 是键盘占的高度 */
+.login-card { inset: auto 0 var(--lift, 0px); max-height: calc(var(--seen, 100dvh) - 3.5rem); animation: rise 0.6s var(--spring); }
+.login-card[data-state="closed"] { animation: sink 0.24s cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+/* 涨过头再落回来、跟着键盘往上升时，底下不会露缝 */
+.login-card > .shore-top::after { content: ""; position: absolute; inset: calc(100% - 1px) 0 -100vh; background: inherit; }
+@keyframes rise { from { translate: 0 100%; } }
+@keyframes sink { to { translate: 0 calc(100% + 3rem + var(--lift, 0px)); } }
+@media (width >= 48rem) {
+  .login-card { inset: 50% auto auto 50%; width: 27rem; max-height: calc(100dvh - 6rem); translate: -50% -50%; animation: well-up 0.62s var(--spring); }
+  .login-card[data-state="closed"] { animation: drain-back 0.22s ease-in both; }
+}
+@keyframes well-up { from { opacity: 0; scale: 0.08 0.02; } 30% { opacity: 1; scale: 0.4 0.75; } }
+@keyframes drain-back { to { opacity: 0; scale: 0.1 0.05; } }
+/* 换成注册时，卡片慢慢长高 */
+.login-frame { transition: height 0.45s var(--flow); overflow: clip; }
+.buddy { background: color-mix(in srgb, var(--ink) 9%, var(--surface)); box-shadow: 0 0 0 5px var(--surface); }
+/* 键盘弹出来后地方小，小动物缩到水边上，不挡字 */
+.buddy { transform-origin: 0 0; transition: scale 0.4s var(--flow); }
+.login-card[data-keys] .buddy { scale: 0.5; }
+.login-card[data-keys] .login-scroll { -webkit-mask-image: linear-gradient(transparent 2px, #000 20px); mask-image: linear-gradient(transparent 2px, #000 20px); }
+.buddy > :last-child { clip-path: var(--water); transition: clip-path 0.8s var(--flow); }
+@keyframes pop { from { scale: 0; } }
+.pop { animation: pop 0.55s var(--spring) both; }
+/* 播放按钮：一滴黄色的水，外圈慢慢荡开一次，鼠标停上去时水面会晃 */
+.play-drop { position: relative; filter: drop-shadow(0 3px 12px rgb(0 0 0 / 0.28)); }
+.play-drop::before, .play-drop::after { content: ""; position: absolute; inset: 0; border-radius: 47% 53% 44% 56% / 55% 46% 54% 45%; background: var(--signal); transition: border-radius 0.7s var(--flow), scale 0.7s var(--flow); }
+.play-drop::before { opacity: 0.35; scale: 1.28; border-radius: 55% 45% 56% 44% / 44% 57% 43% 56%; }
+@media (hover: hover) {
+  :is(button):hover > .play-drop::before { scale: 1.45; border-radius: 44% 56% 47% 53% / 56% 44% 55% 45%; }
+  :is(button):hover > .play-drop::after { border-radius: 56% 44% 53% 47% / 45% 56% 44% 55%; }
+}
+.play-drop > * { position: relative; z-index: 1; }
+/* 空白页的小动物：从水里浮上来，晃两下停住，下面留一圈水影 */
+.bobbing { animation: bobbing 1.5s var(--flow) both; transform-origin: 50% 100%; }
+.bobbing::after { content: ""; position: absolute; inset: auto 12% -0.6rem; height: 0.55rem; border-radius: 50%; background: var(--ink); opacity: 0.07; animation: bobbing-shade 1.5s var(--flow) both; }
+@keyframes bobbing { 0% { opacity: 0; transform: translateY(26px) scale(0.86, 0.7); } 35% { opacity: 1; transform: translateY(-7px) scale(0.97, 1.05) rotate(-3deg); } 60% { transform: translateY(3px) scale(1.02, 0.98) rotate(2deg); } 80% { transform: translateY(-1px) rotate(-0.8deg); } 100% { transform: none; } }
+@keyframes bobbing-shade { 0% { scale: 0.3 1; opacity: 0; } 35% { scale: 0.75 1; } 60% { scale: 1.08 1; } 100% { scale: 1; opacity: 0.07; } }
+/* 填错了：晃两下 */
+@keyframes wobble { 20% { translate: -6px 0; } 45% { translate: 5px 0; } 70% { translate: -3px 0; } }
+.wobble { animation: wobble 0.42s ease-in-out; }
+
+/* 点了链接但下一页还没到：水沿着顶部的边流过去 */
+@keyframes run-along { from { -webkit-mask-position: 0 0; mask-position: 0 0; background-position: 130% 0; } to { -webkit-mask-position: 420px 0; mask-position: 420px 0; background-position: -30% 0; } }
+.stream { position: absolute; inset-inline: 0; top: calc(100% - 1px); height: 13px; pointer-events: none; background: linear-gradient(90deg, transparent 10%, var(--signal) 45%, var(--signal-press) 55%, transparent 90%) 0 0 / 260% 100%; -webkit-mask: var(--wave-fill) 0 0 / 420px 100% repeat-x; mask: var(--wave-fill) 0 0 / 420px 100% repeat-x; animation: run-along 1.1s linear infinite, veil 0.2s ease-out; }
+
+/* 切换深浅色：新的颜色从点的地方漫开 */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root[data-flood]::view-transition-new(root) { animation: flood 0.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
+:root[data-flood] * { view-transition-name: none !important; }
+@keyframes flood { from { clip-path: circle(0 at var(--flood-x, 100%) var(--flood-y, 0)); } to { clip-path: circle(150vmax at var(--flood-x, 100%) var(--flood-y, 0)); } }
+
+/* 换页：点的那一块像水一样长成下一页的对应部分，其余的浮上来或流过去，顶栏和底部标签不动。
+   谁长成谁、往哪边流，见 components/shell/page-current.tsx */
+:root {
+  --gel: linear(0, 0.05 3%, 0.31 10%, 0.68 20%, 0.91 30%, 1.01 40%, 1.032 48%, 1.022 60%, 1.004 80%, 1);
+  --from-x: 0px; --from-y: 38px; --lean: 0deg; --pull: 1 1.04;
+}
+:root[data-go="next"] { --from-x: 64px; --from-y: 0px; --lean: -1.6deg; --pull: 1.04 1; }
+:root[data-go="prev"] { --from-x: -64px; --from-y: 0px; --lean: 1.6deg; --pull: 1.04 1; }
+.site-header { view-transition-name: site-header; }
+.tab-bar { view-transition-name: tab-bar; }
+.hero { view-transition-name: hero; }
+.emblem { view-transition-name: emblem; }
+.face { view-transition-name: face; }
+.login-card { view-transition-name: login-card; }
+[data-sonner-toaster] { view-transition-name: toasts; }
+/* 动画没停时也点得到下面 */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: var(--gel); }
+:root:not([data-flood])::view-transition-old(root) { display: none; }
+
+/* 旧的还没淡完，新的已经上来了，中间不会空一下 */
+@keyframes page-out { to { opacity: 0; transform: translate(calc(var(--from-x) * -0.4), calc(var(--from-y) * 0.35)); } }
+@keyframes page-in { from { transform: translate(var(--from-x), var(--from-y)) skewX(var(--lean)) scale(var(--pull)); } }
+@keyframes soak-in { from { opacity: 0; } }
+@keyframes soak-out { to { opacity: 0; } }
+::view-transition-old(.page), ::view-transition-old(.swap), ::view-transition-old(.soak) { animation: page-out 0.15s ease-in both; }
+::view-transition-new(.page), ::view-transition-new(.swap), ::view-transition-new(.settle) { transform-origin: 50% 0; animation: page-in 0.54s var(--gel) 0.03s both, soak-in 0.14s ease-out 0.03s both; }
+
+::view-transition-group(hero) { z-index: 1; }
+::view-transition-group(emblem), ::view-transition-group(face) { z-index: 2; animation-duration: 0.5s; animation-timing-function: var(--spring); }
+/* 同一页里换排序、翻页时，这几块原样留着；真的是从点的地方长出来的（data-morph）才变 */
+::view-transition-old(hero), ::view-transition-old(emblem), ::view-transition-old(face) { mix-blend-mode: normal; animation: soak-out 0.01s both; }
+::view-transition-new(hero), ::view-transition-new(emblem), ::view-transition-new(face) { mix-blend-mode: normal; animation: none; }
+:root[data-morph~="hero"]::view-transition-old(hero), :root[data-morph~="emblem"]::view-transition-old(emblem), :root[data-morph~="face"]::view-transition-old(face) { animation: soak-out 0.1s ease-out both; }
+:root[data-morph~="hero"]::view-transition-new(hero), :root[data-morph~="emblem"]::view-transition-new(emblem), :root[data-morph~="face"]::view-transition-new(face) { animation: soak-in 0.18s ease-out 0.05s both; }
+/* 帖子的卡片往下长开，里面的字跟着露出来 */
+::view-transition-image-pair(hero) { overflow: clip; border-radius: 46px 40px 48px 42px / 38px 42px 36px 40px; }
+:root[data-morph~="hero"]::view-transition-image-pair(hero) { background: var(--surface); }
+::view-transition-image-pair(emblem), ::view-transition-image-pair(face) { overflow: clip; border-radius: 47% 53% 51% 49% / 52% 47% 53% 48%; }
+::view-transition-old(emblem), ::view-transition-new(emblem), ::view-transition-old(face), ::view-transition-new(face) { height: 100%; object-fit: cover; }
+/* 没有对应的那一块时，跟着整页一起动 */
+:root:root::view-transition-old(hero):only-child, :root:root::view-transition-old(emblem):only-child, :root:root::view-transition-old(face):only-child { animation: page-out 0.15s ease-in both; }
+:root:root::view-transition-new(hero):only-child, :root:root::view-transition-new(emblem):only-child, :root:root::view-transition-new(face):only-child { transform-origin: 50% 0; animation: page-in 0.54s var(--gel) 0.03s both, soak-in 0.14s ease-out 0.03s both; }
+
+::view-transition-group(site-header), ::view-transition-group(tab-bar) { z-index: 5; }
+::view-transition-group(login-card) { z-index: 6; }
+::view-transition-group(toasts) { z-index: 7; }
+::view-transition-group(site-header), ::view-transition-group(tab-bar), ::view-transition-group(toasts) { animation: none; }
+/* 旧顶栏一直垫在新的下面：换页时页面正好在滚动，Safari 会把新顶栏画成空的，没有它就会空一块 */
+::view-transition-old(site-header) { animation: none; }
+::view-transition-old(tab-bar):not(:only-child), ::view-transition-old(toasts), ::view-transition-old(login-card):not(:only-child) { display: none; }
+::view-transition-new(site-header), ::view-transition-new(toasts), ::view-transition-new(login-card) { animation: none; }
+::view-transition-old(tab-bar):only-child { animation: soak-out 0.16s ease-out both; }
+::view-transition-new(tab-bar):not(:only-child) { animation: none; }
+/* 返回：倒过来，整屏一起 */
+:root[data-go="back"]::view-transition-old(root) { display: block; animation: soak-out 0.14s ease-in both; }
+:root[data-go="back"]::view-transition-new(root) { animation: soak-in 0.24s ease-out both; }
+
+/* 称号的徽章。每种动效只动一次，停下来就是原样，不会一直闪 */
+.badge { position: relative; display: block; flex-shrink: 0; transform-origin: 50% 60%; }
+.badge::after { content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.9) 50%, transparent 62%) 100% 0 / 320% 100% no-repeat; -webkit-mask: var(--badge) center / contain no-repeat; mask: var(--badge) center / contain no-repeat; }
+.badge[data-effect="rise"] { --move: badge-rise 1s linear; --light: badge-sweep 0.7s 0.85s ease-out; }
+.badge[data-effect="shine"] { --move: badge-lift 0.9s ease-in-out; --light: badge-sweep 0.9s ease-in-out; }
+.badge[data-effect="beat"] { --move: badge-beat 1s ease-in-out; }
+.badge[data-effect="twinkle"] { --move: badge-twinkle 0.9s ease-in-out; --light: badge-sweep 0.7s 0.2s ease-in-out; }
+.badge[data-effect="flicker"] { --move: badge-flicker 1s ease-in-out; transform-origin: 50% 95%; }
+.badge[data-effect="flash"] { --move: badge-lift 0.9s ease-in-out; --light: badge-flash 0.9s ease-out; }
+.badge[data-effect="flash"]::after { background: rgb(255 255 255 / 0.95); }
+.badge[data-effect="swing"] { --move: badge-swing 1.1s ease-in-out; transform-origin: 50% 4%; }
+.badge[data-effect="bounce"] { --move: badge-bounce 0.9s ease-in-out; transform-origin: 50% 100%; }
+.badge-lively { animation: var(--move, none) both; }
+.badge-lively::after { animation: var(--light, none) both; }
+@media (hover: hover) {
+  .badge-host:hover .badge:not(.badge-lively) { animation: var(--move, none) both; }
+  .badge-host:hover .badge:not(.badge-lively)::after { animation: var(--light, none) both; }
+}
+/* 一层一层盖起来，每盖好一层轻轻落一下 */
+@keyframes badge-rise {
+  0% { clip-path: inset(100% -10% -10%); }
+  18% { clip-path: inset(68% -10% -10%); transform: translateY(-5%); }
+  26%, 34% { clip-path: inset(68% -10% -10%); transform: none; }
+  52% { clip-path: inset(36% -10% -10%); transform: translateY(-5%); }
+  60%, 68% { clip-path: inset(36% -10% -10%); transform: none; }
+  86% { clip-path: inset(-10%); transform: translateY(-7%); }
+  100% { clip-path: inset(-10%); transform: none; }
+}
+@keyframes badge-lift { 40% { transform: scale(1.1); } }
+@keyframes badge-beat { 14% { transform: scale(1.2); } 28% { transform: scale(0.98); } 42% { transform: scale(1.14); } 62%, 100% { transform: none; } }
+@keyframes badge-twinkle { 0% { transform: scale(0.72) rotate(-28deg); } 45% { transform: scale(1.16) rotate(9deg); } 72% { transform: scale(0.97) rotate(-3deg); } }
+@keyframes badge-flicker { 15% { transform: scale(0.95, 1.1) skewX(-4deg); } 32% { transform: scale(1.05, 0.95) skewX(4deg); } 50% { transform: scale(0.97, 1.08) skewX(-3deg); } 68% { transform: scale(1.03, 0.97) skewX(2deg); } 84% { transform: scale(0.99, 1.03); } }
+@keyframes badge-swing { 18% { transform: rotate(15deg); } 38% { transform: rotate(-11deg); } 58% { transform: rotate(7deg); } 78% { transform: rotate(-3deg); } }
+@keyframes badge-bounce { 12% { transform: scale(1.07, 0.9); } 34% { transform: translateY(-20%) scale(0.97, 1.04); } 54% { transform: scale(1.05, 0.93); } 72% { transform: translateY(-7%); } 88% { transform: scale(1.02, 0.98); } }
+@keyframes badge-sweep { 0% { opacity: 1; background-position: 100% 0; } 100% { opacity: 1; background-position: 0 0; } }
+@keyframes badge-flash { 0%, 100% { opacity: 0; } 12% { opacity: 0.85; } 30% { opacity: 0.05; } 42% { opacity: 0.6; } }
+
+/* 刚得到称号：徽章弹出来，碎砖向四周散开 */
+@keyframes brick-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  12% { opacity: 1; }
+  55% { opacity: 1; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(calc(var(--r) * 0.7)); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x) * 1.12), calc(-50% + var(--y) + 46px)) rotate(var(--r)); }
+}
+.brick-bit { position: absolute; top: 50%; left: 50%; width: 13px; height: 7px; border-radius: 2px; opacity: 0; animation: brick-burst 1.25s cubic-bezier(0.15, 0.75, 0.35, 1) var(--d) both; }
+@keyframes grow-x { from { transform: scaleX(0); } }
+.grow-x { transform-origin: 0 50%; animation: grow-x 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .brick-bit { display: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  ::view-transition-old(*) { display: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* 弹窗打开时页面其他地方都点不了，提示条要除外：上面有“去登录” */
+[data-sonner-toast] { pointer-events: auto; }
+/* 第二行字也要看得清 */
+[data-sonner-toaster] [data-sonner-toast] [data-description] { color: inherit; opacity: 0.82; margin-top: 2px; line-height: 1.5; }
+/* 提示条像一滴水落下来，摊开 */
+@keyframes toast-drop { from { scale: 0.3 0.8; border-radius: 40px; } }
+/* 用蒙版而不是 clip-path：几条叠在一起时，中间的缝还要能接住鼠标。影子画在外面，跟着弯边走 */
+[data-sonner-toaster] { filter: drop-shadow(0 6px 14px rgb(25 26 23 / 0.2)); }
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] { border-radius: 0.3em; box-shadow: none; animation: toast-drop 0.6s var(--spring); }
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"]:not(:focus-visible) { mask: var(--mask-long) 0 0 / 100% 100% no-repeat; }

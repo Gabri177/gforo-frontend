@@ -1,0 +1,74 @@
+import { Clock, Flame } from "lucide-react";
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { BoardStrip } from "@/components/board/board-strip";
+import { toBoardItems } from "@/components/board/items";
+import { ProposalTeaser } from "@/components/brick/proposal-teaser";
+import { Announcements } from "@/components/home/announcements";
+import { Opener } from "@/components/home/opener";
+import { FeedSkeleton, feedStyles, postCards, PostList, SortTabs } from "@/components/post/feed";
+import { LoadMore } from "@/components/post/load-more";
+import { Columns } from "@/components/shell/columns";
+import { Swap } from "@/components/ui/page-flow";
+import { Await } from "@/components/ui/await";
+import { ApiError } from "@/lib/api/backend";
+import { getAnnouncements, getBoards, getCurrentUser, getFeed, PAGE_SIZE } from "@/lib/api/queries";
+import { parseVisited, VISITED_COOKIE } from "@/lib/boards";
+import { getDictionary, getLang } from "@/lib/i18n/server";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+/** 电脑上最多排这么多格，再多也显示不下。 */
+const BOARDS_SHOWN = 14;
+
+export default async function HomePage({ searchParams }: PageProps<"/[lang]">) {
+  const t = await getDictionary();
+  return (
+    <Columns aside={<><Await><HomeAnnouncements place="aside" /></Await><Await><ProposalTeaser place="aside" /></Await></>}>
+      <h1 className="sr-only">{t.nav.home}</h1>
+      <div className="space-y-5">
+        <Await fallback={<div className="panel h-19 loading" />}><Opener /></Await>
+        <Await fallback={<div className="h-20" />}><HomeBoards /></Await>
+        <Await><HomeAnnouncements place="strip" /></Await>
+        <Await fallback={<FeedSkeleton />}><HomeFeed searchParams={searchParams} /></Await>
+      </div>
+    </Columns>
+  );
+}
+
+async function HomeAnnouncements({ place }: { place: "aside" | "strip" }) {
+  const items = await getAnnouncements().catch((error) => {
+    // 公告取不到时，首页其他内容照常显示。
+    if (error instanceof ApiError) return [];
+    throw error;
+  });
+  return items.length > 0 && <Announcements items={items} place={place} />;
+}
+
+/** 常去的排最前面，后面是最近热闹的。 */
+async function HomeBoards() {
+  const [t, boards, store] = await Promise.all([getDictionary(), getBoards(), cookies()]);
+  if (!boards.length) return null;
+  const visited = parseVisited(store.get(VISITED_COOKIE)?.value);
+  const items = await toBoardItems(boards);
+  const recent = visited.flatMap((id) => items.find((board) => board.id === id) ?? []);
+  return <BoardStrip label={t.nav.boards} all={t.nav.allBoards} boards={[...recent, ...items.filter((board) => !recent.includes(board))].slice(0, BOARDS_SHOWN)} />;
+}
+
+async function HomeFeed({ searchParams }: Pick<PageProps<"/[lang]">, "searchParams">) {
+  const order = (await searchParams).sort === "liked" ? "liked" : "latest";
+  const [t, lang, data, user] = await Promise.all([getDictionary(), getLang(), getFeed(1, order), getCurrentUser()]);
+  const live = order === "latest" ? { board: null, me: user?.id ?? null } : undefined;
+  const posts = data.discussPosts ?? [];
+  return (
+    <section aria-label={t.feed.posts(data.totalRows)} className="space-y-3">
+      <SortTabs items={[
+        { href: "/", label: t.feed.latest, active: order === "latest", icon: Clock },
+        { href: "/?sort=liked", label: t.feed.liked, active: order === "liked", icon: Flame },
+      ]} />
+      {posts.length
+        ? <Swap key={order}><LoadMore order={order} first={await postCards(posts, lang, { showBoard: true })} hasMore={data.totalRows > PAGE_SIZE} nextHref={order === "liked" ? "/posts?sort=liked&page=2" : "/posts?page=2"} className={feedStyles} live={live} /></Swap>
+        : <PostList posts={[]} empty={{ href: "/new" }} live={live} />}
+    </section>
+  );
+}

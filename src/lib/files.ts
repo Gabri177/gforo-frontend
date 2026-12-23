@@ -1,0 +1,96 @@
+import type { Lang } from "./i18n/dictionaries";
+
+/** 上传成功后，后端给的信息。 */
+export type StoredFile = { fileKey: string; name: string; size: number; image: boolean; width: number | null; height: number | null; downloads: number; createTime: string };
+export type FilePage = { totalRows: number; files: StoredFile[]; used: number; quota: number };
+
+const MB = 1024 * 1024;
+/** 图片最大这么大，和后端 gforo.files 里的一致。别的文件能传多大，看各人的等级 */
+export const IMAGE_MAX = 10 * MB;
+/** 比这个大的文件，这么大一块一块地传，断网了能接着传。 */
+export const PIECE = 8 * MB;
+/** 这个人现在能传多大的，单位是字节。next 是再升到哪一级会变大，exp 是还差多少经验 */
+export type FileLimits = { image: number; file: number; used: number; quota: number; next: { name: string; fileMb: number; exp: number } | null };
+export const TOO_LARGE = 70029;
+export const NOT_ALLOWED = 70030;
+export const NO_SPACE = 70031;
+/** 写明格式，苹果手机选照片时才会自动转成 JPEG。 */
+export const IMAGE_ACCEPT = "image/png,image/jpeg,image/gif,image/webp";
+export const VIDEO_ACCEPT = "video/mp4,video/quicktime,video/webm,video/x-m4v,.mp4,.mov,.webm,.m4v";
+
+const KEY = "[\\w-]{16,40}";
+export const FILE_KEY = new RegExp(`^${KEY}$`);
+/** 自己上传的文件在站内的地址。# 后面的宽和高只给浏览器看，图片还没加载完就能留好位置。 */
+const OWN_FILE = new RegExp(`^/file/${KEY}(?:#(\\d{1,5})x(\\d{1,5}))?$`);
+export const isOwnFile = (value: string) => OWN_FILE.test(value);
+const isWebUrl = (value: string) => /^https?:\/\//i.test(value) && URL.canParse(value);
+/** 自带的头像和徽章。 */
+const BUILT_IN = /^\/(?:avatars|badges)\/[a-z0-9]+\.svg$/;
+/** 别的网站上的图、在这里上传的图，或者自带的图。 */
+export const isImageSrc = (value: string) => isWebUrl(value) || isOwnFile(value) || BUILT_IN.test(value);
+
+/** 图片的弯法有三种（globals.css 里的 .picture），同一张图每次都一样。 */
+export const pictureShape = (src: string) => Array.from(src).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 3;
+
+export function imageSize(src: string): { width: number; height: number } | null {
+  const [, width, height] = OWN_FILE.exec(src)?.map(Number) ?? [];
+  return width > 0 && height > 0 ? { width, height } : null;
+}
+
+export const fileHref = ({ fileKey, width, height }: Pick<StoredFile, "fileKey" | "width" | "height">) =>
+  `/file/${fileKey}${width && height ? `#${width}x${height}` : ""}`;
+
+export function formatSize(bytes: number, lang: Lang = "en"): string {
+  const [value, unit] = bytes >= 1024 * MB ? [bytes / 1024 / MB, "GB"] : bytes >= MB ? [bytes / MB, "MB"] : [bytes && Math.max(bytes / 1024, 0.1), "KB"];
+  return `${new Intl.NumberFormat(lang === "zh" ? "zh-CN" : "en", { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value)} ${unit}`;
+}
+
+export const extensionOf = (name: string) => (/\.([a-z0-9]{1,6})$/i.exec(name)?.[1] ?? "").toLowerCase();
+const VIDEO = ["mp4", "webm", "mov", "m4v"];
+const AUDIO = ["mp3", "m4a", "wav", "ogg", "flac", "aac"];
+export const mediaKind = (name: string) => (VIDEO.includes(extensionOf(name)) ? "video" : AUDIO.includes(extensionOf(name)) ? "audio" : null);
+
+/** 正文里的第一个视频，列表里直接放。代码块里的不算。 */
+export function videoIn(markdown: string | null): { href: string; name: string; /** 正文里的原样 */ markdown: string } | null {
+  const text = (markdown ?? "").replace(/```[\s\S]*?(```|$)/g, " ").replace(/`[^`\n]*`/g, " ");
+  const found = attachmentsIn(text).find(({ image, name }) => !image && mediaKind(name) === "video");
+  return found ? { href: found.href, name: found.name, markdown: text.slice(found.start, found.end) } : null;
+}
+
+/** 写进正文里的样子。文件名里的符号会被当成排版，所以换掉。 */
+export const fileMarkdown = (file: StoredFile) => file.image
+  ? `![](${fileHref(file)})`
+  : `[${file.name.replace(/\[/g, "(").replace(/]/g, ")").replace(/[\\`*<>~|]/g, " ").trim() || "file"}](${fileHref(file)} "${formatSize(file.size)}")`;
+
+export type Attachment = { key: string; start: number; end: number; image: boolean; href: string; name: string };
+const ATTACHED = new RegExp(`(!?)\\[([^\\]\\n]*)\\]\\((/file/(${KEY})(?:#\\d{1,5}x\\d{1,5})?)(?: "[^"\\n]*")?\\)`, "g");
+/** 正文里放了哪些自己上传的东西。 */
+export const attachmentsIn = (text: string): Attachment[] => Array.from(text.matchAll(ATTACHED), (match) => ({
+  key: `${match[4]}-${match.index}`, start: match.index, end: match.index + match[0].length, image: match[1] === "!", href: match[3], name: match[2],
+}));
+
+/** 正文里的一长串地址 → 输入框里显示的短字样，比如 [图片1]、[规则书.pdf]。 */
+export type FileLabels = Record<string, string>;
+/** 给还没有短字样的取一个，已经有的不变，免得正在写的字忽然变了。没有新的就原样返回。 */
+export function labelFiles(text: string, labels: FileLabels, picture: (n: number) => string): FileLabels {
+  let next = labels;
+  for (const { start, end, image, name } of attachmentsIn(text)) {
+    const markdown = text.slice(start, end);
+    if (Object.hasOwn(next, markdown)) continue;
+    const taken = new Set(Object.values(next));
+    let n = 1;
+    const label = () => `[${image ? picture(n) : n > 1 ? `${name} (${n})` : name}]`;
+    while (taken.has(label())) n++;
+    next = { ...next, [markdown]: label() };
+  }
+  return next;
+}
+/** 正文 → 输入框里显示的。 */
+export const hideAddresses = (text: string, labels: FileLabels) => text.replace(ATTACHED, (markdown) => labels[markdown] ?? markdown);
+/** 输入框里显示的 → 正文。 */
+export function restoreAddresses(shown: string, labels: FileLabels): string {
+  const names = Object.values(labels).map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!names.length) return shown;
+  const addresses = new Map(Object.entries(labels).map(([markdown, label]) => [label, markdown]));
+  return shown.replace(new RegExp(`(?:${names.join("|")})(?!\\(/file/)`, "g"), (label) => addresses.get(label) ?? label);
+}

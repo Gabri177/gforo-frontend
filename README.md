@@ -1,78 +1,48 @@
-## 🎨 Frontend Structure Overview | 前端结构概览
+# gforo-web
 
-The frontend is built using **Vue 3**, **Vite**, **Element Plus**, and **TailwindCSS**, following a modular and maintainable structure.
-前端使用 Vue 3 + Vite + Element Plus + TailwindCSS 构建，遵循模块化和高可维护性设计。
+Gforo 论坛的新前端，Next.js + React + TypeScript + Tailwind。业务逻辑、数据库和权限都在 `gforo-backend`，这里只负责取数据、渲染页面和转发登录后的请求。
 
-### 📁 Directory Breakdown | 目录结构简述
+## 运行
 
-| 目录 / 文件       | 功能说明           | Description                               |
-| ------------- | -------------- | ----------------------------------------- |
-| `main.js`     | 入口文件，初始化应用     | App entry point                           |
-| `App.vue`     | 根组件            | Root component                            |
-| `index.css`   | 全局样式           | Global styles                             |
-| `assets/`     | 静态资源（头像、SVG 等） | Static assets (e.g., avatars, SVGs)       |
-| `router/`     | 路由配置           | Vue Router configuration                  |
-| `stores/`     | 状态管理（Pinia）    | State management (Pinia stores)           |
-| `api/`        | 所有后端 API 封装    | API abstraction for all backend modules   |
-| `components/` | 可复用组件集合        | Reusable UI components                    |
-| `views/`      | 路由页面视图         | Page-level views for routes               |
-| `layout/`     | 页面布局组件（头部/底部）  | Layout components like Header/Footer      |
-| `constants/`  | 权限标识、场景常量等     | Constants such as permission codes        |
-| `axios/`      | Axios 实例封装     | Axios setup with interceptors             |
-| `utils/`      | 通用工具函数         | Utility functions                         |
-| `tools/`      | 特殊组件工具区块       | Small tool-like UI components             |
-| `directives/` | 自定义指令（如权限指令）   | Custom directives (e.g., v-permission)    |
-| `error/`      | 错误码定义与提示映射     | Error code mapping                        |
-| `example/`    | 示例组件（调试用）      | Sample/test components (e.g., CAPTCHA/Ws) |
+需要 Node 20.9 以上，后端先启动（默认 `http://localhost/api`）。
 
----
+```bash
+npm install
+npm run dev
+```
 
-### 🗂 Views | 路由页面视图说明
+生产环境用 `npm run build` 再 `npm start`。构建时不需要后端在线。
 
-| 页面                                               | 功能说明      | Description               |
-| ------------------------------------------------ | --------- | ------------------------- |
-| `Home.vue`                                       | 首页        | Homepage                  |
-| `Login.vue` / `Register.vue`                     | 登录/注册页    | Auth pages                |
-| `Post.vue` / `Posts.vue`                         | 帖子详情/列表页  | Post details and listings |
-| `Profile.vue`                                    | 用户主页      | User profile              |
-| `Message.vue`                                    | 私信聊天页     | Private messaging         |
-| `Notification.vue`                               | 通知中心      | Notification center       |
-| `Admin.vue`                                      | 管理后台主视图   | Admin dashboard           |
-| `Settings.vue`                                   | 设置中心      | Account settings          |
-| `ForgetPassword.vue` / `ForgetResetPassword.vue` | 忘记密码流程页   | Password recovery flow    |
-| `SearchResultPage.vue`                           | 搜索结果页     | Post search result        |
-| `UserPosts.vue` / `UserComments.vue`             | 用户发帖/评论历史 | User activity views       |
-| `NotFound.vue`                                   | 404 页面    | Not found fallback page   |
-| `About.vue`                                      | 项目介绍页     | About page                |
+## 设置
 
----
+都有默认值，本地开发不用配。
 
-### 💡 Highlights | 特性亮点
+| 环境变量 | 默认值 | 用途 |
+|---|---|---|
+| `GFORO_API_BASE` | `http://localhost/api` | Next 服务端访问 Java 后端的地址，浏览器看不到 |
+| `GFORO_WS_BASE` | `GFORO_API_BASE` 的主机加端口 8081，如 `ws://localhost:8081` | Next 服务端替用户发私信时连的后端端口，浏览器不直接连 |
+| `SITE_URL` | `http://localhost:3000` | 网站正式网址，用在分享卡片和 canonical 链接里 |
 
-* ✅ 全面使用 **组合式 API** + `Pinia` 状态管理
-  Fully uses Vue Composition API + Pinia for global state
-* ✅ 所有模块接口集中封装于 `/api`
-  All module APIs are abstracted under `/api`
-* ✅ 支持权限指令控制按钮展示（`v-permission`）
-  Button-level permission control via custom directive
-* ✅ 实时通知 / 私信使用 WebSocket 实现
-  Realtime messaging with WebSocket
-* ✅ 精细的模块拆分：视图、工具、组件独立可维护
-  Clearly separated components and views
-* ✅ 管理后台模块分组件管理：用户、内容、权限、统计等
-  Admin area split into modules: user, content, permission, stats
+发邮件的账号不在这里配，用超级管理员登录后到 `/admin/settings/mail` 设置。
 
----
+激活邮件里的链接由后端拼成 `<frontend.url>/register/<邮箱>/<验证码>`，默认指向旧前端的 `http://localhost:5173`。换成这个前端时，给后端设置环境变量 `FRONTEND_URL`，值和 `SITE_URL` 相同。
 
-### 🔧 Dev Tools & Dependencies | 开发工具与依赖
+## 检查
 
-| 技术栈                | 用途 / Purpose                    |
-| ------------------ | ------------------------------- |
-| Vue 3              | 前端主框架 / Frontend framework      |
-| Vite               | 构建工具 / Build tool               |
-| Element Plus       | UI 组件库 / UI library             |
-| TailwindCSS        | 原子化样式系统 / Utility-first CSS     |
-| Pinia              | 状态管理 / State management         |
-| Axios              | HTTP 通信封装 / HTTP client         |
-| WebSocket (Native) | 实时通信模块 / Realtime communication |
-| VMdEditor          | 富文本输入 / Markdown editor         |
+```bash
+npx tsc --noEmit
+npm run lint
+```
+
+## 几个约定
+
+- 登录状态放在 httpOnly cookie 里，浏览器脚本读不到。`src/proxy.ts` 会在快过期时自动续期。
+- 网址不带语言。`src/proxy.ts` 按 cookie 或浏览器语言，在内部改写到 `/zh` 或 `/en`。
+- 新帖推送用 SSE：后端 `/api/post/stream` → `src/lib/api/live.ts`（整个 Next 进程只连一条）→ 浏览器连 `/live`。前面有 nginx 时，这两个地址都不能开缓冲（响应里已经带 `X-Accel-Buffering: no`），读超时要大于 30 秒。正式环境最好开 HTTP/2，不然一个浏览器对同一个网站只能同时开 6 条连接。
+- 登录不换页：`src/components/auth/login-here.tsx` 在外面统一拦下要登录的链接，卡片从点的地方长出来，登录完接着做刚才的事。去 `/new`、`/user/…` 这类页面的自动生效；直接去登录页的加 `data-ask`（写给谁看的那句话）和 `data-intent`（登录后接着做什么）。操作失败时用 `useActionError()(result, retry)`，登录过期会原地登录再重试。
+- 换页的动画：每组页面的 `template.tsx` 套一层 `PageFlow`，页内换排序、翻页用 `Swap`。谁长成谁看 `src/components/shell/page-current.tsx`，样子在 `globals.css` 的“换页”一节。等数据的地方用 `<Await>`，450 毫秒内到了就不露出占位。
+- 图标：标题前用 `Mark`，什么都没有时用 `Empty`（小动物），板块图标按名字自动配（`src/lib/board-icons.ts`）。
+- 传文件：8 MB 以上的一块一块传（`src/lib/upload.ts` → `/file/pieces` → 后端 `/api/file/pieces`），断网后接着传。单个文件能传多大看称号的 `file_mb`（后台“称号”里改），后端 `gforo.files` 里的 `start-file-mb` 是起步，`max-file-mb` 是封顶，总空间是它的 `quota-times` 倍。改封顶时，`src/lib/titles.ts` 里的 `MAX.fileMb` 也要改。
+- 正文里单独一行的 B 站、YouTube 网址会变成播放卡片（`src/lib/video-links.ts`），点了才去连对方网站。
+- 文案都在 `src/lib/i18n/dictionaries.ts`，中英文键名一致，漏写会报类型错误。
+- 颜色和字体在 `src/app/globals.css`，浅色和深色共用一套变量名。
