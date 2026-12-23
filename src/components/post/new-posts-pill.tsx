@@ -30,7 +30,7 @@ export function NewPostsPill({ posts, pending, onClick }: { posts: NewPost[]; pe
             {pending && <Level value={0.88} color="#f3b300" className="filling -z-1" />}
             <span aria-hidden className="flex">
               {people.map((post, i) => (
-                <span key={post.userId} style={{ zIndex: FACES - i }} className={cn("pop pebble relative bg-signal p-[2px]", i > 0 && "-ml-2.5")}><Avatar src={post.avatar} name={post.name || "?"} className="size-6.5 bg-surface text-xs" /></span>
+                <span key={post.userId} data-shape={(post.name || "?").length % 4} style={{ zIndex: FACES - i }} className={cn("pop pebble relative bg-signal p-[2px]", i > 0 && "-ml-2.5")}><Avatar src={post.avatar} name={post.name || "?"} className="size-6.5 bg-surface text-xs" /></span>
               ))}
             </span>
             <Rolling value={shown.length}>{label}</Rolling>

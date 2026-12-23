@@ -34,7 +34,7 @@ export function Modal({ open, onOpenChange, title, className, children }: Props)
             <Dialog.Close aria-label={t.nav.close} className="grid size-10 shrink-0 place-items-center pebble text-muted hover:bg-raised hover:text-ink"><X className="size-5" strokeWidth={2.5} aria-hidden /></Dialog.Close>
           </div>
           {/* 底下有一排按钮时，滚动区停在弯边里面，滚过去的内容不会从边上漏出来 */}
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-1 pb-5 has-[.panel-foot]:mb-2 has-[.panel-foot]:rounded-b-[32px] sm:px-6 sm:pb-6">{children}</div>
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-1 pb-5 has-[.panel-foot]:mb-2 has-[.panel-foot]:rounded-b-[44px] sm:px-6 sm:pb-6">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -89,3 +89,5 @@ npm run lint
 - 手机和电脑推送：`public/sw.js` 收，`components/inbox/push.tsx` 开关。只有 HTTPS（或 localhost）能用；iPhone 要先把网站添加到主屏幕。钥匙由后端自己生成。
 - 文案都在 `src/lib/i18n/dictionaries.ts`，中英文键名一致，漏写会报类型错误。
 - 颜色和字体在 `src/app/globals.css`，浅色和深色共用一套变量名。
+- 形状都是不规则的，不要写正圆（`rounded-full`）和四角一样的圆角。卡片用 `.panel` 或 `.pool`，头像和图标底用 `.pebble`（加 `data-shape` 换一种），标签和按钮用 `rounded-drop`，长条用 `rounded-stream`，图片用 `.picture`。卡片和鹅卵石的曲线由 `scripts/shapes.mjs` 生成到 `src/app/shapes.css`：改脚本里的数字，再跑 `node scripts/shapes.mjs`，不要直接改生成的文件。
+- 输入框里能左右滑的一排加 `.strip`，两头会淡出，不会压到弯边。

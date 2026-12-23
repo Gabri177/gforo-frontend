@@ -29,9 +29,9 @@ export function AvatarPicker({ src, onChange, children, bare = false }: { src: s
         <ul className="grid grid-cols-5 gap-1.5 sm:grid-cols-7">
           {NUMBERS.map((number) => (
             <li key={number}>
-              <button type="button" aria-label={t.register.avatarNumber(number)} aria-pressed={number === value}
+              <button type="button" aria-label={t.register.avatarNumber(number)} aria-pressed={number === value} data-shape={String(number).length % 4}
                 onClick={() => { onChange(number); setOpen(false); }}
-                className="pebble block w-full bg-transparent p-1 transition-[background-color,border-radius] duration-300 hover:bg-raised aria-pressed:bg-signal">
+                className="pebble block w-full bg-transparent p-1 transition-[background-color,clip-path] duration-300 hover:bg-raised aria-pressed:bg-signal">
                 <Avatar src={avatarUrl(number)} name={String(number)} className="aspect-square size-full" />
               </button>
             </li>

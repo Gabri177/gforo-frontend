@@ -136,7 +136,7 @@ export function Elevator({ building, stops, before, after, place }: Props) {
   );
   const shortcut = "grid h-10 place-items-center rounded-drop bg-raised px-2 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-rule";
 
-  const water = <Level value={stops[current] / total} color="color-mix(in srgb, var(--signal) 55%, var(--raised))" className="-z-1" />;
+  const water = <Level value={stops[current] / total} color="color-mix(in srgb, var(--signal) var(--flood), var(--raised))" className="-z-1" />;
 
   const panel = (
     <div className="space-y-4">
@@ -146,7 +146,7 @@ export function Elevator({ building, stops, before, after, place }: Props) {
         <p className={cn("pebble relative isolate grid h-20 w-28 place-content-center overflow-hidden bg-raised text-center transition-opacity", pending && "opacity-60")}>
           {water}
           <span className="block font-display text-[1.75rem] leading-none font-bold tabular-nums">{label(stops[current])}</span>
-          <span className="mt-1 block text-[13px] text-muted">{t.thread.total(total)}</span>
+          <span className="mt-1 block text-[13px] text-ink/75">{t.thread.total(total)}</span>
         </p>
         {arrow(t.thread.down, down, ChevronDown)}
       </div>

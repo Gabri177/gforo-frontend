@@ -29,7 +29,7 @@ export function BoardPicker({ id, value, onChange, invalid, describedBy, quick, 
   return (
     <div role="radiogroup" aria-labelledby={`${id}-label`} aria-describedby={describedBy} className="flex gap-2 sm:flex-wrap">
       {/* 手机上排成一行，横着滑；“其他板块”一直在右边 */}
-      <div className="no-scrollbar -my-1 flex min-w-0 gap-2 py-1 max-sm:-ml-5 max-sm:flex-1 max-sm:overflow-x-auto max-sm:pl-5 sm:contents">
+      <div className="no-scrollbar -my-1 flex min-w-0 gap-2 py-1 max-sm:-ml-5 max-sm:flex-1 max-sm:overflow-x-auto max-sm:mask-[linear-gradient(90deg,#000_calc(100%-22px),transparent)] max-sm:pr-5 max-sm:pl-5 sm:contents">
         {quick.map((board, index) => (
           <label key={board.id} style={{ "--tint": boardTint(board.id), "--color": boardColor(board.id) } as CSSProperties} className="group relative max-w-full min-w-0 cursor-pointer max-sm:max-w-52 max-sm:shrink-0">
             <input ref={index === 0 ? ref : undefined} type="radio" name={id} value={board.id} checked={String(board.id) === value} onChange={() => onChange(String(board.id))}

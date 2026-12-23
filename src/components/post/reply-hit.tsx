@@ -20,7 +20,7 @@ function excerpt(content: string, keyword: string): string {
 
 function Highlight({ text, keyword }: { text: string; keyword: string }) {
   const parts = text.split(new RegExp(`(${keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
-  return parts.map((part, index) => (index % 2 ? <mark key={index} className="rounded-[0.35em_0.6em_0.4em_0.7em] bg-signal/45 px-0.5 text-ink">{part}</mark> : part));
+  return parts.map((part, index) => (index % 2 ? <mark key={index} className="rounded-[1em_0.4em_0.9em_0.45em/0.5em_1em_0.4em_0.9em] box-decoration-clone bg-signal/45 px-0.5 text-ink">{part}</mark> : part));
 }
 
 /** 搜到的一条回复。点了直接到帖子里的那一层。 */

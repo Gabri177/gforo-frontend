@@ -252,10 +252,10 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
       <textarea ref={area} id={id} aria-label={label} value={shown} onChange={onType} onSelect={suggest.update} onBlur={suggest.close} {...suggest.composing} onKeyDown={onKeyDown} onPaste={onPaste} placeholder={placeholder}
         // 只在用户点了“回复”或“编辑”之后才会出现，直接聚焦是预期行为
         autoFocus={autoFocus} aria-invalid={invalid || over || undefined} aria-describedby={describedBy}
-        className={cn("field-sizing-content block w-full resize-y bg-transparent leading-relaxed outline-none placeholder:text-muted/80", compact ? "px-4 py-3" : "p-4", height, away && "hidden")} />
+        className={cn("field-sizing-content block w-full resize-y supports-[field-sizing:content]:resize-none bg-transparent leading-relaxed outline-none placeholder:text-muted/80", compact ? "px-4 py-3" : "p-4", height, away && "hidden")} />
       {!away && suggest.list}
       {!quoting && (attached.length > 0 || quoted.length > 0 || uploads.length > 0) && (
-        <ul aria-label={t.files.attached} className="flex gap-2 overflow-x-auto px-3 pt-1 pb-3">
+        <ul aria-label={t.files.attached} className="strip flex gap-2 overflow-x-auto pt-1 pb-3">
           {attached.map((item) => (
             <Tile key={item.key} label={t.files.remove(item.name || t.editor.picture)} onRemove={() => remove(item)}>
               {item.image
@@ -279,7 +279,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
       )}
       <input ref={pictures} {...picker(`${IMAGE_ACCEPT},${VIDEO_ACCEPT}`)} /><input ref={videos} {...picker(VIDEO_ACCEPT)} /><input ref={files} {...picker()} />
       {!quoting && (
-        <div className="@container p-2.5 pt-0">
+        <div className="@container px-2.5 pb-3 sm:px-3">
           <div className="flex flex-wrap items-center gap-1 @max-2xs:gap-0.5">
             {attachments.map(([label, Icon, input, when]) => <button key={label} type="button" title={label} onClick={() => input.current?.click()} className={cn(attach, "@max-xs:px-2 @max-2xs:px-1.5", when)}><Icon className="size-[18px]" aria-hidden /><span className={word}>{label}</span></button>)}
             <button type="button" title={t.quote.add} onMouseDown={(event) => event.preventDefault()} onClick={() => showQuoting(true)} className={cn(attach, "@max-xs:px-2 @max-2xs:px-1.5")}><MessageSquareQuote className="size-[18px]" aria-hidden /><span className={word}>{t.quote.add}</span></button>

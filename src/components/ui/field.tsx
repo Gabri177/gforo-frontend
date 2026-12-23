@@ -17,9 +17,9 @@ export function Select({ className, inputClassName, ...props }: ComponentProps<"
   return <Shell className={className}><select className={cn(inner, "chooser cursor-pointer pr-11", inputClassName)} {...props} /></Shell>;
 }
 
-/** 多行的输入框 */
+/** 多行的输入框：写多了自己变高。不会自己变高的浏览器，右下角可以拖 */
 export function Area({ className, ...props }: ComponentProps<"textarea">) {
-  return <span className="area pool block"><textarea className={cn(inner, "block h-auto resize-y py-2.5", className)} {...props} /></span>;
+  return <span className="area pool block"><textarea className={cn(inner, "field-sizing-content block h-auto max-h-80 min-h-24 resize-y py-2.5 supports-[field-sizing:content]:resize-none", className)} {...props} /></span>;
 }
 
 type FieldProps = { id: string; label: string; error?: string; hint?: ReactNode; className?: string; children: ReactNode };

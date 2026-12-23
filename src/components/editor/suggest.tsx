@@ -181,7 +181,7 @@ export function useSuggest(area: RefObject<HTMLTextAreaElement | null>, write: (
 function Suggestions({ label, options, active, onPick }: { label: string; options: Option[]; active: number; onPick: (option: Option) => void }) {
   return (
     // 点的时候输入框不能失去光标，不然手机键盘会收起来。iPhone 的 Safari 只认 mousedown
-    <ul role="listbox" aria-label={label} onMouseDown={(event) => event.preventDefault()} className="no-scrollbar flex gap-1.5 overflow-x-auto px-3 pt-0.5 pb-2.5">
+    <ul role="listbox" aria-label={label} onMouseDown={(event) => event.preventDefault()} className="strip no-scrollbar flex gap-1.5 overflow-x-auto pt-0.5 pb-2.5">
       {options.map((option, index) => (
         <li key={option.key} role="option" aria-selected={index === active} ref={index === active ? (element) => element?.scrollIntoView({ block: "nearest", inline: "nearest" }) : undefined} onClick={() => onPick(option)}
           className="pop flex h-10 max-w-52 shrink-0 cursor-pointer items-center gap-2 rounded-drop bg-surface pr-4 pl-1.5 text-sm font-semibold transition-colors hover:bg-signal/30 aria-selected:bg-signal/42" style={{ animationDelay: `${index * 25}ms` }}>
