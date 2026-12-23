@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Gabarito, Onest, Overpass_Mono } from "next/font/google";
 import { Toaster } from "sonner";
+import { CommunityHere } from "@/components/community/community-here";
 import { PageCurrent } from "@/components/shell/page-current";
 import { LiquidFilters, ResultDrop } from "@/components/ui/liquid";
 import { PressFeedback } from "@/components/ui/press";
@@ -52,7 +53,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       </head>
       <body className="flex min-h-dvh flex-col antialiased">
         <LiquidFilters />
-        <LangProvider lang={lang}>{children}</LangProvider>
+        <LangProvider lang={lang}><CommunityHere>{children}</CommunityHere></LangProvider>
         <PressFeedback />
         <PageCurrent />
         <Toaster

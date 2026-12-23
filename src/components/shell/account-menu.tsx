@@ -3,9 +3,10 @@
 import { Award, Bookmark, CircleUserRound, Ellipsis, FolderOpen, Languages, LogOut, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
-import { useTransition, type ComponentType, type SVGProps } from "react";
+import { useRef, useTransition, type ComponentType, type SVGProps } from "react";
 import { toast } from "sonner";
 import { BrickIcon } from "@/components/brick/brick-icon";
+import { useReadNotice } from "@/components/community/community-here";
 import { Avatar } from "@/components/ui/avatar";
 import { UserName } from "@/components/ui/user-name";
 import { logout } from "@/lib/actions/auth";
@@ -14,6 +15,7 @@ import { useDictionary, useLang } from "@/lib/i18n/client";
 import { forgetLikes } from "@/lib/likes";
 import { disablePush } from "@/lib/push";
 import { clearReading } from "@/lib/reading";
+import { middle } from "@/lib/source";
 import { cn } from "@/lib/utils";
 import { iconButtonStyles } from "./styles";
 import { toggleLang, toggleTheme } from "./toggles";
@@ -32,6 +34,8 @@ export function AccountMenu({ account }: { account: Account | null }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const { bricks } = useUnread();
+  const read = useReadNotice();
+  const trigger = useRef<HTMLButtonElement>(null);
 
   const link = (href: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, extra?: string) => (
     <DropdownMenu.Item key={href} className={menuItemStyles} onSelect={() => router.push(href)}><Icon className="size-[18px] text-muted" aria-hidden />{label}{extra && <span className="ml-auto pl-4 font-semibold text-muted tabular-nums">{extra}</span>}</DropdownMenu.Item>
@@ -42,12 +46,12 @@ export function AccountMenu({ account }: { account: Account | null }) {
   return (
     <DropdownMenu.Root modal={false}>
       {account ? (
-        <DropdownMenu.Trigger aria-label={t.nav.account} disabled={pending}
+        <DropdownMenu.Trigger ref={trigger} aria-label={t.nav.account} disabled={pending}
           className="pebble shrink-0 disabled:opacity-60">
           <Avatar src={account.avatar} name={account.name} className="size-10" />
         </DropdownMenu.Trigger>
       ) : (
-        <DropdownMenu.Trigger aria-label={t.nav.menu} title={t.nav.menu} className={iconButtonStyles}><Ellipsis className="size-[22px]" aria-hidden /></DropdownMenu.Trigger>
+        <DropdownMenu.Trigger ref={trigger} aria-label={t.nav.menu} title={t.nav.menu} className={iconButtonStyles}><Ellipsis className="size-[22px]" aria-hidden /></DropdownMenu.Trigger>
       )}
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={8} collisionPadding={12} className={cn(menuStyles, "no-scrollbar max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto overscroll-contain")}>
@@ -76,7 +80,7 @@ export function AccountMenu({ account }: { account: Account | null }) {
           <DropdownMenu.Item className={menuItemStyles} onSelect={() => toggleLang(lang)}><Languages className="size-[18px] text-muted" aria-hidden />{t.nav.language}</DropdownMenu.Item>
           {account && <DropdownMenu.Item className={menuItemStyles} onSelect={signOut}><LogOut className="size-[18px] text-muted" aria-hidden />{t.nav.logout}</DropdownMenu.Item>}
           {separator}
-          <div className="flex px-1.5">{([["/rules", t.nav.rules], ["/privacy", t.nav.privacy]] as const).map(([href, label]) => <DropdownMenu.Item key={href} className="cursor-pointer rounded-stream px-2 py-1.5 text-[13px] text-muted outline-none data-highlighted:bg-ink/7 data-highlighted:text-ink" onSelect={() => router.push(href)}>{label}</DropdownMenu.Item>)}</div>
+          <div className="flex px-1.5">{(["rules", "privacy"] as const).map((name) => <DropdownMenu.Item key={name} className="cursor-pointer rounded-stream px-2 py-1.5 text-[13px] text-muted outline-none data-highlighted:bg-ink/7 data-highlighted:text-ink" onSelect={(event) => read(name, { ...middle(event.target as Element), element: trigger.current })}>{t.nav[name]}</DropdownMenu.Item>)}</div>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

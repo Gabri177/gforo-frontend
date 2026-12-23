@@ -68,6 +68,7 @@ npm run lint
 - 网址不带语言。`src/proxy.ts` 按 cookie 或浏览器语言，在内部改写到 `/zh` 或 `/en`。
 - 新帖推送用 SSE：后端 `/api/post/stream` → `src/lib/api/live.ts`（整个 Next 进程只连一条）→ 浏览器连 `/live`。前面有 nginx 时，这两个地址都不能开缓冲（响应里已经带 `X-Accel-Buffering: no`），读超时要大于 30 秒。正式环境最好开 HTTP/2，不然一个浏览器对同一个网站只能同时开 6 条连接。
 - 登录不换页：`src/components/auth/login-here.tsx` 在外面统一拦下要登录的链接，卡片从点的地方长出来，登录完接着做刚才的事。去 `/new`、`/user/…` 这类页面的自动生效；直接去登录页的加 `data-ask`（写给谁看的那句话）和 `data-intent`（登录后接着做什么）。操作失败时用 `useActionError()(result, retry)`，登录过期会原地登录再重试。
+- 社区规则和隐私说明也不换页：`src/components/community/community-here.tsx` 拦下 `/rules` 和 `/privacy` 的链接，就地弹出来，文字从 `/community` 取。加新入口时写普通的 `<a href="/rules">` 就行。整页还留着，给直接打开网址的人和搜索引擎。从点的地方长出来的卡片共用 `.spring-card` 和 `src/lib/source.ts`。
 - 换页的动画：每组页面的 `template.tsx` 套一层 `PageFlow`，页内换排序、翻页用 `Swap`。谁长成谁看 `src/components/shell/page-current.tsx`，样子在 `globals.css` 的“换页”一节。等数据的地方用 `<Await>`，450 毫秒内到了就不露出占位。
 - 图标：标题前用 `Mark`，什么都没有时用 `Empty`（小动物），板块图标按名字自动配（`src/lib/board-icons.ts`）。
 - 传文件：8 MB 以上的一块一块传（`src/lib/upload.ts` → `/file/pieces` → 后端 `/api/file/pieces`），断网后接着传。单个文件能传多大看称号的 `file_mb`（后台“称号”里改），后端 `gforo.files` 里的 `start-file-mb` 是起步，`max-file-mb` 是封顶，总空间是它的 `quota-times` 倍。改封顶时，`src/lib/titles.ts` 里的 `MAX.fileMb` 也要改。

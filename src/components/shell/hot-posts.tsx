@@ -1,5 +1,4 @@
 import { Flame, Heart, UsersRound } from "lucide-react";
-import Link from "next/link";
 import { Await } from "@/components/ui/await";
 import { ReadyLink } from "@/components/ui/ready-link";
 import { ApiError } from "@/lib/api/backend";
@@ -50,7 +49,7 @@ async function SmallPrint() {
   const t = await getDictionary();
   return (
     <p className="!mt-1 flex gap-x-1 px-2.5 text-[13px] text-muted">
-      {([["/rules", t.nav.rules], ["/privacy", t.nav.privacy]] as const).map(([href, label]) => <Link key={href} href={href} className="rounded-drop px-1.5 py-1 hover:text-ink hover:underline">{label}</Link>)}
+      {([["/rules", t.nav.rules], ["/privacy", t.nav.privacy]] as const).map(([href, label]) => <a key={href} href={href} className="rounded-drop px-1.5 py-1 hover:text-ink hover:underline">{label}</a>)}
     </p>
   );
 }

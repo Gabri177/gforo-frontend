@@ -18,7 +18,7 @@ function surfaceOf(target: EventTarget | null): HTMLElement | null {
 
 /**
  * 所有能点的东西共用的手感：按下去陷一点，水从按的地方漫开；松手弹回来。
- * 水画在页面最上面单独的一层，不改动按钮本身，用完就拿掉。
+ * 水画在单独的一层，不改动按钮本身，用完就拿掉。点开了卡片时，水留在卡片底下。
  */
 export function PressFeedback() {
   useEffect(() => {
@@ -35,7 +35,7 @@ export function PressFeedback() {
       if (!sink) return;
       const layer = document.createElement("div");
       layer.setAttribute("aria-hidden", "true");
-      Object.assign(layer.style, { position: "fixed", zIndex: "70", pointerEvents: "none", overflow: "hidden", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, borderRadius });
+      Object.assign(layer.style, { position: "fixed", zIndex: surface.closest("[role$='dialog']") ? "70" : "45", pointerEvents: "none", overflow: "hidden", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, borderRadius });
       // 水只在这一块的边以内漫开，边是弯的就跟着弯
       const edge = surface.classList.contains("wash") ? "::after" : surface.classList.contains("rim") ? "::before" : undefined;
       const cut = getComputedStyle(surface, edge);

@@ -1,8 +1,10 @@
 import type { Lang } from "./i18n/dictionaries";
 
+export type Notice = "rules" | "privacy";
+
 /** 网站自带的社区规则和隐私说明。站长在后台写了自己的，就显示站长写的。改了网站怎么用数据，这里也要跟着改。 */
 export const COMMUNITY_LIMITS = { rate: 1000, day: 10_000, words: 10_000, page: 10_000 };
-export const BUILT_IN: Record<"rules" | "privacy", Record<Lang, string>> = {
+export const BUILT_IN: Record<Notice, Record<Lang, string>> = {
   rules: {
     zh: `这里是大家一起盖的楼。守住下面几条，聊起来会舒服很多。
 

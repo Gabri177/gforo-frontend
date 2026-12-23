@@ -10,7 +10,7 @@ const zh = {
   htmlLang: "zh-CN",
   site: { name: "Gforo", tagline: "按楼层说话的论坛" },
   nav: {
-    favorites: "我的收藏", rules: "社区规则", privacy: "隐私说明",
+    favorites: "我的收藏", rules: "社区规则", privacy: "隐私说明", noticeOffline: "没打开，请检查网络后再试。",
     home: "首页", allPosts: "全部帖子", allBoards: "全部板块", boards: "板块", main: "主导航", search: "搜索", newPost: "发帖", login: "登录", logout: "退出登录", loggedOut: "已经退出登录",
     theme: "切换深色或浅色", light: "浅色模式", dark: "深色模式", back: "返回", menu: "更多", me: "我", profile: "我的主页", settings: "账号设置", notifications: "通知", messages: "私信", inbox: "消息", unread: (n: number) => `${n} 条未读消息`, language: "Switch to English", languageShort: "EN",
     skip: "跳到正文", close: "关闭", account: "账号菜单", hot: "大家都在赞", bricks: "我的砖", files: "我的文件", admin: "管理后台",
@@ -257,7 +257,7 @@ const en: Dictionary = {
   htmlLang: "en",
   site: { name: "Gforo", tagline: "A forum with floors" },
   nav: {
-    favorites: "My favorites", rules: "Community rules", privacy: "Privacy",
+    favorites: "My favorites", rules: "Community rules", privacy: "Privacy", noticeOffline: "Couldn't open this. Check your connection and try again.",
     home: "Home", allPosts: "All posts", allBoards: "All boards", boards: "Boards", main: "Main", search: "Search", newPost: "New post", login: "Log in", logout: "Log out", loggedOut: "You are logged out",
     theme: "Switch light or dark", light: "Light mode", dark: "Dark mode", back: "Back", menu: "More", me: "Me", profile: "My profile", settings: "Settings", notifications: "Notifications", messages: "Messages", inbox: "Inbox", unread: (n) => `${n} unread`, language: "切换到中文", languageShort: "中",
     skip: "Skip to content", close: "Close", account: "Account menu", hot: "Most liked", bricks: "My bricks", files: "My files", admin: "Admin",

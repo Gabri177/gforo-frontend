@@ -14,6 +14,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { keepDetail, rememberIntent } from "@/lib/intent";
 import { latePart } from "@/lib/late-part";
 import { calm, play } from "@/lib/motion";
+import { growFrom, middle, type Source } from "@/lib/source";
 import type { AuthCardProps } from "./auth-card";
 import { PlaceContext, type AuthView, type Place } from "./place";
 
@@ -37,8 +38,6 @@ type Ask = {
   /** 登录过期时没做成的那件事，登录后再来一次 */
   retry?: () => void;
 };
-/** 从哪里点开的：卡片从那里长出来，关掉后焦点也回到那里。 */
-type Source = { x: number; y: number; element: HTMLElement | null };
 
 const { load: loadCard, usePart: useCard } = latePart<AuthCardProps>(() => import("./auth-card"));
 
@@ -65,11 +64,6 @@ function askBy(link: HTMLAnchorElement, guest: boolean): Ask | null {
   const kind = guest && NEEDS_LOGIN.find(([path]) => path.test(link.pathname))?.[1];
   return kind ? { kind, href: link.pathname + link.search } : null;
 }
-
-const middle = (element: Element) => {
-  const box = element.getBoundingClientRect();
-  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-};
 
 /**
  * 登录不换页：卡片从点的地方长出来，登录完还在原处，接着做刚才想做的事。
@@ -141,7 +135,7 @@ export function LoginHere({ children }: { children: ReactNode }) {
           <Dialog.Content ref={card} aria-describedby={undefined} onInteractOutside={onInteractOutside}
             onOpenAutoFocus={(event) => { event.preventDefault(); card.current?.focus({ preventScroll: true }); }}
             onCloseAutoFocus={(event) => { event.preventDefault(); if (from.current.element?.isConnected) from.current.element.focus({ preventScroll: true }); }}
-            className="login-card fixed z-50 isolate flex flex-col outline-none">
+            className="spring-card login-card fixed z-50 isolate flex flex-col outline-none">
             <LoginCard key={ask.id} kind={ask.kind} from={from} leaving={leaving} onEntered={entered} />
           </Dialog.Content>
         </Dialog.Portal>
@@ -163,13 +157,9 @@ function LoginCard({ kind, from, leaving, onEntered }: CardProps) {
   const [filled, setFilled] = useState(0);
   const { title, note } = t.ask[kind];
 
-  // 从点的地方长出来。手机上从底下涨上来，只用到横的位置
   useLayoutEffect(() => {
     const element = inside.current?.closest<HTMLElement>(".login-card");
-    if (!element) return;
-    const { offsetWidth, offsetHeight } = element;
-    const [left, top] = [(innerWidth - offsetWidth) / 2, (innerHeight - offsetHeight) / 2];
-    element.style.transformOrigin = `${from.current.x - left}px ${from.current.y - top}px`;
+    if (element) growFrom(element, from.current);
   }, [from]);
   // iPhone 弹出键盘时不会缩小页面，要自己让开
   useEffect(() => {
@@ -195,7 +185,7 @@ function LoginCard({ kind, from, leaving, onEntered }: CardProps) {
     let [lift, seen, frame] = [0, viewport.height, 0];
     const place = () => {
       element.style.setProperty("--seen", `${seen}px`);
-      element.style.setProperty("--lift", `${lift}px`);
+      element.style.setProperty("--keys-up", `${lift}px`);
     };
     const glide = (nextLift: number, nextSeen: number) => {
       cancelAnimationFrame(frame);
