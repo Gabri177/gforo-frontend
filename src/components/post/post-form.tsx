@@ -141,7 +141,8 @@ export function PostForm({ userId, quick = [], others = [], post, defaultBoardId
       )} />
       {!post && <Controller control={control} name="poll" render={({ field }) => <PollEditor value={field.value} onChange={field.onChange} error={errors.poll?.message as string | undefined} />} />}
       {/* 一直贴在屏幕底部，写多长都不用往下滑就能发 */}
-      <div className="ripple-over panel-foot sticky bottom-0 z-10 -mx-5 flex items-center justify-end gap-2 px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:-mx-7 sm:px-7">
+      {/* 往下多伸 10px：贴着屏幕底时，底边的起伏在屏幕外面，不会漏出后面的正文 */}
+      <div className="ripple-over panel-foot sticky -bottom-2.5 z-10 -mx-5 flex items-center justify-end gap-2 px-5 pt-3 pb-[calc(1.375rem+env(safe-area-inset-bottom))] sm:-mx-7 sm:px-7">
         {safe && (hasText(title) || hasText(content) || poll) && (
           <p className="mr-auto text-sm text-muted">{t.editor.autosaved}<button type="button" onClick={clear} className="ml-1 rounded-drop px-2 py-1.5 font-semibold underline-offset-4 hover:text-ink hover:underline">{t.editor.clear}</button></p>
         )}

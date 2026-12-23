@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { MailCheck } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { Mark } from "@/components/ui/mark";
 import { AuthHeading, AuthSkeleton } from "@/components/auth/heading";
 import { Await } from "@/components/ui/await";
 import { getDictionary } from "@/lib/i18n/server";
@@ -19,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ActivatePage({ params }: Props) {
   const t = await getDictionary();
   return (
-    <Await fallback={<><AuthHeading title={t.register.activateHeading} intro="…" /><AuthSkeleton /></>}>
+    <Await fallback={<><AuthHeading mark={<Mark icon={MailCheck} tone={5} className="size-11" />} title={t.register.activateHeading} intro="…" /><AuthSkeleton /></>}>
       <ActivatePanel params={params} />
     </Await>
   );

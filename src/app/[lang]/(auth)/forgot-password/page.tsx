@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { KeyRound } from "lucide-react";
 import { connection } from "next/server";
+import { Mark } from "@/components/ui/mark";
 import { AuthHeading, AuthSkeleton } from "@/components/auth/heading";
 import { Await } from "@/components/ui/await";
 import { newCaptcha } from "@/lib/actions/auth";
@@ -14,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ForgotPasswordPage({ searchParams }: PageProps<"/[lang]/forgot-password">) {
   const t = await getDictionary();
   return (
-    <Await fallback={<><AuthHeading title={t.forgot.heading} intro={t.forgot.intro} /><AuthSkeleton /></>}>
+    <Await fallback={<><AuthHeading mark={<Mark icon={KeyRound} tone={6} className="size-11" />} title={t.forgot.heading} intro={t.forgot.intro} /><AuthSkeleton /></>}>
       <ForgotPasswordPanel searchParams={searchParams} />
     </Await>
   );

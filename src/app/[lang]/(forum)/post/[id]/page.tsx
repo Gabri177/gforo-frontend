@@ -1,7 +1,8 @@
-import { ArrowDownUp } from "lucide-react";
+import { ArrowDownUp, MessagesSquare } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Heading } from "@/components/ui/heading";
 import { BoardChip } from "@/components/board/board-chip";
 import { PeopleProvider } from "@/components/editor/suggest";
 import { Elevator } from "@/components/post/elevator";
@@ -134,7 +135,7 @@ async function ThreadView(props: Props) {
       </article>
 
       <div className="mt-6 mb-2 flex flex-wrap items-center justify-between gap-3 px-1">
-        <h2 className="text-lg font-bold">{t.thread.floors(total)}</h2>
+        <Heading icon={MessagesSquare} tone={3}>{t.thread.floors(total)}</Heading>
         {total > 1 && (
           <Link href={threadHref({ ...building, ascending: !ascending })} className="-my-2 flex items-center gap-1.5 py-2 text-sm font-semibold text-muted hover:text-ink"><ArrowDownUp className="size-4" aria-hidden />{ascending ? t.thread.newest : t.thread.oldest}</Link>
         )}

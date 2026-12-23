@@ -1,10 +1,13 @@
 "use client";
 
+import { Megaphone, Radio, SendHorizontal, Undo2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Heading } from "@/components/ui/heading";
+import { Mark } from "@/components/ui/mark";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Area, Field, Input } from "@/components/ui/field";
@@ -39,6 +42,7 @@ export function BroadcastForm() {
   });
   return (
     <form onSubmit={handleSubmit(setConfirming)} noValidate className="panel space-y-4 p-5 sm:p-6">
+      <Heading icon={SendHorizontal} tone={6}>{t.admin.writeOne}</Heading>
       <Field id="broadcast-title" label={t.editor.title} error={errors.title?.message}>
         <Input id="broadcast-title" autoComplete="off" aria-invalid={!!errors.title} aria-describedby={errors.title && "broadcast-title-error"} {...register("title")} />
       </Field>
@@ -46,7 +50,7 @@ export function BroadcastForm() {
         <Area id="broadcast-content" rows={4} aria-invalid={!!errors.content} aria-describedby={errors.content && "broadcast-content-error"} {...register("content")} />
       </Field>
       <div className="flex justify-end"><Button type="submit" variant="signal">{t.admin.send}</Button></div>
-      <ConfirmDialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)} pending={pending} onConfirm={send} tone="signal" title={t.admin.confirmSend} body={confirming ? `${confirming.title}\n${confirming.content}` : ""} action={t.admin.send} />
+      <ConfirmDialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)} pending={pending} onConfirm={send} tone="signal" icon={Radio} title={t.admin.confirmSend} body={confirming ? `${confirming.title}\n${confirming.content}` : ""} action={t.admin.send} />
     </form>
   );
 }
@@ -69,13 +73,14 @@ export function BroadcastList({ items, canDelete }: { items: Item[]; canDelete: 
     <>
       <ul className="space-y-3">
         {items.map((item) => (
-          <li key={item.id} className="panel flex items-start gap-4 p-4 sm:p-5">
+          <li key={item.id} className="panel flex items-start gap-3.5 p-4 sm:p-5">
+            <Mark icon={Megaphone} tone={4} />
             <div className="min-w-0 flex-1 leading-snug"><h2 className="font-semibold wrap-anywhere">{item.title}</h2><p className="mt-0.5 line-clamp-3 text-[15px] text-muted wrap-anywhere whitespace-pre-line">{item.content}</p><p className="mt-1 text-[13px] text-muted">{item.time}</p></div>
             {canDelete && <Button size="sm" variant="ghost" className="px-3" aria-label={`${t.admin.takeBack}: ${item.title}`} onClick={() => setRemoving(item)}>{t.admin.takeBack}</Button>}
           </li>
         ))}
       </ul>
-      <ConfirmDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)} pending={pending} onConfirm={remove} title={t.admin.takeBackTitle} body={`${removing?.title ?? ""}\n${t.admin.takeBackBody}`} action={t.admin.takeBack} />
+      <ConfirmDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)} pending={pending} onConfirm={remove} icon={Undo2} title={t.admin.takeBackTitle} body={`${removing?.title ?? ""}\n${t.admin.takeBackBody}`} action={t.admin.takeBack} />
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Choose } from "@/components/ui/choose";
 import { BoardGlyph } from "@/components/board/board-glyph";
 import { Check } from "lucide-react";
 import type { CSSProperties, Ref } from "react";
@@ -41,13 +42,9 @@ export function BoardPicker({ id, value, onChange, invalid, describedBy, quick, 
         ))}
       </div>
       {others.length > 0 && (
-        <span className={cn(pill, "flex has-focus-visible:outline-2 max-sm:w-32 max-sm:shrink-0", inOthers && chosen, invalid && missing)}>
-          <select aria-label={t.editor.otherBoards} value={inOthers ? value : ""} onChange={(event) => onChange(event.target.value)}
-            className="chooser size-full min-w-0 cursor-pointer bg-transparent pr-9 pl-4 outline-none">
-            <option value="" disabled={inOthers}>{t.editor.otherBoards}</option>
-            {others.map((board) => <option key={board.id} value={board.id}>{board.name}</option>)}
-          </select>
-        </span>
+        <Choose label={t.editor.otherBoards} placeholder={t.editor.otherBoards} value={inOthers ? value : ""} onChange={onChange}
+          options={others.map((board) => ({ value: String(board.id), label: board.name, icon: <BoardGlyph name={board.name} style={{ color: boardColor(board.id) }} className="size-4 shrink-0" fallback={<span aria-hidden style={{ background: boardColor(board.id) }} className="pebble mx-[3px] size-2.5 shrink-0" />} /> }))}
+          className={cn("h-10 w-auto max-w-60 rounded-drop text-[15px] font-medium hover:[--rim:var(--ink)] max-sm:w-34 max-sm:shrink-0", inOthers && chosen, invalid && missing)} />
       )}
     </div>
   );

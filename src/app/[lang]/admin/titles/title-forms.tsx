@@ -77,7 +77,7 @@ export function AddTitle({ level, used }: { level: boolean; /** 别的称号已�
   return (
     <>
       <Button variant="signal" onClick={() => setOpen(true)}><Plus className="size-4" strokeWidth={3} aria-hidden />{t.titleAdmin.add}</Button>
-      <Modal open={open} onOpenChange={setOpen} title={t.titleAdmin.add}><TitleForm title={null} asLevel={level} used={used} onCancel={() => setOpen(false)} onDone={done} /></Modal>
+      <Modal open={open} onOpenChange={setOpen} title={t.titleAdmin.add} icon={Award} tone={2}><TitleForm title={null} asLevel={level} used={used} onCancel={() => setOpen(false)} onDone={done} /></Modal>
     </>
   );
 }
@@ -100,7 +100,7 @@ export function TitleActions({ title, canEdit, canDelete }: { title: ManagedTitl
     <div className="mb-5 flex items-center gap-1">
       {canEdit && <Button onClick={() => setOpen("edit")}>{t.settings.change}</Button>}
       {canDelete && <button type="button" aria-label={t.titleAdmin.remove} title={t.titleAdmin.remove} onClick={() => setOpen("delete")} className={cn(iconButtonStyles, "hover:text-danger")}><Trash2 className="size-[18px]" aria-hidden /></button>}
-      <Modal open={open === "edit"} onOpenChange={(next) => !next && close()} title={t.titleAdmin.edit}><TitleForm title={title} onCancel={close} onDone={close} /></Modal>
+      <Modal open={open === "edit"} onOpenChange={(next) => !next && close()} title={t.titleAdmin.edit} icon={Award} tone={2}><TitleForm title={title} onCancel={close} onDone={close} /></Modal>
       <ConfirmDialog open={open === "delete"} onOpenChange={(next) => !next && close()} pending={pending} onConfirm={remove} title={t.titleAdmin.removeTitle(title.name)} body={t.titleAdmin.removeBody(title.holders)} action={t.thread.delete} />
     </div>
   );

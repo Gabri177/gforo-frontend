@@ -1,11 +1,12 @@
 "use client";
 
-import { AtSign, KeyRound, Mail } from "lucide-react";
+import { AtSign, KeyRound, Mail, UserRound } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo, useState, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Heading } from "@/components/ui/heading";
 import { AvatarPicker } from "@/components/auth/avatar-picker";
 import { EMAIL_CODE_ERRORS, EmailCodeInput, PasswordInput } from "@/components/auth/fields";
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,7 @@ export function ProfileForm(saved: { nickname: string; headerUrl: string; bio: s
 
   return (
     <form onSubmit={submit} noValidate className="panel space-y-5 p-5 sm:p-6">
-      <h2 className="text-lg font-bold">{t.settings.profile}</h2>
+      <Heading icon={UserRound} tone={7}>{t.settings.profile}</Heading>
       <div>
         <AvatarPicker src={headerUrl.trim()} onChange={(number) => setAvatar(avatarUrl(number))}>
           <ImageUpload label={t.settings.uploadAvatar} square={512} onUploaded={setAvatar} />
@@ -79,6 +80,7 @@ export function LoginDetails({ username, email }: { username: string; email: str
     { key: "password", label: t.login.password, value: "••••••••", icon: KeyRound, tone: 6 },
     { key: "email", label: t.register.email, value: email, icon: Mail, tone: 1 },
   ] as const;
+  const shownRow = rows.find(({ key }) => key === open) ?? rows[0];
   const forms = {
     username: { title: t.settings.username, form: <UsernameForm current={username} onDone={close} /> },
     password: { title: t.settings.password, form: <PasswordForm onDone={close} /> },
@@ -95,7 +97,7 @@ export function LoginDetails({ username, email }: { username: string; email: str
           </li>
         ))}
       </ul>
-      <Modal open={open !== null} onOpenChange={(next) => !next && close()} title={open ? forms[open].title : ""} className="max-w-md">{open && forms[open].form}</Modal>
+      <Modal open={open !== null} onOpenChange={(next) => !next && close()} title={open ? forms[open].title : ""} icon={shownRow.icon} tone={shownRow.tone} className="max-w-md">{open && forms[open].form}</Modal>
     </>
   );
 }

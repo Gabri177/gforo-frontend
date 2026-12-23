@@ -123,7 +123,8 @@ export function Elevator({ building, stops, before, after, place }: Props) {
     const input = event.currentTarget.elements.namedItem("floor") as HTMLInputElement;
     const wanted = Number.parseInt(input.value.normalize("NFKC"), 10);
     input.value = "";
-    if (!Number.isNaN(wanted)) go(Math.min(Math.max(wanted, 0), total));
+    if (Number.isNaN(wanted)) input.focus();
+    else go(Math.min(Math.max(wanted, 0), total));
   };
 
   const up = current > 0 ? stops[current - 1] : before;
@@ -170,7 +171,7 @@ export function Elevator({ building, stops, before, after, place }: Props) {
       {total > stops.length && (
         <form onSubmit={jump} className="flex gap-2">
           {!building.ascending && <input type="hidden" name="order" value="desc" />}
-          <Input name="floor" inputMode="numeric" autoComplete="off" enterKeyHint="go" maxLength={9} required aria-label={t.thread.jump} placeholder={t.thread.jump}
+          <Input name="floor" inputMode="numeric" autoComplete="off" enterKeyHint="go" maxLength={9} aria-label={t.thread.jump} placeholder={t.thread.jump}
             className="h-11 flex-1" inputClassName="px-4 placeholder:text-sm" />
           <button type="submit" className="h-11 shrink-0 rounded-drop bg-raised px-5 text-sm font-semibold transition-colors hover:bg-rule">{t.thread.jumpGo}</button>
         </form>

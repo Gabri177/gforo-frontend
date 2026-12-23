@@ -55,6 +55,8 @@ public                   头像、徽章、图标和推送脚本
 
 激活邮件里的链接由后端拼成 `<frontend.url>/register/<邮箱>/<验证码>`，默认指向旧前端的 `http://localhost:5173`。换成这个前端时，给后端设置环境变量 `FRONTEND_URL`，值和 `SITE_URL` 相同。
 
+邮件的样子在后端 `EmailBuilder.java`，中文还是英文看请求里的 `Accept-Language`，网站会带上访客正在用的语言（`getVisitorLang`）。
+
 ## 检查
 
 ```bash
@@ -79,6 +81,7 @@ npm run lint
 - 后台和首页用同一套样子：页面标题用 `src/app/[lang]/admin/heading.tsx`，一件东西一张 `.panel`，不要把整张列表画成一大块。写了一半不能丢的表单加 `data-unsaved`，点外面和按 Esc 都不会关。
 - 换页的动画：每组页面的 `template.tsx` 套一层 `PageFlow`，页内换排序、翻页用 `Swap`。谁长成谁看 `src/components/shell/page-current.tsx`，样子在 `globals.css` 的“换页”一节。等数据的地方用 `<Await>`，450 毫秒内到了就不露出占位。
 - 图标：标题前用 `Mark`，什么都没有时用 `Empty`（小动物），板块图标按名字自动配（`src/lib/board-icons.ts`）。
+- 小标题一律用 `Heading`，弹窗一律用 `Modal` 或 `ConfirmDialog`（要给 `icon` 和 `tone`），从几个里选一个用 `Choose`，都在 `components/ui/`。不要用浏览器自带的 `<select>`，也不要靠 `required` 弹浏览器自己的提示。弹窗后面那层的颜色只写在 `globals.css` 的 `.veil`。
 - 传文件：8 MB 以上的一块一块传（`src/lib/upload.ts` → `/file/pieces` → 后端 `/api/file/pieces`），断网后接着传。单个文件能传多大看称号的 `file_mb`（后台“称号”里改），后端 `gforo.files` 里的 `start-file-mb` 是起步，`max-file-mb` 是封顶，总空间是它的 `quota-times` 倍。改封顶时，`src/lib/titles.ts` 里的 `MAX.fileMb` 也要改。
 - 正文里单独一行的 B 站、YouTube 网址会变成播放卡片（`src/lib/video-links.ts`），点了才去连对方网站。
 - 投票：写的时候在 `components/editor/poll-editor.tsx`，看和投在 `components/post/poll-box.tsx`，规则在 `src/lib/poll.ts`。没登录时点选项，登录完会直接投上：选了哪几个放在链接的 `data-detail` 里（`src/lib/intent.ts`）。

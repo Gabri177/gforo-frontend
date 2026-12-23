@@ -17,13 +17,9 @@ import { disablePush } from "@/lib/push";
 import { clearReading } from "@/lib/reading";
 import { middle } from "@/lib/source";
 import { cn } from "@/lib/utils";
-import { iconButtonStyles } from "./styles";
+import { iconButtonStyles, menuItemStyles, menuStyles } from "./styles";
 import { toggleLang, toggleTheme } from "./toggles";
 import { useUnread } from "./unread";
-
-export const menuStyles = "panel sheet z-40 min-w-52 p-1.5 text-ink shadow-lift";
-export const menuItemStyles =
-  "flex cursor-pointer items-center gap-3 rounded-stream px-3.5 py-2.5 text-[15px] font-medium outline-none data-highlighted:bg-ink/7";
 
 export type Account = { id: number; name: string; username: string; avatar: string | null; /** 能进管理后台的哪一页，都不能进就是 null */ adminHref: string | null };
 

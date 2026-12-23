@@ -1,3 +1,4 @@
+import type { Lang } from "../i18n/dictionaries";
 import type { Session } from "../session";
 
 // 后端地址只在服务器上使用，浏览器不会直接访问 Java 服务。
@@ -30,6 +31,8 @@ type Options = {
   session?: Session | null;
   /** 没登录也能用、但限次数的接口要带上，见 getVisitor */
   visitor?: string;
+  /** 会发邮件的接口要带上，邮件才会用对方正在看的语言 */
+  lang?: Lang;
   timeoutMs?: number;
   next?: { revalidate?: number; tags?: string[] };
 };
@@ -48,10 +51,11 @@ export async function openStream(path: string, signal: AbortSignal, session?: Se
 export const STREAM_HEADERS = { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" };
 
 export async function callBackend<T>(path: string, options: Options = {}): Promise<T> {
-  const { method = "GET", body, session, visitor, timeoutMs = 10_000, next } = options;
+  const { method = "GET", body, session, visitor, lang, timeoutMs = 10_000, next } = options;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (visitor) headers["X-Forwarded-For"] = visitor;
+  if (lang) headers["Accept-Language"] = lang;
   if (session) Object.assign(headers, sessionHeaders(session));
 
   let status = 0;

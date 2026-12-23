@@ -1,4 +1,5 @@
 import { Flame, Heart, UsersRound } from "lucide-react";
+import { Heading } from "@/components/ui/heading";
 import { Await } from "@/components/ui/await";
 import { ReadyLink } from "@/components/ui/ready-link";
 import { ApiError } from "@/lib/api/backend";
@@ -6,7 +7,6 @@ import { getBlockedIds, getHotPosts, getStatistics } from "@/lib/api/queries";
 import { knownId } from "@/lib/api/types";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { compactNumber } from "@/lib/utils";
-import { Mark } from "@/components/ui/mark";
 
 const orNothing = <T,>(fallback: T) => (error: unknown) => {
   if (error instanceof ApiError) return fallback;
@@ -30,7 +30,7 @@ async function HotList() {
   if (!liked.length) return null;
   return (
     <section aria-labelledby="hot-heading" className="panel p-2 pt-4">
-      <h2 id="hot-heading" className="mb-1.5 flex items-center gap-2 px-3 text-[17px] font-bold"><Mark icon={Flame} tone={2} className="size-8" />{t.nav.hot}</h2>
+      <Heading id="hot-heading" icon={Flame} tone={2} className="mb-1.5 px-3">{t.nav.hot}</Heading>
       <ol>
         {liked.map(({ discussPosts: post, likeCount }) => (
           <li key={post.id}>

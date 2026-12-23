@@ -1,7 +1,8 @@
-import { Award, Check, Gift, Hammer, Heart, LayoutGrid, type LucideIcon, MessageCircle, PencilLine, RotateCcw, Sparkles, Sun } from "lucide-react";
+import { Award, Check, Gift, Hammer, Heart, History, LayoutGrid, MessageCircle, PencilLine, RotateCcw, Sparkles, Sprout, Sun, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Heading } from "@/components/ui/heading";
 import { BrickIcon } from "@/components/brick/brick-icon";
 import { FeedSkeleton } from "@/components/post/feed";
 import { Pagination } from "@/components/post/pagination";
@@ -62,7 +63,7 @@ async function Bricks({ searchParams }: Pick<PageProps<"/[lang]/bricks">, "searc
             <Link href="/proposals" className={buttonStyles({ variant: "signal", className: "max-sm:w-full" })}><Hammer className="size-[18px]" aria-hidden />{t.bricks.use}</Link>
           </section>
           <section aria-labelledby="earn" className="panel p-5 sm:p-6">
-            <h2 id="earn" className="font-bold">{t.bricks.earn}</h2>
+            <Heading id="earn" icon={Sprout} tone={5}>{t.bricks.earn}</Heading>
             <ul className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2">
               {mine.rules.map(({ reason, amount, dailyLimit, doneToday }) => {
                 const Icon = ICONS[reason];
@@ -80,7 +81,7 @@ async function Bricks({ searchParams }: Pick<PageProps<"/[lang]/bricks">, "searc
         </>
       )}
       <section aria-labelledby="log">
-        <h2 id="log" className="mb-2 px-1 text-lg font-bold">{t.bricks.log}</h2>
+        <Heading id="log" icon={History} tone={2} className="mb-3 px-1">{t.bricks.log}</Heading>
         {logs.length ? <ul className="panel p-2">{logs.map((log) => <LogRow key={log.id} log={log} t={t} lang={lang} now={now} />)}</ul> : <Empty pet="builder" icon={BrickIcon}>{t.bricks.emptyLog}</Empty>}
         <Pagination page={page} last={last} href={href} t={t} />
       </section>

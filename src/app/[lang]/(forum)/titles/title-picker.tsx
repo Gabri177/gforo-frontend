@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Lock, Paperclip, Rocket } from "lucide-react";
+import { Award, Building2, Check, Lock, Paperclip, Rocket } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Heading } from "@/components/ui/heading";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,7 +81,7 @@ export function TitlePicker({ name, avatar, exp, worn, fresh, awards, levels }: 
       </label>
     </li>
   );
-  const heading = "px-3 pt-4 pb-1 text-sm font-semibold text-muted";
+  const heading = "px-3 pt-3 pb-2 sm:px-4 sm:pt-4";
   return (
     <div className="space-y-4">
       {won && (
@@ -115,12 +116,12 @@ export function TitlePicker({ name, avatar, exp, worn, fresh, awards, levels }: 
         <legend className="sr-only">{t.titles.pick}</legend>
         {awards.length > 0 && (
           <>
-            <h2 className={heading}>{t.titles.awards}</h2>
+            <Heading icon={Award} tone={4} className={heading}>{t.titles.awards}</Heading>
             <ul>{listed.map((title) => option(title.id, title.name, title.description, title))}</ul>
             {listed.length < awards.length && <Button variant="ghost" size="sm" className="mx-1 my-1" onClick={() => setAll(true)}>{t.titles.more(awards.length - listed.length)}</Button>}
           </>
         )}
-        <h2 className={heading}>{t.titles.levels}</h2>
+        <Heading icon={Building2} tone={2} className={heading}>{t.titles.levels}</Heading>
         <ul>
           {levels.map((level) => (level.owned ? option(level.id, level.name, level.description, level) : (
             <li key={level.id} className="flex items-center gap-3.5 px-3 py-2.5 text-muted">

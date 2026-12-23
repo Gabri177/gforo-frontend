@@ -131,7 +131,7 @@ export function LoginHere({ children }: { children: ReactNode }) {
       </LoginContext>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="veil fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px]" />
+          <Dialog.Overlay className="veil fixed inset-0 z-50" />
           <Dialog.Content ref={card} aria-describedby={undefined} onInteractOutside={onInteractOutside}
             onOpenAutoFocus={(event) => { event.preventDefault(); card.current?.focus({ preventScroll: true }); }}
             onCloseAutoFocus={(event) => { event.preventDefault(); if (from.current.element?.isConnected) from.current.element.focus({ preventScroll: true }); }}

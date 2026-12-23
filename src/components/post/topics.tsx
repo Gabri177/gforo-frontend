@@ -1,4 +1,5 @@
 import { Hash, PencilLine } from "lucide-react";
+import { Heading } from "@/components/ui/heading";
 import { buttonStyles } from "@/components/ui/button";
 import { Mark } from "@/components/ui/mark";
 import { ReadyLink } from "@/components/ui/ready-link";
@@ -42,7 +43,7 @@ export async function HotTopics() {
   if (!topics.length) return null;
   return (
     <section aria-labelledby="topics-heading" className="panel p-4">
-      <h2 id="topics-heading" className="mb-3 flex items-center gap-2 px-1 text-[17px] font-bold"><Mark icon={Hash} tone={TONE} className="size-8" />{t.topic.hot}</h2>
+      <Heading id="topics-heading" icon={Hash} tone={TONE} className="mb-3 px-1">{t.topic.hot}</Heading>
       <TopicChips topics={topics} lang={lang} className="bg-raised" />
     </section>
   );

@@ -14,6 +14,7 @@ import { PageTitle } from "@/components/ui/page-title";
 import { getBlockedPeople, getCurrentUser, getProfile } from "@/lib/api/queries";
 import { displayName, hasTitle } from "@/lib/api/types";
 import { getDictionary } from "@/lib/i18n/server";
+import { cn } from "@/lib/utils";
 import { LoginDetails, ProfileForm } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,7 +49,7 @@ async function Settings() {
       <section aria-labelledby="blocked-heading" className="panel p-5 sm:px-6">
         <div className="flex items-center gap-3.5"><Mark icon={Ban} tone={8} /><div className="min-w-0"><h2 id="blocked-heading" className="font-semibold">{t.settings.blocked}</h2>{!blocked.length && <p className="text-[15px] text-muted">{t.settings.noBlocked}</p>}</div></div>
         {blocked.length > 0 && (
-          <ul className="mt-3 max-h-96 space-y-1 overflow-y-auto">
+          <ul className={cn("mt-3 max-h-96 space-y-1 overflow-y-auto", blocked.length > 5 && "fade-end pb-6")}>
             {blocked.map((person) => {
               const name = displayName(person, t.thread.deletedUser);
               return <li key={person.id} className="flex items-center gap-3 py-1.5"><Avatar src={person.headerUrl} name={name} className="size-10" /><AuthorLink user={person} name={name} className="min-w-0 font-semibold" /><UnblockButton person={{ id: person.id, name }} className="ml-auto" /></li>;

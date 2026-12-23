@@ -3,9 +3,9 @@
 import { Hammer, LayoutGrid, Search, SearchX } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
+import { Heading } from "@/components/ui/heading";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
-import { Mark } from "@/components/ui/mark";
 import type { Category } from "@/lib/api/types";
 import { findBoards } from "@/lib/boards";
 import { PROPOSAL_LIMITS } from "@/lib/bricks";
@@ -44,7 +44,7 @@ export function BoardDirectory({ boards, categories }: { boards: BoardItem[]; ca
             )}
             {groups.map((group) => (
               <section key={group.key} data-category={group.key} aria-label={group.name} className="scroll-mt-24">
-                <h2 className="mb-3 flex items-center gap-2.5 px-1 text-xl font-bold"><Mark icon={LayoutGrid} tone={group.key ? (group.key % 8) + 1 : 6} className="size-8" /><span className="min-w-0 truncate">{group.name}</span><span className="text-sm font-semibold text-muted tabular-nums">{group.boards.length}</span></h2>
+                <Heading icon={LayoutGrid} tone={group.key ? (group.key % 8) + 1 : 6} className="mb-3 px-1">{group.name}<span className="ml-2 text-sm font-semibold text-muted tabular-nums">{group.boards.length}</span></Heading>
                 <BoardGrid boards={group.boards} />
               </section>
             ))}

@@ -1,10 +1,12 @@
 "use client";
 
+import { MailCheck } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useId, useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Mark } from "@/components/ui/mark";
 import { AuthDone } from "@/components/auth/done";
 import { EMAIL_CODE_ERRORS, EmailCodeInput } from "@/components/auth/fields";
 import { AuthHeading } from "@/components/auth/heading";
@@ -48,7 +50,7 @@ export function ActivateForm({ email, code = "", next, account, title, intro, on
 
   return (
     <>
-      <AuthHeading title={title} intro={intro} />
+      <AuthHeading mark={<Mark icon={MailCheck} tone={5} className="size-11" />} title={title} intro={intro} />
       <form method="post" onSubmit={submit} noValidate className="space-y-5">
         <FormError message={errors.root?.message} />
         <Field id={id} label={t.register.code} hint={showHint && t.register.codeHint} error={errors.code?.message}>

@@ -2,7 +2,8 @@
 
 import { ChartNoAxesColumn, Plus, X } from "lucide-react";
 import { useId, useRef, type KeyboardEvent } from "react";
-import { Input, Select } from "@/components/ui/field";
+import { Choose } from "@/components/ui/choose";
+import { Input } from "@/components/ui/field";
 import { useDictionary } from "@/lib/i18n/client";
 import { NEW_POLL, POLL_DAYS, POLL_LIMITS, type PollDraft } from "@/lib/poll";
 
@@ -54,7 +55,7 @@ export function PollEditor({ value, onChange, error }: Props) {
       {error && <p role="alert" className="wobble mt-2 text-sm font-semibold text-danger">{error}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 text-[15px]">
         <label className="flex items-center gap-2"><input type="checkbox" checked={value.multiple} onChange={(event) => onChange({ ...value, multiple: event.target.checked })} />{t.poll.multiple}</label>
-        <div className="flex items-center gap-2"><label htmlFor={id} className="shrink-0">{t.poll.until}</label><Select id={id} value={value.days} onChange={(event) => onChange({ ...value, days: Number(event.target.value) })} className="h-10 w-36" inputClassName="pr-9 text-[15px]">{POLL_DAYS.map((days) => <option key={days} value={days}>{t.poll.days(days)}</option>)}</Select></div>
+        <div className="flex items-center gap-2"><label htmlFor={id} className="shrink-0">{t.poll.until}</label><Choose id={id} value={String(value.days)} onChange={(days) => onChange({ ...value, days: Number(days) })} options={POLL_DAYS.map((days) => ({ value: String(days), label: t.poll.days(days) }))} className="h-10 w-36 text-[15px]" /></div>
       </div>
     </div></fieldset>
   );

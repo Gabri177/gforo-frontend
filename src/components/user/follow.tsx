@@ -1,11 +1,11 @@
 "use client";
 
-import { Ban, Check, Ellipsis, Plus, UsersRound } from "lucide-react";
+import { Ban, Check, Ellipsis, Plus, UserRoundCheck, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import { toast } from "sonner";
-import { menuItemStyles, menuStyles } from "@/components/shell/account-menu";
+import { menuItemStyles, menuStyles } from "@/components/shell/styles";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Splash } from "@/components/ui/liquid";
@@ -83,7 +83,7 @@ export function FollowCounts({ id, following, counts }: { id: number; /** 我现
           {key === "following" && <UsersRound className="size-4 text-muted" aria-hidden />}<b className="tabular-nums">{compactNumber(totals[key], lang)}</b><span className="text-muted">{labels[key]}</span>
         </button>
       ))}
-      <Modal open={side !== null} onOpenChange={(open) => !open && setSide(null)} title={side ? labels[side] : ""} className="max-w-sm">
+      <Modal open={side !== null} onOpenChange={(open) => !open && setSide(null)} title={side ? labels[side] : ""} icon={side === "followers" ? UsersRound : UserRoundCheck} tone={3} className="max-w-sm">
         {side && <PeopleList key={side} id={id} side={side} empty={side === "following" ? t.social.noFollowings : t.social.noFollowers} onLeave={() => setSide(null)} />}
       </Modal>
     </>

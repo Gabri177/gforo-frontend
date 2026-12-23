@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { ApiError, callBackend } from "../api/backend";
-import { getVisitor } from "../api/visitor";
+import { getVisitor, getVisitorLang } from "../api/visitor";
 import { AVATAR_COUNT, avatarUrl } from "../avatars";
 import { VISITED_COOKIE } from "../boards";
 import { COOKIE, secondsLeft, sessionCookieOptions } from "../session";
@@ -94,7 +94,7 @@ export async function registerAccount(input: z.input<typeof registerInput>): Pro
   const device = await deviceId();
   try {
     await passCaptcha(parsed.data, "register", device);
-    await callBackend("/register", { method: "POST", visitor: await getVisitor(), body: { username, password, email, headerUrl: avatarUrl(avatar), symbol: device } });
+    await callBackend("/register", { method: "POST", lang: await getVisitorLang(), visitor: await getVisitor(), body: { username, password, email, headerUrl: avatarUrl(avatar), symbol: device } });
     return { ok: true, data: null };
   } catch (error) {
     return fail(error);
@@ -122,7 +122,7 @@ export async function sendResetCode(input: z.input<typeof resetCodeInput>): Prom
   const device = await deviceId();
   try {
     await passCaptcha(parsed.data, "forget_password", device);
-    await callBackend("/auth/forget-password/send-code", { method: "POST", visitor: await getVisitor(), body: { email: parsed.data.email, symbol: device } });
+    await callBackend("/auth/forget-password/send-code", { method: "POST", lang: await getVisitorLang(), visitor: await getVisitor(), body: { email: parsed.data.email, symbol: device } });
     return { ok: true, data: null };
   } catch (error) {
     return fail(error);

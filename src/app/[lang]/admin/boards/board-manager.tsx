@@ -1,14 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FolderTree, Plus, Search } from "lucide-react";
+import { FolderTree, LayoutGrid, Plus, Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Choose } from "@/components/ui/choose";
 import { BoardIcon } from "@/components/board/board-card";
 import { Button } from "@/components/ui/button";
-import { Area, Field, FormError, Input, Select } from "@/components/ui/field";
+import { Area, Field, FormError, Input } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { useActionError } from "@/components/use-action-error";
@@ -62,10 +63,10 @@ export function BoardManager({ boards, categories, canAdd, canEdit }: Props) {
           ))}
         </ul>
       )}
-      <Modal open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)} title={editing ? t.boardAdmin.edit : t.boardAdmin.add}>
+      <Modal open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)} title={editing ? t.boardAdmin.edit : t.boardAdmin.add} icon={LayoutGrid} tone={6}>
         <BoardForm board={editing ?? null} boards={boards} categories={categories} onDone={() => setEditing(undefined)} />
       </Modal>
-      <Modal open={sorting} onOpenChange={setSorting} title={t.boardAdmin.categories}><CategoryManager categories={categories} onDone={() => setSorting(false)} /></Modal>
+      <Modal open={sorting} onOpenChange={setSorting} title={t.boardAdmin.categories} icon={FolderTree} tone={6}><CategoryManager categories={categories} onDone={() => setSorting(false)} /></Modal>
     </>
   );
 }
@@ -109,7 +110,7 @@ function BoardForm({ board, boards, categories, onDone }: { board: ManagedBoard 
       </Field>
       {categories.length > 0 && (
         <Field id="board-category" label={t.boardAdmin.category}>
-          <Select id="board-category" {...register("categoryId")}><option value="0">{t.boardAdmin.noCategory}</option>{categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</Select>
+          <Controller control={control} name="categoryId" render={({ field }) => <Choose id="board-category" value={String(field.value)} onChange={field.onChange} options={[{ value: "0", label: t.boardAdmin.noCategory }, ...categories.map(({ id, name }) => ({ value: String(id), label: name }))]} />} />
         </Field>
       )}
       <div className="space-y-1.5">

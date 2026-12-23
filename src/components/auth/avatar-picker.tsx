@@ -1,5 +1,6 @@
 "use client";
 
+import { PawPrint } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export function AvatarPicker({ src, onChange, children, bare = false }: { src: s
         <p className={cn("text-sm font-semibold", !bare && "mb-1.5")}>{bare ? t.register.avatarAbove : t.register.avatar}</p>
         <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => setOpen(true)}>{t.register.changeAvatar}</Button>{children}</div>
       </div>
-      <Modal open={open} onOpenChange={setOpen} title={t.register.changeAvatar}>
+      <Modal open={open} onOpenChange={setOpen} title={t.register.changeAvatar} icon={PawPrint} tone={2}>
         <ul className="grid grid-cols-5 gap-1.5 sm:grid-cols-7">
           {NUMBERS.map((number) => (
             <li key={number}>

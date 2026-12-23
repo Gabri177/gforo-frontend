@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, ChevronDown, ChevronRight, Megaphone, MessageCircle } from "lucide-react";
 import { useCallback, useRef, useState, type MouseEvent } from "react";
+import { Heading } from "@/components/ui/heading";
 import { BriefCard } from "@/components/post/brief-card";
 import { Thumbnails } from "@/components/post/thumbnails";
 import { Avatar } from "@/components/ui/avatar";
@@ -39,7 +40,7 @@ export function Announcements({ items, place }: Props) {
   const folded = aside && !all && items.length > FIRST + 1;
   return (
     <section aria-label={t.home.announcements} className={aside ? "panel p-2 pt-4 max-lg:hidden" : "lg:hidden"}>
-      {aside && <h2 className="mb-1.5 flex items-center gap-2 px-3 text-[17px] font-bold"><Mark icon={Megaphone} tone={4} className="size-8" />{t.home.announcements}</h2>}
+      {aside && <Heading icon={Megaphone} tone={4} className="mb-1.5 px-3">{t.home.announcements}</Heading>}
       <ul className={aside ? "space-y-1" : "no-scrollbar flex snap-x scroll-px-3 gap-2.5 overflow-x-auto max-md:-mx-3 max-md:px-3"}>
         {(folded ? items.slice(0, FIRST) : items).map((item) => (
           <li key={item.id} className={aside ? undefined : cn("panel shrink-0 snap-start p-1.5", items.length === 1 ? "w-full" : "w-[min(18rem,82%)]")}>
@@ -49,7 +50,7 @@ export function Announcements({ items, place }: Props) {
       </ul>
       {folded && <button type="button" onClick={() => setAll(true)} className="wash flex h-10 w-full items-center justify-center gap-1.5 text-sm font-semibold text-muted hover:text-ink">{t.home.moreNews(items.length - FIRST)}<ChevronDown className="size-4" aria-hidden /></button>}
       <HereCard open={open} onClose={close} from={from} title={shown?.title || t.home.announcements}
-        header={<p className="flex items-center gap-2.5 pl-2 text-[17px] font-bold md:pl-3"><Mark icon={Megaphone} tone={4} className="size-8" />{t.home.announcements}</p>}>
+        header={<p className="flex items-center gap-2.5 pl-2 text-xl font-extrabold md:pl-3"><Mark icon={Megaphone} tone={4} />{t.home.announcements}</p>}>
         {shown && <Whole item={shown} />}
       </HereCard>
     </section>

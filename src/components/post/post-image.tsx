@@ -36,7 +36,7 @@ export function PostImage({ src, alt, title, linked = false }: Props) {
       <Dialog.Trigger aria-label={alt ? `${t.thread.zoomImage}: ${alt}` : t.thread.zoomImage} style={room ?? undefined}
         className="my-1 mr-2 inline-block max-w-full cursor-zoom-in align-bottom not-has-[img]:pointer-events-none not-has-[img]:w-auto!">{image}</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="veil fixed inset-0 z-50 bg-black/85" />
+        <Dialog.Overlay className="veil dark-veil fixed inset-0 z-50" />
         <Dialog.Content aria-describedby={undefined} className="fixed inset-0 z-50 grid place-items-center p-2 outline-none sm:p-6">
           <Dialog.Title className="sr-only">{alt || t.thread.zoomImage}</Dialog.Title>
           <Dialog.Close aria-label={t.nav.close} className="absolute inset-0 cursor-zoom-out" tabIndex={-1} />

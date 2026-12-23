@@ -4,6 +4,7 @@ import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { callBackend } from "../api/backend";
 import { FEED_TAG } from "../api/queries";
+import { getVisitorLang } from "../api/visitor";
 import { PROFILE_LIMITS } from "../profile";
 import { hasText } from "../utils";
 import { imageSrc } from "./inputs";
@@ -46,7 +47,8 @@ export async function sendEmailCode(email: string): Promise<ActionResult> {
   const parsed = z.email().safeParse(email);
   if (!parsed.success) return INVALID;
   // 发信要等邮箱服务器回应，比平常的请求慢
-  return runAsUser((session) => callBackend<null>("/user/send-verify-email", { method: "POST", body: { email: parsed.data }, session, timeoutMs: 30_000 }));
+  const lang = await getVisitorLang();
+  return runAsUser((session) => callBackend<null>("/user/send-verify-email", { method: "POST", lang, body: { email: parsed.data }, session, timeoutMs: 30_000 }));
 }
 
 export async function changeEmail(input: { email: string; code: string }): Promise<ActionResult> {

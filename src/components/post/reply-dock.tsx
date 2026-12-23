@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronDown, PencilLine } from "lucide-react";
+import { ChevronDown, MessageCircle, PencilLine } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
+import { Heading } from "@/components/ui/heading";
 import { LazyMarkdownEditor, usePreloadEditor } from "@/components/editor/lazy-editor";
 import { iconButtonStyles } from "@/components/shell/styles";
 import { Avatar } from "@/components/ui/avatar";
@@ -104,7 +105,7 @@ export function ReplyDock({ building, postAuthorId, me, children }: Props) {
     <Dock expanded>
       <form ref={sheet} onSubmit={(event) => { event.preventDefault(); send(); }} onKeyDown={onKeyDown} className="p-3 sm:p-4">
         <div className="mb-2 flex items-center justify-between pl-2">
-          <h2 className="font-bold">{t.thread.replyTitle}</h2>
+          <Heading icon={MessageCircle} tone={3}>{t.thread.replyTitle}</Heading>
           <button type="button" onClick={() => setOpen(false)} aria-label={t.thread.collapse} title={t.thread.collapse} className={iconButtonStyles}><ChevronDown className="size-5" aria-hidden /></button>
         </div>
         <LazyMarkdownEditor id="reply-post" label={t.thread.writeReply} value={content} onChange={setContent} onSubmit={send} maxLength={MAX} placeholder={t.editor.replyHint} autoFocus onBusy={setUploading}

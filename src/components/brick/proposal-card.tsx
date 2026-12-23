@@ -1,6 +1,6 @@
 "use client";
 
-import { Hourglass, UsersRound } from "lucide-react";
+import { CircleX, Hourglass, Undo2, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -90,8 +90,8 @@ export function ProposalCard({ proposal, daysLeft, userId, canReject, compact }:
         </span>
       </div>
       <ConfirmDialog open={asking === "cancel"} onOpenChange={(open) => !open && setAsking(null)} pending={pending} onConfirm={() => act(() => cancelProposal(id), t.proposals.cancelled)}
-        title={t.proposals.cancelTitle} body={t.proposals.cancelBody} action={t.proposals.cancel} dismiss={t.proposals.keep} />
-      <Modal open={asking === "reject"} onOpenChange={(open) => !open && setAsking(null)} title={t.proposals.rejectTitle(name)} className="max-w-md">
+        icon={Undo2} title={t.proposals.cancelTitle} body={t.proposals.cancelBody} action={t.proposals.cancel} dismiss={t.proposals.keep} />
+      <Modal open={asking === "reject"} onOpenChange={(open) => !open && setAsking(null)} title={t.proposals.rejectTitle(name)} icon={CircleX} tone={8} className="max-w-md">
         <form onSubmit={(event) => { event.preventDefault(); act(() => rejectProposal(id, note), t.proposals.rejected); }} className="space-y-4">
           <Area value={note} onChange={(event) => setNote(event.target.value)} maxLength={PROPOSAL_LIMITS.note} rows={3} autoFocus aria-label={t.proposals.rejectHint} placeholder={t.proposals.rejectHint} />
           <div className="flex justify-end"><Button type="submit" variant="danger" pending={pending} disabled={!hasText(note)}>{t.proposals.reject}</Button></div>

@@ -7,7 +7,7 @@ import { DropdownMenu } from "radix-ui";
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { toast } from "sonner";
 import { LazyMarkdownEditor } from "@/components/editor/lazy-editor";
-import { menuItemStyles, menuStyles } from "@/components/shell/account-menu";
+import { menuItemStyles, menuStyles } from "@/components/shell/styles";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BlockDialog, type Person } from "@/components/user/block";

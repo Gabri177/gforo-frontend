@@ -1,20 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { refreshAccessToken } from "./lib/api/backend";
-import { DEFAULT_LANG, isLang, LANGS, type Lang } from "./lib/i18n/dictionaries";
+import { chooseLang } from "./lib/i18n/choose-lang";
+import { LANGS } from "./lib/i18n/dictionaries";
 import { COOKIE, secondsLeft, sessionCookieOptions } from "./lib/session";
 
 const REFRESH_BEFORE_SECONDS = 60;
 const YEAR = 60 * 60 * 24 * 365;
 
-function pickLang(request: NextRequest): Lang {
-  const saved = request.cookies.get(COOKIE.lang)?.value;
-  if (isLang(saved)) return saved;
-  const preferred = (request.headers.get("accept-language") ?? "")
-    .split(",")
-    .map((part) => part.trim().slice(0, 2).toLowerCase())
-    .find(isLang);
-  return preferred ?? DEFAULT_LANG;
-}
+const pickLang = (request: NextRequest) => chooseLang(request.cookies.get(COOKIE.lang)?.value, request.headers.get("accept-language"));
 
 /**
  * 做两件事：

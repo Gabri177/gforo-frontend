@@ -14,9 +14,9 @@ import { useCurrentPath } from "./nav-link";
 export function SearchBox({ className, boxClassName, ...props }: { className?: string; boxClassName?: string } & Omit<ComponentProps<"input">, "className">) {
   const t = useDictionary();
   return (
-    <Form action="/search" role="search" className={cn("relative", className)}>
+    <Form action="/search" role="search" onSubmit={(event) => { const box = event.currentTarget.querySelector("input"); if (!box?.value.trim()) { event.preventDefault(); box?.focus(); } }} className={cn("relative", className)}>
       <Search className="pointer-events-none absolute top-1/2 z-1 left-4 size-[18px] -translate-y-1/2 text-muted" aria-hidden />
-      <Input plain name="q" type="search" required maxLength={SEARCH_MAX} aria-label={t.search.placeholder} placeholder={t.search.placeholder} autoComplete="off" enterKeyHint="search"
+      <Input plain name="q" type="search" maxLength={SEARCH_MAX} aria-label={t.search.placeholder} placeholder={t.search.placeholder} autoComplete="off" enterKeyHint="search"
         className={boxClassName} inputClassName="pr-4 pl-11" {...props} />
       <FormGoing />
     </Form>

@@ -1,6 +1,6 @@
 "use client";
 
-import { EyeOff } from "lucide-react";
+import { Ban, EyeOff } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ function useBlocking({ id, name }: Person) {
 export function BlockDialog({ person, open, onOpenChange }: { person: Person; open: boolean; onOpenChange: (open: boolean) => void }) {
   const t = useDictionary();
   const [pending, change] = useBlocking(person);
-  return <ConfirmDialog open={open} onOpenChange={onOpenChange} pending={pending} onConfirm={() => change(true, () => onOpenChange(false))} action={t.social.block} title={t.social.blockTitle(person.name)} body={t.social.blockBody} />;
+  return <ConfirmDialog open={open} onOpenChange={onOpenChange} pending={pending} onConfirm={() => change(true, () => onOpenChange(false))} action={t.social.block} icon={Ban} title={t.social.blockTitle(person.name)} body={t.social.blockBody} />;
 }
 
 export function UnblockButton({ person, className }: { person: Person; className?: string }) {

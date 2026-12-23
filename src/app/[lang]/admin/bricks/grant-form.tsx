@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { BrickIcon } from "@/components/brick/brick-icon";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field, Input } from "@/components/ui/field";
@@ -54,7 +55,7 @@ export function GrantForm({ userId, onDone }: { userId?: number; onDone?: () => 
         <Input id="grant-note" autoComplete="off" placeholder={t.admin.reasonHint} aria-invalid={!!errors.note} aria-describedby={errors.note && "grant-note-error"} {...register("note")} />
       </Field>
       <div className="flex justify-end"><Button type="submit" variant="signal" pending={pending}>{t.admin.grantIt}</Button></div>
-      <ConfirmDialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)} pending={pending} onConfirm={() => confirming && grant(confirming)} tone="signal"
+      <ConfirmDialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)} pending={pending} onConfirm={() => confirming && grant(confirming)} tone="signal" icon={BrickIcon}
         title={t.admin.confirmAll(confirming?.amount ?? 0)} body={t.admin.confirmAllBody} action={t.admin.grantIt} />
     </form>
   );

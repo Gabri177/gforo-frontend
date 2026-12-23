@@ -13,7 +13,7 @@ import { cn, timeAgo } from "@/lib/utils";
 import { allowed } from "../guard";
 import { GoalForm } from "./goal-form";
 import { GrantForm } from "./grant-form";
-import { Heading } from "../heading";
+import { Heading } from "@/components/ui/heading";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getDictionary()).admin.bricks, robots: { index: false } };

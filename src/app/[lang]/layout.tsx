@@ -61,7 +61,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
         <Toaster
           position="top-center"
           icons={{ success: <ResultDrop />, error: <ResultDrop failed /> }}
-          toastOptions={{ style: { background: "transparent", color: "var(--bg)", border: "0", gap: "12px", fontFamily: "var(--font-sans)", fontSize: "15px" }, actionButtonStyle: { background: "var(--signal)", color: "var(--on-signal)", fontWeight: 700, borderRadius: "12px", height: "30px", paddingInline: "12px" } }}
+          toastOptions={{ style: { background: "transparent", color: "var(--bg)", border: "0", gap: "12px", fontFamily: "var(--font-sans)", fontSize: "15px" }, actionButtonStyle: { background: "var(--signal)", color: "var(--on-signal)", fontWeight: 700, height: "30px", paddingInline: "12px" } }}
         />
       </body>
     </html>

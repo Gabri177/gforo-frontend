@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus } from "lucide-react";
+import { Hammer, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -28,7 +28,7 @@ export function ProposeButton({ stake, name = "" }: { stake: number; name?: stri
   return (
     <>
       <Button variant="signal" onClick={() => setOpen(true)}><Plus className="size-[18px]" strokeWidth={2.8} aria-hidden />{t.proposals.add}</Button>
-      <Modal open={open} onOpenChange={setOpen} title={t.proposals.heading} className="max-w-md"><ProposeForm stake={stake} name={name} onDone={() => setOpen(false)} /></Modal>
+      <Modal open={open} onOpenChange={setOpen} title={t.proposals.heading} icon={Hammer} tone={2} className="max-w-md"><ProposeForm stake={stake} name={name} onDone={() => setOpen(false)} /></Modal>
     </>
   );
 }

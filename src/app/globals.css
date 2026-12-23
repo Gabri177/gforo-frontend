@@ -141,7 +141,7 @@
    输入框没法直接裁，由外面的壳来画，见 components/ui/field.tsx。
    带描边的加 .rim；有东西要伸到外面的加 .loose，不裁；细水管和提示条也不在这里裁。用键盘选中时也不裁，不然看不到选中框。裁的时候圆角要收小，不然宽按钮的两头会被削尖 */
 @utility rounded-drop {
-  border-radius: 46% 54% 52% 48% / 46% 38% 44% 36%;
+  border-radius: min(46%, 1.15em) min(42%, 0.95em) min(46%, 1.25em) min(42%, 1em) / 56% 44% 58% 42%;
   @supports (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) {
     &:not(.rim, .loose, :focus-visible, :has(.splash)) { border-radius: 0.3em; clip-path: var(--wave); }
   }
@@ -198,6 +198,8 @@
   .no-scrollbar { scrollbar-width: none; }
 
   /* 勾选框和单选：一滴水，选中就灌满。自己画的选项加 .tick 和 data-on */
+  /* 任务清单：有勾选框就不要前面的圆点 */
+  .prose-post li:has(> input[type="checkbox"], > p:first-child > input[type="checkbox"]) { list-style: none; margin-left: -1.35em; }
   .tick, input:is([type="checkbox"], [type="radio"]):not(.sr-only) {
     display: inline-grid; place-content: center; flex-shrink: 0; appearance: none; cursor: pointer; width: 1.25rem; height: 1.25rem; vertical-align: -0.25em;
     border: 1.5px solid color-mix(in srgb, var(--ink) 52%, transparent); border-radius: 68% 32% 56% 44% / 46% 66% 34% 54%; transition: background-color 0.2s, border-radius 0.5s var(--flow);
@@ -237,7 +239,13 @@
   .wash[data-fresh]:hover { --wash: color-mix(in srgb, var(--signal) 20%, var(--surface)); }
   /* 小窗里的列表：下边淡出去，看得出还能往下滑 */
   .fade-end { mask: linear-gradient(#000 calc(100% - 1.75rem), transparent); }
-  .fade-ends { mask: linear-gradient(transparent, #000 0.75rem calc(100% - 1.75rem), transparent); }
+  .fade-ends, .modal-body { mask: linear-gradient(transparent, #000 0.75rem calc(100% - 1.75rem), transparent); }
+  .modal-body:has(.panel-foot) { mask: linear-gradient(transparent, #000 0.75rem); }
+  /* 右侧栏自己能滚动，滚到边上的卡片淡出去，不会被一刀切平。滚到头的那一边不淡 */
+  @media (width >= 64rem) {
+    [data-columns] > aside { padding-bottom: var(--fade-end); mask: linear-gradient(transparent, #000 var(--fade-top) calc(100% - var(--fade-end)), transparent); }
+    @supports (animation-timeline: scroll(self)) { [data-columns] > aside { animation: fade-at-ends linear both; animation-timeline: scroll(self); } }
+  }
 
   /* 角标：一滴水，四面都是圆的，左下角连着一小滴。太小了，长条的波浪放上来会坑坑洼洼 */
   .count-drop { position: absolute; isolation: isolate; display: grid; place-items: center; height: 1.25rem; min-width: 1.3rem; padding-inline: 0.36rem; font-size: 0.75rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--surface); }
@@ -267,7 +275,9 @@
   .field.plain { --rim-now: transparent; }
   .field:hover { --rim: var(--muted); }
   .field.plain:hover { --rim: var(--field); }
-  .field:has(:focus-visible) { --rim: var(--ink) !important; --rim-w: 2.2px; }
+  .field:is(:has(:focus-visible), [aria-expanded="true"]) { --rim: var(--ink) !important; --rim-w: 2.2px; }
+  /* 用键盘选中时，描边跟着弯边变粗，不另外画框 */
+  .rim:focus-visible { --rim: var(--ink) !important; --rim-w: 2.6px; outline: none; }
   .field:has([aria-invalid="true"]) { --rim: var(--danger) !important; }
   .field:has(:disabled) { opacity: 0.6; }
   .field > * { border-radius: inherit; }
@@ -276,6 +286,10 @@
 
   /* 下拉框的箭头自己画：系统自带的那个紧贴右边，会压到弯边上 */
   .chooser { appearance: none; text-overflow: ellipsis; background-repeat: no-repeat; background-position: right 0.95rem center; background-size: 1.05rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808279' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M5 9.2c2.6 1.5 4.6 3.6 7 6.1 2.3-2.6 4.4-4.6 7-6.1'/%3E%3C/svg%3E"); }
+
+  /* 搜索框里清空用的小叉，不用浏览器自带的蓝色那个 */
+  ::-webkit-search-cancel-button { appearance: none; width: 1rem; height: 1rem; margin-left: 0.375rem; cursor: pointer; background: var(--muted); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat; }
+  ::-webkit-search-cancel-button:hover { background: var(--ink); }
 
   /* 卡片底下一直看得见的那排按钮，底边和卡片的底边是同一条线 */
   .panel-foot::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--glow); border-radius: 0 0 24px 24px; }
@@ -387,7 +401,7 @@
   .prose-post table { border-collapse: separate; border-spacing: 0; font-size: 0.94em; }
   /* 列多的表格横着滑，不把每一列挤成一个字宽 */
   .prose-post :is(th, td) { min-width: 5.5em; max-width: 24em; overflow-wrap: break-word; padding: 0.5em 0.9em; text-align: left; }
-  .prose-post tr + tr:has(> td) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 6'%3E%3Cpath d='M-1 3.2 0 3C12 0 24 0 36 3S60 6 72 3L73 2.8' fill='none' stroke='%238b8d84' stroke-opacity='.42' stroke-width='1.2'/%3E%3C/svg%3E") 0 -1px / 72px 6px repeat-x; }
+  :is(.prose-post, .ripple-rows) tr + tr:has(> td) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 6'%3E%3Cpath d='M-1 3.2 0 3C12 0 24 0 36 3S60 6 72 3L73 2.8' fill='none' stroke='%238b8d84' stroke-opacity='.42' stroke-width='1.2'/%3E%3C/svg%3E") 0 -1px / 72px 6px repeat-x; }
   /* 表头是一条水，两头是弯的 */
   .prose-post th { font-weight: 700; }
   .prose-post thead tr { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 8'%3E%3Cpath d='M-1 4.2 0 4C12 0 24 0 36 4S60 8 72 4L73 3.8' fill='none' stroke='%23c9a21a' stroke-width='2.2'/%3E%3C/svg%3E") 0 100% / 72px 8px repeat-x; }
@@ -398,6 +412,11 @@
   .hljs-number, .hljs-symbol, .hljs-deletion { color: light-dark(#b5371f, #ff9d85); }
   .hljs-title, .hljs-type, .hljs-name { color: light-dark(#1656cc, #8cc4f5); }
 }
+
+/* 右侧栏上下两头淡出多少 */
+@property --fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: "<length>"; inherits: false; initial-value: 28px; }
+@keyframes fade-at-ends { from { --fade-top: 0px; } 8% { --fade-top: 18px; } 90% { --fade-end: 28px; } to { --fade-top: 18px; --fade-end: 0px; } }
 
 /* 卡片上点亮的颜色，平时就是卡片的底色。登记成颜色才能慢慢变 */
 @property --glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
@@ -530,7 +549,8 @@
 .sheet { transform-origin: var(--radix-popper-transform-origin, 50% 100%); animation: sheet 0.42s var(--spring); }
 .sheet[data-state="closed"] { animation: sheet 0.14s ease-in reverse both; }
 @keyframes veil { from { opacity: 0; } }
-.veil { animation: veil 0.25s ease-out; }
+.veil { background: rgb(20 21 18 / 0.4); backdrop-filter: blur(2px); animation: veil 0.25s ease-out; }
+.dark-veil { background: rgb(12 13 11 / 0.86); backdrop-filter: none; }
 .veil[data-state="closed"] { animation: veil 0.16s ease-in reverse both; }
 @keyframes bubble { from { opacity: 0; scale: 0.7 0.5; } 50% { opacity: 1; } }
 .bubble-mine { transform-origin: 100% 100%; animation: bubble 0.5s var(--spring); }
@@ -740,6 +760,8 @@
 [data-sonner-toast] { pointer-events: auto; }
 /* 第二行字也要看得清 */
 [data-sonner-toaster] [data-sonner-toast] [data-description] { color: inherit; opacity: 0.82; margin-top: 2px; line-height: 1.5; }
+/* 提示条里的按钮，和别处的按钮一个形状 */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] { @apply rounded-drop; }
 /* 提示条像一滴水落下来，摊开 */
 @keyframes toast-drop { from { scale: 0.3 0.8; border-radius: 40px; } }
 /* 弯边只画在底色上，不裁整条：几条叠在一起时，中间的缝还要能接住鼠标；整条加蒙版在 Safari 里边角会发毛。影子画在外面，跟着弯边走 */

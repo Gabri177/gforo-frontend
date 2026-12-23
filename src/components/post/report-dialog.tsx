@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Flag } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ export function ReportDialog({ kind, id, open, onOpenChange }: Props) {
     toast.success(t.report.done);
   });
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title={kind === "message" ? t.report.message : t.report.title} className="max-w-md">
+    <Modal open={open} onOpenChange={onOpenChange} title={kind === "message" ? t.report.message : t.report.title} icon={Flag} tone={8} className="max-w-md">
       <form onSubmit={(event) => { event.preventDefault(); send(); }} className="space-y-4">
         {kind === "message" && <p className="-mt-1 text-sm text-muted">{t.report.messageNote}</p>}
         <div role="radiogroup" aria-label={t.report.pick} className="flex flex-wrap gap-2">

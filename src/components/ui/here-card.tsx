@@ -29,7 +29,7 @@ export function HereCard({ open, onClose, from, title, ...inside }: Props) {
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="veil fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="veil fixed inset-0 z-50" />
         <Dialog.Content aria-describedby={undefined} onInteractOutside={keepOpenForToast}
           onOpenAutoFocus={(event) => { event.preventDefault(); (event.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-reading]")?.focus({ preventScroll: true }); }}
           onCloseAutoFocus={(event) => { event.preventDefault(); if (from.current.element?.isConnected) from.current.element.focus({ preventScroll: true }); }}

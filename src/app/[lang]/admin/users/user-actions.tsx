@@ -7,8 +7,7 @@ import { DropdownMenu } from "radix-ui";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BrickIcon } from "@/components/brick/brick-icon";
-import { menuItemStyles, menuStyles } from "@/components/shell/account-menu";
-import { iconButtonStyles } from "@/components/shell/styles";
+import { iconButtonStyles, menuItemStyles, menuStyles } from "@/components/shell/styles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -71,10 +70,10 @@ export function UserActions({ person, rights, boards, awards }: { person: Person
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      <Modal open={open === "role"} onOpenChange={(next) => !next && close()} title={`${t.admin.changeRole}: ${person.name}`} className="max-w-md"><RoleForm person={person} boards={boards} appointAdmin={rights.appointAdmin} onDone={close} /></Modal>
-      <Modal open={open === "bricks"} onOpenChange={(next) => !next && close()} title={t.bricks.tipTo(person.name)} className="max-w-md"><GrantForm userId={person.id} onDone={close} /></Modal>
-      <Modal open={open === "titles"} onOpenChange={(next) => !next && close()} title={t.titleAdmin.titlesOf(person.name)} className="max-w-md"><PersonTitles person={person} awards={awards} /></Modal>
-      <ConfirmDialog open={open === "disable"} onOpenChange={(next) => !next && close()} pending={pending} onConfirm={() => act(setUserActive(person.id, false), t.admin.disabledToast)} title={t.admin.disableTitle(person.name)} body={t.admin.disableBody} action={t.admin.disable} />
+      <Modal open={open === "role"} onOpenChange={(next) => !next && close()} title={`${t.admin.changeRole}: ${person.name}`} icon={ShieldCheck} tone={5} className="max-w-md"><RoleForm person={person} boards={boards} appointAdmin={rights.appointAdmin} onDone={close} /></Modal>
+      <Modal open={open === "bricks"} onOpenChange={(next) => !next && close()} title={t.bricks.tipTo(person.name)} icon={BrickIcon} className="max-w-md"><GrantForm userId={person.id} onDone={close} /></Modal>
+      <Modal open={open === "titles"} onOpenChange={(next) => !next && close()} title={t.titleAdmin.titlesOf(person.name)} icon={Award} tone={2} className="max-w-md"><PersonTitles person={person} awards={awards} /></Modal>
+      <ConfirmDialog open={open === "disable"} onOpenChange={(next) => !next && close()} pending={pending} onConfirm={() => act(setUserActive(person.id, false), t.admin.disabledToast)} icon={Ban} title={t.admin.disableTitle(person.name)} body={t.admin.disableBody} action={t.admin.disable} />
     </>
   );
 }

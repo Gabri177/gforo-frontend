@@ -1,19 +1,20 @@
 "use client";
 
-import { Send } from "lucide-react";
+import { Mailbox, Send } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo, useState, useTransition, type FormEvent } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Choose } from "@/components/ui/choose";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { useActionError } from "@/components/use-action-error";
 import { saveMailSettings, sendTestMail } from "@/lib/actions/mail";
 import type { MailEncryption, MailSettings } from "@/lib/api/types";
 import { attempt } from "@/lib/attempt";
 import { useDictionary } from "@/lib/i18n/client";
-import { Heading } from "../../heading";
+import { Heading } from "@/components/ui/heading";
 
 const PRESETS: { name: string; host: string; port: string; encryption: MailEncryption }[] = [
   { name: "Gmail", host: "smtp.gmail.com", port: "587", encryption: "STARTTLS" },
@@ -60,6 +61,7 @@ export function MailSettingsForm({ settings }: { settings: MailSettings }) {
 
   return (
     <form onSubmit={submit} noValidate autoComplete="off" className="panel space-y-5 p-5 sm:p-7">
+      <Heading icon={Mailbox} tone={7}>{t.mail.accountHeading}</Heading>
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 text-sm font-bold">{t.mail.preset}</span>
         {PRESETS.map((preset) => (
@@ -74,11 +76,7 @@ export function MailSettingsForm({ settings }: { settings: MailSettings }) {
           <Input id="mail-port" inputMode="numeric" aria-invalid={!!errors.port} {...register("port")} />
         </Field>
         <Field id="mail-encryption" label={t.mail.encryption}>
-          <Select id="mail-encryption" {...register("encryption")}>
-            <option value="STARTTLS">STARTTLS</option>
-            <option value="SSL">SSL / TLS</option>
-            <option value="NONE">{t.mail.none}</option>
-          </Select>
+          <Controller control={control} name="encryption" render={({ field }) => <Choose id="mail-encryption" value={field.value} onChange={field.onChange} options={[{ value: "STARTTLS", label: "STARTTLS" }, { value: "SSL", label: "SSL / TLS" }, { value: "NONE", label: t.mail.none }]} />} />
         </Field>
       </div>
       <Field id="mail-username" label={t.mail.username} error={errors.username?.message}>

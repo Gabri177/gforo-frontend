@@ -16,7 +16,7 @@ import type { CommunitySettings } from "@/lib/api/types";
 import { attempt } from "@/lib/attempt";
 import { BUILT_IN, COMMUNITY_LIMITS } from "@/lib/community";
 import { useDictionary, useLang } from "@/lib/i18n/client";
-import { Heading } from "../heading";
+import { Heading } from "@/components/ui/heading";
 
 export function CommunityForm({ settings }: { settings: CommunitySettings }) {
   const t = useDictionary();

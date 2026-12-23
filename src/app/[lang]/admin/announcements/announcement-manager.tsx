@@ -102,7 +102,7 @@ export function AnnouncementManager({ items }: { items: AnnouncementItem[] }) {
           <Announcements items={shown} place="aside" />
         </aside>
       )}
-      <Modal open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)} title={editing ? t.announcementAdmin.edit : t.announcementAdmin.add} className="max-w-xl">
+      <Modal open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)} title={editing ? t.announcementAdmin.edit : t.announcementAdmin.add} icon={Megaphone} tone={4} className="max-w-xl">
         <AnnouncementForm item={editing ?? null} onDone={() => setEditing(undefined)} />
       </Modal>
       <ConfirmDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)} pending={pending} onConfirm={remove} action={t.thread.delete} title={t.announcementAdmin.removeTitle} body={`${removing?.title ?? ""}\n${t.announcementAdmin.removeBody}`} />

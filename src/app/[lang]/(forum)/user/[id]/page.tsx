@@ -2,6 +2,7 @@ import { Award, Ban, CalendarDays, ChevronRight, FileText, Heart, MessageCircle,
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Heading } from "@/components/ui/heading";
 import { Feed, FeedSkeleton, feedStyles, SortTabs } from "@/components/post/feed";
 import { BadgeShelf } from "@/components/ui/badge-shelf";
 import { Empty } from "@/components/ui/empty";
@@ -58,7 +59,7 @@ async function UserView({ params, searchParams }: Props) {
       <ProfileCard profile={profile} own={own} />
       {own
         ? <SortTabs items={[{ href: base, label: t.user.posts, active: !replies, icon: FileText }, { href: `${base}?tab=replies`, label: t.user.replies, active: replies, icon: MessageCircle }]} />
-        : <h2 className="flex items-center gap-2 px-1 pt-1 text-lg font-bold"><FileText className="size-5 text-muted" aria-hidden />{t.user.posts}</h2>}
+        : <Heading icon={FileText} tone={3} className="px-1 pt-1">{t.user.posts}</Heading>}
       {replies
         ? <MyReplies page={page} href={href} />
         : <Feed data={await getUserPosts(profile.id, page)} page={page} href={href} showBoard showHidden empty={{ text: t.user.noPosts, href: own ? "/new" : null }} />}
@@ -110,7 +111,7 @@ async function ProfileCard({ profile, own }: { profile: Profile; own: boolean })
       {badges.length > 0 && (
         <div className="mt-5">
           <hr className="ripple-line mb-3" />
-          <h2 className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-muted"><Award className="size-4.5" aria-hidden />{t.user.badges}</h2>
+          <Heading icon={Award} tone={2} className="mb-2">{t.user.badges}</Heading>
           <BadgeShelf titles={badges} worn={hasTitle(profile.title) ? profile.title.id : null} />
         </div>
       )}

@@ -11,7 +11,7 @@ const zh = {
   site: { name: "Gforo", tagline: "按楼层说话的论坛" },
   nav: {
     favorites: "我的收藏", rules: "社区规则", privacy: "隐私说明", noticeOffline: "没打开，请检查网络后再试。",
-    home: "首页", allPosts: "全部帖子", allBoards: "全部板块", boards: "板块", main: "主导航", search: "搜索", newPost: "发帖", login: "登录", logout: "退出登录", loggedOut: "已经退出登录",
+    home: "首页", allPosts: "全部帖子", allBoards: "全部板块", boards: "板块", main: "主导航", nothing: "没有找到", search: "搜索", newPost: "发帖", login: "登录", logout: "退出登录", loggedOut: "已经退出登录",
     theme: "切换深色或浅色", light: "浅色模式", dark: "深色模式", back: "返回", menu: "更多", me: "我", profile: "我的主页", settings: "账号设置", notifications: "通知", messages: "私信", inbox: "消息", unread: (n: number) => `${n} 条未读消息`, language: "Switch to English", languageShort: "EN",
     skip: "跳到正文", close: "关闭", account: "账号菜单", hot: "大家都在赞", bricks: "我的砖", files: "我的文件", admin: "管理后台",
   },
@@ -125,7 +125,7 @@ const zh = {
   },
   mail: {
     heading: "邮箱设置", intro: "论坛用这个邮箱发送注册验证码和找回密码邮件。保存后立即生效，不用重启。",
-    preset: "常用邮箱", host: "SMTP 服务器", port: "端口", encryption: "加密方式", username: "发件账号", password: "密码或授权码",
+    accountHeading: "发件邮箱", preset: "常用邮箱", host: "SMTP 服务器", port: "端口", encryption: "加密方式", username: "发件账号", password: "密码或授权码",
     passwordSet: "已保存，留空则不修改", passwordUnset: "还没有设置",
     passwordHint: "Gmail 要用应用专用密码，QQ 和 163 要用授权码，都不是登录密码。密码加密保存，这里不会再显示。",
     passwordAgain: "改了服务器、端口、加密方式或账号，需要重新输入密码。",
@@ -235,7 +235,7 @@ const zh = {
     disable: "停用账号", disableTitle: (name: string) => `停用“${name}”？`, disableBody: "对方会马上退出，也不能再登录。发过的内容还在，随时可以恢复。", disabledToast: "已停用", enable: "恢复账号", enabledToast: "已恢复", signOut: "让所有设备退出", signedOut: "已退出所有设备", grant: "发砖", more: "更多操作",
     bricksIntro: "发给一个人，或者发给所有人。对方会收到通知，明细里也能看到原因。", toEveryone: "发给所有人", toOne: "只发给一个人", amount: "几块", amountHint: "填负数就是收回，最多收到 0。", reason: "原因", reasonHint: "比如：中秋活动奖励", grantIt: "发放", granted: (people: number, amount: number) => `已发给 ${people} 人，每人 ${amount} 块`, changed: (n: number) => (n >= 0 ? `发了 ${n} 块砖` : `收回了 ${-n} 块砖`), confirmAll: (n: number) => `每个人都发 ${n} 块？`, confirmAllBody: "包括很久没来的人。发出去以后不能一次撤回。", recent: "最近发过的", noGrants: "还没有发过。", everyone: (n: number) => `所有人（${n} 人）`,
     goal: "建一个新板块要多少块砖", goalHint: (person: number) => `每人最多添五分之一，也就是 ${person} 块，所以至少要 5 个人支持。改了只影响以后的提议。`, goalSaved: "已保存", goalRange: "要在 50 到 100000 之间",
-    broadcastIntro: "所有人都会在通知里看到，比如维护时间、新规则。", send: "发出去", sent: "已经发给所有人了", confirmSend: "发给所有人？", noBroadcasts: "还没有群发过。", takeBack: "撤回", takeBackTitle: "撤回这条通知？", takeBackBody: "所有人的通知里都不再显示。", takenBack: "已撤回", content: "内容",
+    writeOne: "写一条通知", broadcastIntro: "所有人都会在通知里看到，比如维护时间、新规则。", send: "发出去", sent: "已经发给所有人了", confirmSend: "发给所有人？", noBroadcasts: "还没有群发过。", takeBack: "撤回", takeBackTitle: "撤回这条通知？", takeBackBody: "所有人的通知里都不再显示。", takenBack: "已撤回", content: "内容",
     pin: "置顶", unpin: "取消置顶", feature: "设为精华", unfeature: "取消精华", pinned: "已置顶", unpinned: "已取消置顶", featured: "已设为精华", unfeatured: "已取消精华",
   },
   errors: {
@@ -270,7 +270,7 @@ const en: Dictionary = {
   site: { name: "Gforo", tagline: "A forum with floors" },
   nav: {
     favorites: "My favorites", rules: "Community rules", privacy: "Privacy", noticeOffline: "Couldn't open this. Check your connection and try again.",
-    home: "Home", allPosts: "All posts", allBoards: "All boards", boards: "Boards", main: "Main", search: "Search", newPost: "New post", login: "Log in", logout: "Log out", loggedOut: "You are logged out",
+    home: "Home", allPosts: "All posts", allBoards: "All boards", boards: "Boards", main: "Main", nothing: "Nothing found", search: "Search", newPost: "New post", login: "Log in", logout: "Log out", loggedOut: "You are logged out",
     theme: "Switch light or dark", light: "Light mode", dark: "Dark mode", back: "Back", menu: "More", me: "Me", profile: "My profile", settings: "Settings", notifications: "Notifications", messages: "Messages", inbox: "Inbox", unread: (n) => `${n} unread`, language: "切换到中文", languageShort: "中",
     skip: "Skip to content", close: "Close", account: "Account menu", hot: "Most liked", bricks: "My bricks", files: "My files", admin: "Admin",
   },
@@ -382,7 +382,7 @@ const en: Dictionary = {
   },
   mail: {
     heading: "Mail settings", intro: "The forum sends sign-up codes and password resets from this account. Changes apply as soon as you save.",
-    preset: "Common providers", host: "SMTP server", port: "Port", encryption: "Encryption", username: "Account", password: "Password or app code",
+    accountHeading: "Sending account", preset: "Common providers", host: "SMTP server", port: "Port", encryption: "Encryption", username: "Account", password: "Password or app code",
     passwordSet: "Saved. Leave blank to keep it", passwordUnset: "Not set yet",
     passwordHint: "Gmail needs an app password; QQ and 163 need an authorization code. Neither is your login password. It is stored encrypted and never shown again.",
     passwordAgain: "Enter the password again when you change the server, port, encryption or account.",
@@ -492,7 +492,7 @@ const en: Dictionary = {
     disable: "Disable account", disableTitle: (name) => `Disable “${name}”?`, disableBody: "They'll be signed out right away and can't log in. What they wrote stays, and you can undo this any time.", disabledToast: "Account disabled", enable: "Restore account", enabledToast: "Account restored", signOut: "Sign out everywhere", signedOut: "Signed out everywhere", grant: "Give bricks", more: "More actions",
     bricksIntro: "Give to one person or to everyone. They get a notification, and the reason shows in their history.", toEveryone: "Give to everyone", toOne: "Give to one person", amount: "How many", amountHint: "Use a negative number to take bricks back, down to 0.", reason: "Reason", reasonHint: "For example: holiday event", grantIt: "Give", granted: (people, amount) => `Gave ${amount} each to ${people} people`, changed: (n) => (n >= 0 ? `Gave ${n} bricks` : `Took back ${-n} bricks`), confirmAll: (n) => `Give everyone ${n} bricks?`, confirmAllBody: "This includes people who haven't visited in a long time. You can't undo it in one go.", recent: "Recent", noGrants: "Nothing given yet.", everyone: (n) => `Everyone (${n} people)`,
     goal: "Bricks needed for a new board", goalHint: (person) => `One person can add at most a fifth, so ${person}. That means at least 5 supporters. Only affects new proposals.`, goalSaved: "Saved", goalRange: "Use 50 to 100000",
-    broadcastIntro: "Everyone sees it in their notifications. Good for downtime or new rules.", send: "Send", sent: "Sent to everyone", confirmSend: "Send to everyone?", noBroadcasts: "Nothing sent yet.", takeBack: "Take back", takeBackTitle: "Take this back?", takeBackBody: "It will disappear from everyone's notifications.", takenBack: "Taken back", content: "Message",
+    writeOne: "Write a notification", broadcastIntro: "Everyone sees it in their notifications. Good for downtime or new rules.", send: "Send", sent: "Sent to everyone", confirmSend: "Send to everyone?", noBroadcasts: "Nothing sent yet.", takeBack: "Take back", takeBackTitle: "Take this back?", takeBackBody: "It will disappear from everyone's notifications.", takenBack: "Taken back", content: "Message",
     pin: "Pin", unpin: "Unpin", feature: "Feature", unfeature: "Unfeature", pinned: "Pinned", unpinned: "Unpinned", featured: "Featured", unfeatured: "No longer featured",
   },
   errors: {

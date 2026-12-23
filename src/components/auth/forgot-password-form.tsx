@@ -1,9 +1,11 @@
 "use client";
 
+import { KeyRound, LockKeyhole } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Mark } from "@/components/ui/mark";
 import { AuthDone } from "@/components/auth/done";
 import { CAPTCHA_ERRORS, CaptchaField, EMAIL_CODE_ERRORS, EmailCodeInput, PasswordInput, useCaptcha } from "@/components/auth/fields";
 import { AuthHeading } from "@/components/auth/heading";
@@ -68,7 +70,7 @@ export function ForgotPasswordForm({ next, initialCaptcha }: { next: string; ini
 
   return (
     <>
-      <AuthHeading title={t.forgot.heading} intro={t.forgot.intro} />
+      <AuthHeading mark={<Mark icon={KeyRound} tone={6} className="size-11" />} title={t.forgot.heading} intro={t.forgot.intro} />
       <form method="post" onSubmit={submit} noValidate className="space-y-5">
         <FormError message={errors.root?.message} />
         <Field id={`${id}-email`} label={t.register.email} error={errors.email?.message}>
@@ -102,7 +104,7 @@ function ResetForm({ email, onDone, onResend }: { email: string; onDone: () => v
 
   return (
     <>
-      <AuthHeading title={t.forgot.resetHeading} intro={t.forgot.resetIntro(email)} />
+      <AuthHeading mark={<Mark icon={LockKeyhole} tone={6} className="size-11" />} title={t.forgot.resetHeading} intro={t.forgot.resetIntro(email)} />
       <form method="post" onSubmit={submit} noValidate className="space-y-5">
         <FormError message={errors.root?.message} />
         <Field id="reset-code" label={t.register.code} hint={!errors.code && t.register.codeHint} error={errors.code?.message}>
