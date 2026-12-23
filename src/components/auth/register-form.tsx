@@ -20,11 +20,11 @@ import { ActivateForm } from "./activate-form";
 const USERNAME_ERRORS = [40022, 40037];
 const EMAIL_ERRORS = [40023, 40035, 40036];
 
-export function RegisterForm({ next, initialCaptcha, initialAvatar }: { next: string; initialCaptcha?: Captcha | null; initialAvatar?: number }) {
+export function RegisterForm({ next, initialCaptcha, initialAvatar }: { next: string; initialCaptcha?: Captcha; initialAvatar?: number }) {
   const t = useDictionary();
   const id = useId();
   const place = usePlace();
-  const { captcha, captchaId, loading, reload } = useCaptcha(initialCaptcha);
+  const { captcha, captchaId, loading, wait, reload } = useCaptcha(initialCaptcha);
   const [own, setOwn] = useState(initialAvatar ?? 1);
   // 在原地登录的卡片里，头像就是水面上的那只小动物
   const [avatar, setAvatar] = place ? [place.avatar, place.setAvatar] : [own, setOwn];
@@ -41,8 +41,8 @@ export function RegisterForm({ next, initialCaptcha, initialAvatar }: { next: st
     defaultValues: { username: "", email: "", password: "", verCode: "" },
   });
 
-  const loadCaptcha = async () => {
-    await reload();
+  const loadCaptcha = async (used = false) => {
+    await reload(used);
     resetField("verCode");
   };
 
@@ -50,7 +50,7 @@ export function RegisterForm({ next, initialCaptcha, initialAvatar }: { next: st
     const result = await attempt(registerAccount({ ...values, captchaId, avatar }));
     if (result.ok) return setSentTo({ email: values.email, username: values.username, password: values.password });
     // 断网时没发出去，验证码还能用
-    if (result.code !== OFFLINE) await loadCaptcha();
+    if (result.code !== OFFLINE) await loadCaptcha(true);
     const field = CAPTCHA_ERRORS.includes(result.code) ? "verCode" : USERNAME_ERRORS.includes(result.code) ? "username" : EMAIL_ERRORS.includes(result.code) ? "email" : "root";
     setError(field, { message: errorText(t, result.code, result.detail) }, { shouldFocus: field !== "root" });
   }));
@@ -64,7 +64,7 @@ export function RegisterForm({ next, initialCaptcha, initialAvatar }: { next: st
         title={t.register.checkHeading}
         intro={t.register.checkIntro(sentTo.email)}
         onBack={() => startTransition(async () => {
-          await loadCaptcha();
+          await loadCaptcha(true);
           setSentTo(null);
         })}
       />
@@ -86,7 +86,7 @@ export function RegisterForm({ next, initialCaptcha, initialAvatar }: { next: st
         <Field id={`${id}-password`} label={t.login.password} hint={!errors.password && t.register.passwordHint} error={errors.password?.message}>
           <PasswordInput id={`${id}-password`} autoComplete="new-password" aria-invalid={!!errors.password} aria-describedby={errors.password ? `${id}-password-error` : `${id}-password-hint`} {...register("password")} />
         </Field>
-        <CaptchaField captcha={captcha} loading={loading} error={errors.verCode?.message} onRefresh={loadCaptcha} {...register("verCode")} />
+        <CaptchaField captcha={captcha} loading={loading} wait={wait} error={errors.verCode?.message} onRefresh={() => loadCaptcha()} {...register("verCode")} />
         <Button type="submit" variant="signal" size="lg" pending={pending} className="w-full">{pending ? t.register.submitting : t.register.submit}</Button>
         <p className="text-center text-[13px] text-muted">{t.register.agree[0]}<a href="/rules" target="_blank" className="font-semibold text-link hover:underline">{t.nav.rules}</a>{t.register.agree[1]}<a href="/privacy" target="_blank" className="font-semibold text-link hover:underline">{t.nav.privacy}</a>{t.register.agree[2]}</p>
       </form>

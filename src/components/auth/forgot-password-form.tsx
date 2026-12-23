@@ -17,10 +17,10 @@ import { errorText } from "@/lib/i18n/dictionaries";
 
 const USER_NOT_FOUND = 40003;
 
-export function ForgotPasswordForm({ next, initialCaptcha }: { next: string; initialCaptcha?: Captcha | null }) {
+export function ForgotPasswordForm({ next, initialCaptcha }: { next: string; initialCaptcha?: Captcha }) {
   const t = useDictionary();
   const id = useId();
-  const { captcha, captchaId, loading, reload } = useCaptcha(initialCaptcha);
+  const { captcha, captchaId, loading, wait, reload } = useCaptcha(initialCaptcha);
   const [step, setStep] = useState<"request" | "reset" | "done">("request");
   const [sentTo, setSentTo] = useState("");
   const [pending, startTransition] = useTransition();
@@ -33,8 +33,8 @@ export function ForgotPasswordForm({ next, initialCaptcha }: { next: string; ini
     defaultValues: { email: "", verCode: "" },
   });
 
-  const loadCaptcha = async () => {
-    await reload();
+  const loadCaptcha = async (used = false) => {
+    await reload(used);
     resetField("verCode");
   };
 
@@ -46,7 +46,7 @@ export function ForgotPasswordForm({ next, initialCaptcha }: { next: string; ini
       return;
     }
     // 断网时没发出去，验证码还能用
-    if (result.code !== OFFLINE) await loadCaptcha();
+    if (result.code !== OFFLINE) await loadCaptcha(true);
     const field = CAPTCHA_ERRORS.includes(result.code) ? "verCode" : result.code === USER_NOT_FOUND ? "email" : "root";
     setError(field, { message: result.code === USER_NOT_FOUND ? t.forgot.noAccount : errorText(t, result.code, result.detail) }, { shouldFocus: field !== "root" });
   }));
@@ -59,7 +59,7 @@ export function ForgotPasswordForm({ next, initialCaptcha }: { next: string; ini
         email={sentTo}
         onDone={() => setStep("done")}
         onResend={() => startTransition(async () => {
-          await loadCaptcha();
+          await loadCaptcha(true);
           setStep("request");
         })}
       />
@@ -74,7 +74,7 @@ export function ForgotPasswordForm({ next, initialCaptcha }: { next: string; ini
         <Field id={`${id}-email`} label={t.register.email} error={errors.email?.message}>
           <Input id={`${id}-email`} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} aria-invalid={!!errors.email} aria-describedby={errors.email && `${id}-email-error`} {...register("email")} />
         </Field>
-        <CaptchaField captcha={captcha} loading={loading} error={errors.verCode?.message} onRefresh={loadCaptcha} {...register("verCode")} />
+        <CaptchaField captcha={captcha} loading={loading} wait={wait} error={errors.verCode?.message} onRefresh={() => loadCaptcha()} {...register("verCode")} />
         <div className="flex gap-3 pt-1">
           <Button type="submit" variant="signal" size="lg" pending={pending} className="flex-1">{pending ? t.forgot.submitting : t.forgot.submit}</Button>
           <AuthLink to="login" next={next} className={buttonStyles({ size: "lg" })}>{t.forgot.back}</AuthLink>

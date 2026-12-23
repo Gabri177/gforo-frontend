@@ -8,6 +8,7 @@ import type { BoardOrder, FeedOrder } from "../feed";
 import { FLOORS_PER_PAGE } from "../floors";
 import { COOKIE, type Session } from "../session";
 import { ApiError, callBackend, CODE } from "./backend";
+import { getVisitor } from "./visitor";
 import type { Announcement, Author, Board, Category, CommunitySettings, CurrentUser, FollowState, MailSettings, ManagedBoard, MyReplyPage, NoticePage, PostPage, PostSummary, Profile, ReplyHits, Statistics, Thread } from "./types";
 
 export const FEED_TAG = "feed";
@@ -61,11 +62,11 @@ export async function requestTime(): Promise<number> {
 
 type Cached = { revalidate: number; tags?: string[] };
 /** 对所有人都一样的内容，在服务器上也缓存一小会儿。 */
-async function sharedOutcome<T>(path: string, next: Cached): Promise<Outcome<T>> {
+async function sharedOutcome<T>(path: string, next: Cached, visitor?: string): Promise<Outcome<T>> {
   "use cache: private";
-  return settle(callBackend<T>(path, { next }));
+  return settle(callBackend<T>(path, { next, visitor }));
 }
-const shared = async <T>(path: string, next: Cached): Promise<T> => open(await sharedOutcome<T>(path, next));
+const shared = async <T>(path: string, next: Cached, visitor?: string): Promise<T> => open(await sharedOutcome<T>(path, next, visitor));
 
 /** 全部板块，热闹的排前面。 */
 export const getBoards = cache(async (): Promise<Board[]> => {
@@ -92,7 +93,7 @@ export const getCategories = cache(async (): Promise<Category[]> => {
 export const getHotPosts = (limit = 8): Promise<PostSummary[]> => shared(`/post/ranking/top-liked?limit=${limit}`, { revalidate: 60, tags: [FEED_TAG] });
 
 export async function searchPosts(keyword: string, page: number): Promise<PostPage> {
-  const data = await shared<PostPage>(`/post/search?keyword=${encodeURIComponent(keyword)}&currentPage=${page}&pageSize=${PAGE_SIZE}`, { revalidate: 20, tags: [FEED_TAG] });
+  const data = await shared<PostPage>(`/post/search?keyword=${encodeURIComponent(keyword)}&currentPage=${page}&pageSize=${PAGE_SIZE}`, { revalidate: 20, tags: [FEED_TAG] }, await getVisitor());
   // 后端用 Elasticsearch 时，会在命中的词外面加 <em>，这里按纯文字显示。
   const plain = (text: string) => text.replace(/<\/?em>/g, "");
   return {
@@ -208,8 +209,8 @@ export const getFollowState = async (id: number): Promise<FollowState> => callBa
 
 export const getFavorites = async (page: number): Promise<PostPage> => callBackend(`/favorite?currentPage=${page}&pageSize=${PAGE_SIZE}`, { session: await getSession() });
 
-export const searchReplies = (keyword: string, page: number): Promise<ReplyHits> =>
-  shared(`/comment/search?${new URLSearchParams({ keyword, currentPage: String(page), pageSize: String(PAGE_SIZE) })}`, { revalidate: 20, tags: [FEED_TAG] });
+export const searchReplies = async (keyword: string, page: number): Promise<ReplyHits> =>
+  shared(`/comment/search?${new URLSearchParams({ keyword, currentPage: String(page), pageSize: String(PAGE_SIZE) })}`, { revalidate: 20, tags: [FEED_TAG] }, await getVisitor());
 
 /** 站长写的社区规则或隐私说明。没写过时 content 是空的，显示网站自带的那一份。 */
 export const getCommunityPage = (name: "rules" | "privacy"): Promise<{ content: string; updateTime: string | null }> => shared(`/community/page/${name}`, { revalidate: 60, tags: [LAYOUT_TAG] });

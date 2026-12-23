@@ -30,7 +30,7 @@ async function RegisterPanel({ searchParams }: Pick<PageProps<"/[lang]/register"
   const next = safeNext(query.next);
   if (user) redirect(next);
   const captcha = await newCaptcha();
-  const initialCaptcha = captcha.ok ? captcha.data : null;
+  const initialCaptcha = captcha.ok ? captcha.data : undefined;
   // key 的作用见登录页
   return <RegisterForm key={initialCaptcha?.captchaId} next={next} initialCaptcha={initialCaptcha} initialAvatar={randomAvatar()} />;
 }

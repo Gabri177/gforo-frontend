@@ -74,6 +74,7 @@ npm run lint
 - 正文里单独一行的 B 站、YouTube 网址会变成播放卡片（`src/lib/video-links.ts`），点了才去连对方网站。
 - 投票：写的时候在 `components/editor/poll-editor.tsx`，看和投在 `components/post/poll-box.tsx`，规则在 `src/lib/poll.ts`。没登录时点选项，登录完会直接投上：选了哪几个放在链接的 `data-detail` 里（`src/lib/intent.ts`）。
 - @人：`components/editor/mention.tsx`。用拼音打字时也要能列出人名，点人时要先让输入法收尾；iPhone 的 Safari 里，只有拦 `mousedown` 光标才不会丢。改完要在 iPhone 上用拼音键盘试一遍。
+- 限次数：规则都在后端的 `RequestLimits.java`。没登录时按访客的网络地址算，所以登录、验证码、搜索这类接口要带上 `visitor: await getVisitor()`，漏了的话所有访客会被当成同一个人。网站前面的代理要写 `X-Forwarded-For`（nginx 用 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`）。超了会收到错误码 `70036` 和要等的秒数，用 `errorText(t, code, detail)` 就会显示出来。
 - 社区规则和隐私说明：自带的文字在 `src/lib/community.ts`，后台“社区”里改过就用改过的。限制发言次数和屏蔽词也在那一页。
 - 手机和电脑推送：`public/sw.js` 收，`components/inbox/push.tsx` 开关。只有 HTTPS（或 localhost）能用；iPhone 要先把网站添加到主屏幕。钥匙由后端自己生成。
 - 文案都在 `src/lib/i18n/dictionaries.ts`，中英文键名一致，漏写会报类型错误。

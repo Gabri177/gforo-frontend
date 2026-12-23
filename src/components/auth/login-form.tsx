@@ -16,13 +16,13 @@ import { useDictionary } from "@/lib/i18n/client";
 import { errorText } from "@/lib/i18n/dictionaries";
 
 /** initialCaptcha 不填时自己去取，见 useCaptcha。 */
-export function LoginForm({ next, initialCaptcha }: { next: string; initialCaptcha?: Captcha | null }) {
+export function LoginForm({ next, initialCaptcha }: { next: string; initialCaptcha?: Captcha }) {
   const t = useDictionary();
   const id = useId();
   const place = usePlace();
   const entered = useEntered(next);
   const back = useBack();
-  const { captcha, captchaId, loading, reload } = useCaptcha(initialCaptcha);
+  const { captcha, captchaId, loading, wait, reload } = useCaptcha(initialCaptcha);
   const [pending, startLogin] = useTransition();
   const schema = useMemo(() => z.object({
     username: z.string().trim().min(6, t.validation.length(6, 20)).max(20, t.validation.length(6, 20)),
@@ -34,8 +34,8 @@ export function LoginForm({ next, initialCaptcha }: { next: string; initialCaptc
     defaultValues: { username: "", password: "", verCode: "" },
   });
 
-  const loadCaptcha = async () => {
-    await reload();
+  const loadCaptcha = async (used = false) => {
+    await reload(used);
     resetField("verCode");
   };
 
@@ -46,12 +46,12 @@ export function LoginForm({ next, initialCaptcha }: { next: string; initialCaptc
       return entered();
     }
     // 断网时没发出去，验证码还能用
-    if (result.code !== OFFLINE) await loadCaptcha();
+    if (result.code !== OFFLINE) await loadCaptcha(true);
     if (CAPTCHA_ERRORS.includes(result.code)) {
-      setError("verCode", { message: errorText(t, result.code) });
+      setError("verCode", { message: errorText(t, result.code, result.detail) });
       setFocus("verCode");
     } else {
-      setError("root", { message: errorText(t, result.code) });
+      setError("root", { message: errorText(t, result.code, result.detail) });
     }
   }));
 
@@ -65,7 +65,7 @@ export function LoginForm({ next, initialCaptcha }: { next: string; initialCaptc
       <Field id={`${id}-password`} label={t.login.password} error={errors.password?.message}>
         <PasswordInput id={`${id}-password`} autoComplete="current-password" aria-invalid={!!errors.password} aria-describedby={errors.password && `${id}-password-error`} {...register("password")} />
       </Field>
-      <CaptchaField captcha={captcha} loading={loading} error={errors.verCode?.message} onRefresh={loadCaptcha} {...register("verCode")} />
+      <CaptchaField captcha={captcha} loading={loading} wait={wait} error={errors.verCode?.message} onRefresh={() => loadCaptcha()} {...register("verCode")} />
       <div className="flex gap-3 pt-1">
         <Button type="submit" variant="signal" size="lg" pending={pending || place?.leaving} className="flex-1">{pending ? t.login.submitting : t.login.submit}</Button>
         {!place && <Link href="/" onClick={(event) => { event.preventDefault(); back(); }} className={buttonStyles({ size: "lg" })}>{t.login.back}</Link>}

@@ -28,14 +28,17 @@ type Options = {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   session?: Session | null;
+  /** 没登录也能用、但限次数的接口要带上，见 getVisitor */
+  visitor?: string;
   timeoutMs?: number;
   next?: { revalidate?: number; tags?: string[] };
 };
 
 export async function callBackend<T>(path: string, options: Options = {}): Promise<T> {
-  const { method = "GET", body, session, timeoutMs = 10_000, next } = options;
+  const { method = "GET", body, session, visitor, timeoutMs = 10_000, next } = options;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (visitor) headers["X-Forwarded-For"] = visitor;
   if (session) {
     headers.Authorization = `Bearer ${session.access}`;
     headers["gforo-deviceId"] = session.device;

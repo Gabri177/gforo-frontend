@@ -23,7 +23,7 @@ export default async function ForgotPasswordPage({ searchParams }: PageProps<"/[
 async function ForgotPasswordPanel({ searchParams }: Pick<PageProps<"/[lang]/forgot-password">, "searchParams">) {
   await connection();
   const [query, captcha] = await Promise.all([searchParams, newCaptcha()]);
-  const initialCaptcha = captcha.ok ? captcha.data : null;
+  const initialCaptcha = captcha.ok ? captcha.data : undefined;
   // key 的作用见登录页
   return <ForgotPasswordForm key={initialCaptcha?.captchaId} next={safeNext(query.next)} initialCaptcha={initialCaptcha} />;
 }

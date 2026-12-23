@@ -1,5 +1,5 @@
 import "server-only";
-import { freshSession, type ActionResult } from "../actions/run";
+import { failure, freshSession, type ActionResult } from "../actions/run";
 import { TOO_LARGE } from "../files";
 import { API_BASE, CODE } from "./backend";
 
@@ -20,7 +20,7 @@ export async function relay(path: string, { signal, timeout = 60_000, headers, .
     const payload = (await response.json()) as { code: number; data: unknown };
     if (payload.code === 20000) return answer({ ok: true, data: payload.data });
     const expired = payload.code === CODE.accessInvalid || payload.code === CODE.accessExpired || payload.code === CODE.notLoggedIn;
-    return answer({ ok: false, code: payload.code, ...(expired && { session: "expired" as const }) });
+    return answer({ ...failure(payload), ...(expired && { session: "expired" as const }) });
   } catch {
     return answer({ ok: false, code: CODE.unreachable });
   }

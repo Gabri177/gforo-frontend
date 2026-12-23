@@ -18,12 +18,12 @@ export function QuickLogin({ account, next }: { account: Account; next: string }
   const t = useDictionary();
   const place = usePlace();
   const entered = useEntered(next);
-  const { captcha, captchaId, loading, reload } = useCaptcha();
+  const { captcha, captchaId, loading, wait, reload } = useCaptcha();
   const [code, setCode] = useState("");
   const [error, setError] = useState<{ field: "code" | "root"; message: string } | null>(null);
   const [pending, startLogin] = useTransition();
 
-  const load = async () => { await reload(); setCode(""); };
+  const load = async (used = false) => { await reload(used); setCode(""); };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -31,7 +31,7 @@ export function QuickLogin({ account, next }: { account: Account; next: string }
     startLogin(async () => {
       const result = await attempt(login({ username: account.username, password: account.password, captchaId, verCode: code.trim() }));
       if (result.ok) return entered();
-      await load();
+      await load(true);
       setError({ field: CAPTCHA_ERRORS.includes(result.code) ? "code" : "root", message: errorText(t, result.code, result.detail) });
     });
   };
@@ -40,7 +40,7 @@ export function QuickLogin({ account, next }: { account: Account; next: string }
       <AuthHeading title={t.register.doneHeading} intro={t.register.quickIntro} />
       <form method="post" onSubmit={submit} noValidate className="space-y-5">
         <FormError message={error?.field === "root" ? error.message : undefined} />
-        <CaptchaField captcha={captcha} loading={loading} autoFocus value={code} onChange={(event) => setCode(event.target.value)} error={error?.field === "code" ? error.message : undefined} onRefresh={load} />
+        <CaptchaField captcha={captcha} loading={loading} wait={wait} autoFocus value={code} onChange={(event) => setCode(event.target.value)} error={error?.field === "code" ? error.message : undefined} onRefresh={() => load()} />
         <Button type="submit" variant="signal" size="lg" pending={pending || place?.leaving} className="w-full">{t.register.enter}</Button>
         <p className="text-muted"><AuthLink to="login" next={next} className="font-bold text-link hover:underline">{t.register.otherAccount}</AuthLink></p>
       </form>

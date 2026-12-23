@@ -8,7 +8,7 @@ export type ErrorDetail = { seconds?: number; word?: string };
 export type ActionFailure = { ok: false; code: number; session?: "expired"; detail?: ErrorDetail };
 export type ActionResult<T = null> = { ok: true; data: T } | ActionFailure;
 
-export function failure({ code, data }: ApiError): ActionFailure {
+export function failure({ code, data }: Pick<ApiError, "code" | "data">): ActionFailure {
   const { seconds, word } = (data ?? {}) as Record<string, unknown>;
   const detail: ErrorDetail = { ...(typeof seconds === "number" && { seconds }), ...(typeof word === "string" && { word }) };
   return Object.keys(detail).length ? { ok: false, code, detail } : { ok: false, code };

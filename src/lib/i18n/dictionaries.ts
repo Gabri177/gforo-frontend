@@ -90,7 +90,7 @@ const zh = {
   },
   login: {
     heading: "登录", intro: "登录后可以发帖、回复和点赞。", username: "用户名", password: "密码", captcha: "验证码",
-    refreshCaptcha: "换一张验证码", captchaFailed: "验证码加载失败，点击重试", submit: "登录", submitting: "正在登录…",
+    refreshCaptcha: "换一张验证码", captchaFailed: "验证码加载失败，点击重试", captchaWait: (wait: string) => `换得有点快，${wait}后能再换`, captchaSoon: (wait: string) => `换得有点快，${wait}后自动换一张`, submit: "登录", submitting: "正在登录…",
     back: "先逛逛", signedIn: "登录成功", showPassword: "显示密码", hidePassword: "隐藏密码",
     tabs: "登录或注册", forgot: "忘记密码？",
   },
@@ -230,7 +230,7 @@ const zh = {
     title: "页面出错了", body: "没能加载这个页面。", retry: "重试", home: "回到首页",
     notFoundTitle: "没有这一层", notFoundBody: "页面不存在，或者内容已经被删除。",
     unreachable: "连不上论坛服务器，请稍后再试。", offline: "没有发出去，请检查网络后再试。", session: "登录已过期，请重新登录。你写的内容还在这里。",
-    generic: "操作没有成功，请再试一次。", tooFast: (wait: string) => `发得有点快，${wait}后再试`, seconds: (n: number) => (n < 60 ? `${n} 秒` : `${Math.ceil(n / 60)} 分钟`), word: (word: string) => `“${word}”不能发，换个说法吧`,
+    generic: "操作没有成功，请再试一次。", tooFast: (wait: string) => `有点太快了，${wait}后再试`, seconds: (n: number) => (n < 60 ? `${n} 秒` : `${Math.ceil(n / 60)} 分钟`), word: (word: string) => `“${word}”不能发，换个说法吧`,
   },
   validation: {
     required: "这里不能为空", length: (min: number, max: number) => `长度要在 ${min} 到 ${max} 个字符之间`, max: (n: number) => `最多 ${n} 个字符`, between: (min: number, max: number) => `填 ${min} 到 ${max} 之间的整数，不能是 0`,
@@ -247,7 +247,7 @@ const zh = {
     40053: "对方的身份不比你低，你不能改", 70021: "砖不够了", 70022: "这个提议已经不在了", 70023: "这个提议已经结束了", 70024: "已经有人提过这个名字了，去给它添砖吧", 70025: "这个板块已经有了", 70026: "你已经有一个提议了，等它结束再提新的", 70027: "你添的砖已经到上限了", 70028: "不能送给自己",
     70029: "文件太大了", 70030: "这种格式不能传", 70031: "你的空间满了，先到“我的文件”里删掉一些", 70032: "这个文件已经不在了", 70033: "这条举报别人已经处理了",
     70014: "你还没有这个称号", 70016: "这个称号已经不在了", 70017: "自带的称号不能删除", 70034: "已经有叫这个名字的称号了", 70035: "已经有一个等级要这么多经验了",
-    70036: "发得有点快，歇一会儿再试", 70037: "里面有不能发的词，换个说法吧", 70038: "刚刚发过一样的内容了", 70039: "对方拉黑了你，不能这样做", 70040: "你拉黑了对方，要先取消", 70041: "投票已经结束了", 70042: "这个投票已经不在了", 70043: "有两个分类叫同一个名字", 70044: "这个分类已经不在了，刷新一下再试", 70045: "这个浏览器的推送服务不支持",
+    70036: "有点太快了，歇一会儿再试", 70037: "里面有不能发的词，换个说法吧", 70038: "刚刚发过一样的内容了", 70039: "对方拉黑了你，不能这样做", 70040: "你拉黑了对方，要先取消", 70041: "投票已经结束了", 70042: "这个投票已经不在了", 70043: "有两个分类叫同一个名字", 70044: "这个分类已经不在了，刷新一下再试", 70045: "这个浏览器的推送服务不支持",
   } as Record<number, string>,
 };
 
@@ -335,7 +335,7 @@ const en: Dictionary = {
   },
   login: {
     heading: "Log in", intro: "Log in to post, reply and like.", username: "Username", password: "Password", captcha: "Code in the image",
-    refreshCaptcha: "Get a new code", captchaFailed: "The code didn't load. Try again", submit: "Log in", submitting: "Logging in…",
+    refreshCaptcha: "Get a new code", captchaFailed: "The code didn't load. Try again", captchaWait: (wait) => `That was a bit fast. You can get a new one in ${wait}`, captchaSoon: (wait) => `That was a bit fast. A new one comes in ${wait}`, submit: "Log in", submitting: "Logging in…",
     back: "Browse first", signedIn: "You're logged in", showPassword: "Show password", hidePassword: "Hide password",
     tabs: "Log in or sign up", forgot: "Forgot password?",
   },

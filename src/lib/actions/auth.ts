@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { ApiError, callBackend } from "../api/backend";
+import { getVisitor } from "../api/visitor";
 import { AVATAR_COUNT, avatarUrl } from "../avatars";
 import { VISITED_COOKIE } from "../boards";
 import { COOKIE, secondsLeft, sessionCookieOptions } from "../session";
@@ -19,10 +20,12 @@ const fail = (error: unknown): ActionResult<never> => {
 
 export async function newCaptcha(previousId?: string): Promise<ActionResult<Captcha>> {
   try {
+    const captcha = await callBackend<Captcha>("/captcha", { visitor: await getVisitor() });
+    // 拿到新的再扔旧的：换得太快被拦下时，手上那张还能用
     if (previousId && /^[\w-]{1,64}$/.test(previousId)) {
       await callBackend(`/captcha/${previousId}`, { method: "DELETE" }).catch(() => null);
     }
-    return { ok: true, data: await callBackend<Captcha>("/captcha") };
+    return { ok: true, data: captcha };
   } catch (error) {
     return fail(error);
   }
@@ -39,8 +42,8 @@ const invalidInput: ActionResult<never> = { ok: false, code: 40018 };
 const deviceId = async () => (await cookies()).get(COOKIE.device)?.value ?? crypto.randomUUID();
 
 /** 后端按“场景 + 设备”记住验证码已通过，紧接着的那次请求要带同一个设备号。 */
-const passCaptcha = ({ captchaId, verCode }: z.output<typeof captcha>, scene: "login" | "register" | "forget_password", device: string) =>
-  callBackend("/captcha", { method: "POST", body: { verCode, captchaId, scene, symbol: device } });
+const passCaptcha = async ({ captchaId, verCode }: z.output<typeof captcha>, scene: "login" | "register" | "forget_password", device: string) =>
+  callBackend("/captcha", { method: "POST", visitor: await getVisitor(), body: { verCode, captchaId, scene, symbol: device } });
 
 const loginInput = captcha.extend({ username, password });
 
@@ -55,6 +58,7 @@ export async function login(input: z.input<typeof loginInput>): Promise<ActionRe
     await passCaptcha(parsed.data, "login", device);
     const tokens = await callBackend<{ access_token: string; refresh_token: string }>("/auth/login", {
       method: "POST",
+      visitor: await getVisitor(),
       body: { username, password, symbol: device },
     });
     const secure = await isSecureRequest();
@@ -90,7 +94,7 @@ export async function registerAccount(input: z.input<typeof registerInput>): Pro
   const device = await deviceId();
   try {
     await passCaptcha(parsed.data, "register", device);
-    await callBackend("/register", { method: "POST", body: { username, password, email, headerUrl: avatarUrl(avatar), symbol: device } });
+    await callBackend("/register", { method: "POST", visitor: await getVisitor(), body: { username, password, email, headerUrl: avatarUrl(avatar), symbol: device } });
     return { ok: true, data: null };
   } catch (error) {
     return fail(error);
@@ -103,7 +107,7 @@ export async function activateAccount(input: z.input<typeof activateInput>): Pro
   const parsed = activateInput.safeParse(input);
   if (!parsed.success) return invalidInput;
   try {
-    await callBackend("/register/activate", { method: "POST", body: { email: parsed.data.email, sixDigitCaptcha: parsed.data.code } });
+    await callBackend("/register/activate", { method: "POST", visitor: await getVisitor(), body: { email: parsed.data.email, sixDigitCaptcha: parsed.data.code } });
     return { ok: true, data: null };
   } catch (error) {
     return fail(error);
@@ -118,7 +122,7 @@ export async function sendResetCode(input: z.input<typeof resetCodeInput>): Prom
   const device = await deviceId();
   try {
     await passCaptcha(parsed.data, "forget_password", device);
-    await callBackend("/auth/forget-password/send-code", { method: "POST", body: { email: parsed.data.email, symbol: device } });
+    await callBackend("/auth/forget-password/send-code", { method: "POST", visitor: await getVisitor(), body: { email: parsed.data.email, symbol: device } });
     return { ok: true, data: null };
   } catch (error) {
     return fail(error);
@@ -137,8 +141,8 @@ export async function resetPassword(input: z.input<typeof resetInput>): Promise<
   const { email, code, password } = parsed.data;
   const device = await deviceId();
   try {
-    await callBackend(`/auth/forget-password/${code}`, { method: "POST", body: { email, symbol: device } });
-    await callBackend("/auth/forget-password/reset", { method: "POST", body: { email, password, symbol: device } });
+    await callBackend(`/auth/forget-password/${code}`, { method: "POST", visitor: await getVisitor(), body: { email, symbol: device } });
+    await callBackend("/auth/forget-password/reset", { method: "POST", visitor: await getVisitor(), body: { email, password, symbol: device } });
     return { ok: true, data: null };
   } catch (error) {
     return fail(error);

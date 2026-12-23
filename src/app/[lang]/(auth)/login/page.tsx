@@ -33,6 +33,6 @@ async function LoginPanel({ searchParams }: Pick<PageProps<"/[lang]/login">, "se
   if (user) redirect(next);
   const captcha = await newCaptcha();
   // Next 会保留离开过的页面。用新验证码的 id 当 key，再次进来就是新表单，不会拿着过期的验证码。
-  const initialCaptcha = captcha.ok ? captcha.data : null;
+  const initialCaptcha = captcha.ok ? captcha.data : undefined;
   return <LoginForm key={initialCaptcha?.captchaId} next={next} initialCaptcha={initialCaptcha} />;
 }
