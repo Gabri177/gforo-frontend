@@ -44,5 +44,9 @@ npm run lint
 - 图标：标题前用 `Mark`，什么都没有时用 `Empty`（小动物），板块图标按名字自动配（`src/lib/board-icons.ts`）。
 - 传文件：8 MB 以上的一块一块传（`src/lib/upload.ts` → `/file/pieces` → 后端 `/api/file/pieces`），断网后接着传。单个文件能传多大看称号的 `file_mb`（后台“称号”里改），后端 `gforo.files` 里的 `start-file-mb` 是起步，`max-file-mb` 是封顶，总空间是它的 `quota-times` 倍。改封顶时，`src/lib/titles.ts` 里的 `MAX.fileMb` 也要改。
 - 正文里单独一行的 B 站、YouTube 网址会变成播放卡片（`src/lib/video-links.ts`），点了才去连对方网站。
+- 投票：写的时候在 `components/editor/poll-editor.tsx`，看和投在 `components/post/poll-box.tsx`，规则在 `src/lib/poll.ts`。没登录时点选项，登录完会直接投上：选了哪几个放在链接的 `data-detail` 里（`src/lib/intent.ts`）。
+- @人：`components/editor/mention.tsx`。用拼音打字时也要能列出人名，点人时要先让输入法收尾；iPhone 的 Safari 里，只有拦 `mousedown` 光标才不会丢。改完要在 iPhone 上用拼音键盘试一遍。
+- 社区规则和隐私说明：自带的文字在 `src/lib/community.ts`，后台“社区”里改过就用改过的。限制发言次数和屏蔽词也在那一页。
+- 手机和电脑推送：`public/sw.js` 收，`components/inbox/push.tsx` 开关。只有 HTTPS（或 localhost）能用；iPhone 要先把网站添加到主屏幕。钥匙由后端自己生成。
 - 文案都在 `src/lib/i18n/dictionaries.ts`，中英文键名一致，漏写会报类型错误。
 - 颜色和字体在 `src/app/globals.css`，浅色和深色共用一套变量名。

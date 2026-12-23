@@ -6,14 +6,14 @@ import { ApiError, callBackend } from "../api/backend";
 import { AVATAR_COUNT, avatarUrl } from "../avatars";
 import { VISITED_COOKIE } from "../boards";
 import { COOKIE, secondsLeft, sessionCookieOptions } from "../session";
-import { clearSession, isSecureRequest, type ActionResult } from "./run";
+import { clearSession, failure, isSecureRequest, type ActionResult } from "./run";
 
 const YEAR = 60 * 60 * 24 * 365;
 
 export type Captcha = { captchaId: string; captchaBase64: string };
 
 const fail = (error: unknown): ActionResult<never> => {
-  if (error instanceof ApiError) return { ok: false, code: error.code };
+  if (error instanceof ApiError) return failure(error);
   throw error;
 };
 

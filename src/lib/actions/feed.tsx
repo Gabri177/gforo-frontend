@@ -7,12 +7,13 @@ import type { FeedItem } from "@/components/post/load-more";
 import { ApiError, callBackend } from "../api/backend";
 import { FEED_TAG, getFeed, PAGE_SIZE } from "../api/queries";
 import type { PostPage } from "../api/types";
+import { FEED_ORDERS, type FeedOrder } from "../feed";
 import { isLang, type Lang } from "../i18n/dictionaries";
 import type { ActionResult } from "./run";
 
 /** 首页接着往下看：返回渲染好的卡片，和第一页长得一样。 */
-export async function morePosts(order: "latest" | "liked", page: number, lang: Lang): Promise<ActionResult<{ items: FeedItem[]; more: boolean }>> {
-  const parsed = z.object({ order: z.enum(["latest", "liked"]), page: z.number().int().min(2).max(100_000), lang: z.string().refine(isLang) }).safeParse({ order, page, lang });
+export async function morePosts(order: FeedOrder, page: number, lang: Lang): Promise<ActionResult<{ items: FeedItem[]; more: boolean }>> {
+  const parsed = z.object({ order: z.enum(FEED_ORDERS), page: z.number().int().min(2).max(100_000), lang: z.string().refine(isLang) }).safeParse({ order, page, lang });
   if (!parsed.success) return { ok: false, code: 40018 };
   try {
     const data = await getFeed(parsed.data.page, parsed.data.order);

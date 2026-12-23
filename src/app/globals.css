@@ -188,6 +188,15 @@
   .no-scrollbar { scrollbar-width: none; }
 
   /* 鹅卵石：头像、板块图标这类小东西的形状，每个不太一样。鼠标移上去时慢慢变成另一种 */
+  /* 勾选框和单选：一滴水，选中就灌满。自己画的选项加 .tick 和 data-on */
+  .tick, input:is([type="checkbox"], [type="radio"]):not(.sr-only) {
+    display: inline-grid; place-content: center; flex-shrink: 0; appearance: none; cursor: pointer; width: 1.25rem; height: 1.25rem; vertical-align: -0.25em;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 52%, transparent); border-radius: 47% 53% 44% 56% / 55% 46% 54% 45%; transition: background-color 0.2s, border-radius 0.5s var(--flow);
+    &::before { content: ""; width: 0.72rem; height: 0.72rem; background: var(--surface); clip-path: polygon(12% 50%, 26% 36%, 42% 54%, 76% 16%, 90% 30%, 43% 82%); scale: 0; transition: scale 0.35s var(--flow); }
+    &:is(:checked, [data-on]) { background: var(--ink); border-color: var(--ink); border-radius: 55% 45% 56% 44% / 44% 57% 43% 56%; }
+    &:is(:checked, [data-on])::before { scale: 1; }
+    &:disabled { cursor: default; opacity: 0.6; }
+  }
   .pebble { border-radius: 47% 53% 44% 56% / 55% 46% 54% 45%; transition: border-radius 0.7s var(--flow); }
   .pebble:is([data-shape="1"]) { border-radius: 56% 44% 52% 48% / 46% 55% 45% 54%; }
   .pebble:is([data-shape="2"]) { border-radius: 44% 56% 57% 43% / 52% 44% 56% 48%; }
@@ -276,6 +285,11 @@
   .level { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
   .level::before { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: calc(var(--level) * (100% + 6px)); background: var(--water); -webkit-mask: var(--wave-under) calc(var(--level) * -320px) 0 / 72px 6px repeat-x, linear-gradient(#000 0 0) 0 5.5px / 100% 100% no-repeat; mask: var(--wave-under) calc(var(--level) * -320px) 0 / 72px 6px repeat-x, linear-gradient(#000 0 0) 0 5.5px / 100% 100% no-repeat; transition: height 0.8s var(--flow), -webkit-mask-position 1s ease-out, mask-position 1s ease-out; }
   /* 横着的水：经验、已用空间、上传进度 */
+  /* 从上往下展开，把下面的内容慢慢推开 */
+  .unfold { display: grid; grid-template-rows: 1fr; animation: unfold 0.5s var(--flow); }
+  .poll-water { background: var(--water); -webkit-mask: linear-gradient(#000 0 0) 0 0 / calc(100% - 5.5px) 100% no-repeat, var(--wave-front) 100% 0 / 6px 100% no-repeat; mask: linear-gradient(#000 0 0) 0 0 / calc(100% - 5.5px) 100% no-repeat, var(--wave-front) 100% 0 / 6px 100% no-repeat; transition: width 0.7s var(--flow); animation: poll-rise 0.9s var(--flow) backwards; }
+  .mention { font-weight: 600; color: var(--link); text-decoration: none; border-radius: 0.6em 0.9em 0.7em 1em / 1em 0.7em 0.9em 0.6em; padding: 0.05em 0.3em; margin: 0 -0.12em; background: color-mix(in srgb, var(--link) 9%, transparent); transition: background-color 0.2s; }
+  .mention:hover { background: color-mix(in srgb, var(--link) 18%, transparent); }
   .tube { overflow: hidden; @apply rounded-stream; background: var(--raised); }
   .tube > * { display: block; height: 100%; min-width: 10px; background: var(--water, var(--signal)); -webkit-mask: linear-gradient(#000 0 0) 0 0 / calc(100% - 5.5px) 100% no-repeat, var(--wave-front) 100% 0 / 6px 100% no-repeat; mask: linear-gradient(#000 0 0) 0 0 / calc(100% - 5.5px) 100% no-repeat, var(--wave-front) 100% 0 / 6px 100% no-repeat; transition: width 0.5s var(--flow); }
   .tube > .full { -webkit-mask: none; mask: none; }
@@ -684,6 +698,8 @@
   100% { opacity: 0; transform: translate(calc(-50% + var(--x) * 1.12), calc(-50% + var(--y) + 46px)) rotate(var(--r)); }
 }
 .brick-bit { position: absolute; top: 50%; left: 50%; width: 13px; height: 7px; border-radius: 2px; opacity: 0; animation: brick-burst 1.25s cubic-bezier(0.15, 0.75, 0.35, 1) var(--d) both; }
+@keyframes unfold { from { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes poll-rise { from { width: 0; } }
 @keyframes grow-x { from { transform: scaleX(0); } }
 .grow-x { transform-origin: 0 50%; animation: grow-x 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
@@ -700,7 +716,10 @@
 [data-sonner-toaster] [data-sonner-toast] [data-description] { color: inherit; opacity: 0.82; margin-top: 2px; line-height: 1.5; }
 /* 提示条像一滴水落下来，摊开 */
 @keyframes toast-drop { from { scale: 0.3 0.8; border-radius: 40px; } }
-/* 用蒙版而不是 clip-path：几条叠在一起时，中间的缝还要能接住鼠标。影子画在外面，跟着弯边走 */
+/* 弯边只画在底色上，不裁整条：几条叠在一起时，中间的缝还要能接住鼠标；整条加蒙版在 Safari 里边角会发毛。影子画在外面，跟着弯边走 */
 [data-sonner-toaster] { filter: drop-shadow(0 6px 14px rgb(25 26 23 / 0.2)); }
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] { border-radius: 0.3em; box-shadow: none; animation: toast-drop 0.6s var(--spring); }
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"]:not(:focus-visible) { mask: var(--mask-long) 0 0 / 100% 100% no-repeat; }
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; height: auto; background: var(--ink); border-radius: 1.5rem;
+  @supports (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) { border-radius: 0; clip-path: var(--wave-long); }
+}

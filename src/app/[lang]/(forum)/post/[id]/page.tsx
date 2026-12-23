@@ -3,20 +3,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BoardChip } from "@/components/board/board-chip";
+import { PeopleProvider } from "@/components/editor/mention";
 import { Elevator } from "@/components/post/elevator";
+import { FavoriteButton } from "@/components/post/favorite-button";
 import { FeedSkeleton, PostBadges } from "@/components/post/feed";
 import { Floor, type FloorContextProps } from "@/components/post/floor";
 import { LikeButton } from "@/components/post/like-button";
 import { Pagination } from "@/components/post/pagination";
 import { GuestDock, QuietDock, ReplyDock } from "@/components/post/reply-dock";
 import { ResumeReading } from "@/components/post/resume-reading";
+import { ShareButton } from "@/components/post/share-button";
 import { BackButton } from "@/components/shell/back-button";
 import { Columns } from "@/components/shell/columns";
 import { Await } from "@/components/ui/await";
 import { Swap } from "@/components/ui/page-flow";
 import { getTips } from "@/lib/api/bricks";
-import { getBoards, getCurrentUser, getThread, requestTime } from "@/lib/api/queries";
-import { displayName, knownId } from "@/lib/api/types";
+import { getBlockedIds, getBoards, getCurrentUser, getThread, locateReply, requestTime } from "@/lib/api/queries";
+import { displayName, knownId, type Author } from "@/lib/api/types";
+import { firstPicture } from "@/lib/files";
 import { FLOORS_PER_PAGE, floorHref, threadHref, type Building } from "@/lib/floors";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { can } from "@/lib/permissions";
@@ -40,7 +44,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const title = post.title ?? "";
   const description = toPlainText(post.content);
   const canonical = `/post/${post.id}${loaded.page > 1 ? `?page=${loaded.page}` : ""}`;
-  return { title, description, alternates: { canonical }, openGraph: { title, description, type: "article", url: canonical, publishedTime: post.createTime } };
+  return { title, description, alternates: { canonical }, openGraph: { title, description, type: "article", url: canonical, publishedTime: post.createTime, images: [firstPicture(post.content) ?? "/og.png"] } };
 }
 
 export default function PostPage(props: Props) {
@@ -58,13 +62,17 @@ async function ThreadView(props: Props) {
   const { originalPost: post, totalRows: total } = thread;
   const last = Math.max(1, Math.ceil(total / FLOORS_PER_PAGE));
   const building: Building = { postId: post.id, total, ascending };
+  const query = await props.searchParams;
+  // 分享出去的某一条回复。前面的楼可能删过、又盖了新的，所以每次现找它在哪一层
+  const [reply] = [query.reply].flat();
+  if (reply) redirect(/^[1-9]\d{0,15}$/.test(reply) ? await locateReply(Number(reply), post.id) : `/post/${post.id}`);
   // 脚本还没加载完时，“去第几层”会变成普通的表单提交
-  const wanted = Number.parseInt([(await props.searchParams).floor].flat()[0] ?? "", 10);
+  const wanted = Number.parseInt([query.floor].flat()[0] ?? "", 10);
   if (wanted >= 0) redirect(floorHref(building, Math.min(wanted, total)));
   // 最后一页的回复删光了，或者链接太旧，就去现在的最后一页
   if (page > last) redirect(threadHref(building, last));
 
-  const [boards, tips] = await Promise.all([getBoards(), getTips(post.id)]);
+  const [boards, tips, blocked] = await Promise.all([getBoards(), getTips(post.id), getBlockedIds()]);
   const board = boards.find((item) => item.id === post.boardId);
   const href = (n: number) => threadHref(building, n);
   const offset = (page - 1) * FLOORS_PER_PAGE;
@@ -82,18 +90,26 @@ async function ThreadView(props: Props) {
   };
   const context: FloorContextProps = {
     t, lang, now, user, guestPage: user ? null : href(page),
-    postId: post.id, postAuthorId: knownId(post.author), boardId: post.boardId, tips,
+    postId: post.id, postAuthorId: knownId(post.author), boardId: post.boardId, tips, blocked,
   };
+  // 打 @ 时先列出这一页里说过话的人，回得多的在前
+  const speakers = new Map<number, Pick<Author, "id" | "username" | "nickname" | "headerUrl">>();
+  for (const { author, replies } of [post, ...(thread.replies ?? [])]) for (const person of [author, ...(replies ?? []).map((item) => item.author)]) {
+    const id = knownId(person);
+    if (person && id !== null && id !== user?.id && !blocked.has(id)) speakers.set(id, { id, username: person.username, nickname: person.nickname, headerUrl: person.headerUrl });
+  }
 
   const elevator = (place: "aside" | "dock") => total > 1 && stops.length > 0 && <Elevator place={place} building={building} stops={stops} before={before} after={after} />;
   const tools = (
     <>
       <LikeButton kind="post" id={post.id} liked={post.isLike} count={post.likeCount} loginHref={context.guestPage && withNext("/login", context.guestPage)} allowed={can(user, "like:post")} />
+      <FavoriteButton id={post.id} favorite={!!post.favorite} loginHref={context.guestPage && withNext("/login", context.guestPage)} />
       {elevator("dock")}
     </>
   );
 
   return (
+    <PeopleProvider people={[...speakers.values()].slice(0, 12)}>
     <Columns aside={elevator("aside")}>
       <article className="hero panel">
         <header className="px-4 pt-4 sm:px-6 sm:pt-5">
@@ -101,7 +117,10 @@ async function ThreadView(props: Props) {
             <BackButton className="-ml-2 max-md:hidden" />
             {board && <BoardChip id={board.id} name={board.name} />}
             <PostBadges type={post.type} t={t} />
-            {page === 1 && ascending && <ResumeReading building={building} />}
+            <div className="-mr-2 ml-auto flex flex-wrap items-center justify-end gap-1">
+              {page === 1 && ascending && <ResumeReading building={building} />}
+              <ShareButton path={`/post/${post.id}`} title={post.title ?? ""} />
+            </div>
           </div>
           <h1 className="mt-3 text-[1.6rem] leading-snug font-bold tracking-tight wrap-anywhere text-balance sm:text-[1.9rem]">{post.title}</h1>
         </header>
@@ -126,6 +145,7 @@ async function ThreadView(props: Props) {
         : can(user, "comment:publish:topost") ? <ReplyDock building={building} postAuthorId={knownId(post.author)} me={{ id: user.id, name: displayName(user, ""), avatar: user.headerUrl }}>{tools}</ReplyDock>
           : <QuietDock>{tools}</QuietDock>}
     </Columns>
+    </PeopleProvider>
   );
 }
 

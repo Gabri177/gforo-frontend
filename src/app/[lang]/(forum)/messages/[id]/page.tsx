@@ -4,7 +4,7 @@ import { Conversation } from "@/components/chat/conversation";
 import { ChatFrame } from "@/components/chat/frame";
 import { Await } from "@/components/ui/await";
 import { getChats, getMessages } from "@/lib/api/chat";
-import { getCurrentUser, getProfile } from "@/lib/api/queries";
+import { getBlockedIds, getCurrentUser, getProfile } from "@/lib/api/queries";
 import { displayName } from "@/lib/api/types";
 import { getDictionary } from "@/lib/i18n/server";
 
@@ -32,13 +32,13 @@ async function ConversationView({ params }: Props) {
   if (!me) redirect(`/login?next=${encodeURIComponent(`/messages/${id}`)}`);
   if (me.id === person) redirect("/messages");
 
-  const [t, chats, profile] = await Promise.all([getDictionary(), getChats(), getProfile(person)]);
+  const [t, chats, profile, blocked] = await Promise.all([getDictionary(), getChats(), getProfile(person), getBlockedIds()]);
   const chat = chats.find((item) => item.otherUserId === person)?.sessionId ?? null;
   if (!profile && chat === null) notFound();
   const initial = chat === null ? { chat, messages: [], more: false } : await getMessages(person, { chat });
   return (
     <ChatFrame person={person}>
-      <Conversation key={person} me={me.id} person={{ id: person, name: displayName(profile, t.thread.deletedUser), avatar: profile?.headerUrl ?? null, gone: !profile }} initial={initial} />
+      <Conversation key={person} me={me.id} person={{ id: person, name: displayName(profile, t.thread.deletedUser), avatar: profile?.headerUrl ?? null, gone: !profile }} blocked={blocked.has(person)} initial={initial} />
     </ChatFrame>
   );
 }

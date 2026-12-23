@@ -1,4 +1,4 @@
-import { Clock, Flame } from "lucide-react";
+import { Clock, MessagesSquare, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,7 +9,8 @@ import { Feed, FeedSkeleton, SortTabs } from "@/components/post/feed";
 import { Columns } from "@/components/shell/columns";
 import { Await } from "@/components/ui/await";
 import { buttonStyles } from "@/components/ui/button";
-import { getBoardPosts, getBoards, getCurrentUser } from "@/lib/api/queries";
+import { getBlockedIds, getBoardPosts, getBoards, getCurrentUser } from "@/lib/api/queries";
+import { feedHref } from "@/lib/feed";
 import { getDictionary } from "@/lib/i18n/server";
 import { pageNumber } from "@/lib/utils";
 
@@ -39,17 +40,13 @@ export default function BoardPage({ params, searchParams }: Props) {
 async function BoardFeed({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const [board, query, t] = await Promise.all([findBoard(params), searchParams, getDictionary()]);
   if (!board) notFound();
-  const order = query.sort === "featured" ? "heat" : "time";
+  const order = query.sort === "featured" ? "heat" : query.sort === "active" ? "active" : "time";
+  const sort = { heat: "featured", active: "active", time: null }[order];
   const page = pageNumber(query.page);
   const [data, user] = await Promise.all([getBoardPosts(board.id, page, order), getCurrentUser()]);
   const item = (await toBoardItems(await getBoards())).find(({ id }) => id === board.id) ?? board;
   const base = `/board/${board.id}`;
-  const href = (n: number) => {
-    const next = new URLSearchParams();
-    if (order === "heat") next.set("sort", "featured");
-    if (n > 1) next.set("page", String(n));
-    return next.size ? `${base}?${next}` : base;
-  };
+  const href = (n: number) => feedHref(base, sort, n);
   return (
     <div className="space-y-4">
       <RememberBoard id={board.id} />
@@ -65,9 +62,10 @@ async function BoardFeed({ params, searchParams }: Pick<Props, "params" | "searc
       </header>
       <SortTabs items={[
         { href: base, label: t.feed.byTime, active: order === "time", icon: Clock },
-        { href: `${base}?sort=featured`, label: t.feed.byHeat, active: order === "heat", icon: Flame },
+        { href: `${base}?sort=active`, label: t.feed.active, active: order === "active", icon: MessagesSquare },
+        { href: `${base}?sort=featured`, label: t.feed.byHeat, active: order === "heat", icon: Star },
       ]} />
-      <Feed data={data} page={page} href={href} empty={{ href: `/new?board=${board.id}` }} live={order === "time" ? { board: board.id, me: user?.id ?? null } : undefined} />
+      <Feed data={data} page={page} href={href} empty={{ href: `/new?board=${board.id}` }} live={order === "time" ? { board: board.id, me: user?.id ?? null, hidden: [...(await getBlockedIds())] } : undefined} />
     </div>
   );
 }

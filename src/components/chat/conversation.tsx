@@ -1,26 +1,31 @@
 "use client";
 
-import { ArrowDown, Check, LoaderCircle, SendHorizontal, Trash2 } from "lucide-react";
+import { ArrowDown, Ban, Check, Copy, Ellipsis, Flag, LoaderCircle, SendHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ContextMenu, DropdownMenu } from "radix-ui";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { toast } from "sonner";
+import { ReportDialog } from "@/components/post/report-dialog";
+import { menuItemStyles, menuStyles } from "@/components/shell/account-menu";
 import { iconButtonStyles } from "@/components/shell/styles";
 import { useUnread } from "@/components/shell/unread";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { UserName } from "@/components/ui/user-name";
+import { BlockDialog, UnblockButton } from "@/components/user/block";
 import { useAboveKeyboard } from "@/components/use-above-keyboard";
 import { useActionError } from "@/components/use-action-error";
 import { useLeaveWarning } from "@/components/use-leave-warning";
 import { useSubmit } from "@/components/use-submit";
 import { deleteChat, sendMessage } from "@/lib/actions/chat";
 import { attempt } from "@/lib/attempt";
-import { CHAT_LIMITED, MESSAGE_MAX, type ChatUpdate, type Message } from "@/lib/chat";
+import { BLOCKED_BY_ME, BLOCKED_BY_THEM, CHAT_LIMITED, CHAT_TOO_FAST, MESSAGE_MAX, type ChatUpdate, type Message } from "@/lib/chat";
 import { canSaveDrafts, draftKey, useDraft } from "@/lib/drafts";
 import { useDictionary } from "@/lib/i18n/client";
 import { play } from "@/lib/motion";
+import { copyText } from "@/lib/share";
 import { cn, hasText } from "@/lib/utils";
 import { ChatTime } from "./chat-time";
 import { MessageText } from "./message-text";
@@ -35,9 +40,12 @@ const HOUR_MS = 60 * 60_000;
 
 type Person = { id: number; name: string; avatar: string | null; gone: boolean };
 /** 还没确认发出去的消息。 */
-type Outgoing = { key: number; text: string; state: "sending" | "failed" | "limited" };
+type Refusal = "limited" | "tooFast" | "blockedByThem" | "blockedByMe";
+type Outgoing = { key: number; text: string; state: "sending" | "failed" | Refusal };
+/** 这几种不是出错，在那条消息下面说清楚就行 */
+const REFUSED: Record<number, Refusal> = { [CHAT_LIMITED]: "limited", [CHAT_TOO_FAST]: "tooFast", [BLOCKED_BY_THEM]: "blockedByThem", [BLOCKED_BY_ME]: "blockedByMe" };
 
-export function Conversation({ me, person, initial }: { /** 自己的编号 */ me: number; person: Person; initial: ChatUpdate }) {
+export function Conversation({ me, person, blocked, initial }: { /** 自己的编号 */ me: number; person: Person; /** 我拉黑了对方 */ blocked: boolean; initial: ChatUpdate }) {
   const t = useDictionary();
   const router = useRouter();
   const showError = useActionError();
@@ -50,6 +58,9 @@ export function Conversation({ me, person, initial }: { /** 自己的编号 */ m
   const [opened] = useState(() => initial.messages.at(-1)?.id ?? 0);
   const [fresh, setFresh] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  /** 要举报的那条消息 */
+  const [reporting, setReporting] = useState<number | null>(null);
   const [deleting, submitDelete] = useSubmit();
   const [loadingEarlier, loadEarlier] = useSubmit();
   const scroller = useRef<HTMLDivElement>(null);
@@ -143,8 +154,8 @@ export function Conversation({ me, person, initial }: { /** 自己的编号 */ m
         reload();
         return;
       }
-      setOutbox((current) => current.map((item) => (item.key === key ? { ...item, state: result.code === CHAT_LIMITED ? "limited" : "failed" } : item)));
-      if (result.code !== CHAT_LIMITED) showError(result);
+      setOutbox((current) => current.map((item) => (item.key === key ? { ...item, state: REFUSED[result.code] ?? "failed" } : item)));
+      if (!REFUSED[result.code]) showError(result);
     });
   };
 
@@ -181,8 +192,16 @@ export function Conversation({ me, person, initial }: { /** 自己的编号 */ m
             ? <span className="flex min-w-0 items-center gap-2.5">{name}</span>
             : <Link href={`/user/${person.id}`} className="flex w-fit max-w-full min-w-0 items-center gap-2.5 rounded-drop pr-3 transition-colors hover:text-link">{name}</Link>}
         </h1>
-        {chat !== null && messages.length > 0 && (
-          <button type="button" onClick={() => setConfirming(true)} aria-label={t.chat.delete} title={t.chat.delete} className={iconButtonStyles}><Trash2 className="size-5" aria-hidden /></button>
+        {((!person.gone && !blocked) || (chat !== null && messages.length > 0)) && (
+          <DropdownMenu.Root modal={false}>
+            <DropdownMenu.Trigger aria-label={t.chat.more} title={t.chat.more} className={iconButtonStyles}><Ellipsis className="size-5" aria-hidden /></DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="end" sideOffset={4} className={cn(menuStyles, "min-w-40")}>
+                {!person.gone && !blocked && <DropdownMenu.Item className={menuItemStyles} onSelect={() => setBlocking(true)}><Ban className="size-4 text-muted" aria-hidden />{t.social.block}</DropdownMenu.Item>}
+                {chat !== null && messages.length > 0 && <DropdownMenu.Item className={cn(menuItemStyles, "text-danger")} onSelect={() => setConfirming(true)}><Trash2 className="size-4" aria-hidden />{t.chat.delete}</DropdownMenu.Item>}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         )}
       </header>
 
@@ -194,7 +213,7 @@ export function Conversation({ me, person, initial }: { /** 自己的编号 */ m
             <ol className="flex flex-col gap-1.5 py-4">
               {/* overflow-anchor：不然浏览器会盯住这个按钮，加载后画面跳到最上面 */}
               {more && <li className="text-center [overflow-anchor:none]"><Button variant="ghost" size="sm" pending={loadingEarlier} onClick={showEarlier}>{t.chat.earlier}</Button></li>}
-              {messages.map((message, index) => <Bubble key={message.id} message={message} previous={messages[index - 1]} fresh={message.id > opened} />)}
+              {messages.map((message, index) => <Bubble key={message.id} message={message} previous={messages[index - 1]} fresh={message.id > opened} onReport={setReporting} />)}
               {!outbox.length && messages.at(-1)?.mine && messages[messages.length - 1].id > opened && <li key="sent" className="flex items-center justify-end gap-1 pr-1 text-[13px] text-muted"><Check className="pop size-3.5" strokeWidth={3} aria-hidden />{t.chat.sent}</li>}
               {outbox.map((item) => (
                 <li key={item.key} className="flex flex-col items-end">
@@ -203,7 +222,7 @@ export function Conversation({ me, person, initial }: { /** 自己的编号 */ m
                     ? <LoaderCircle className="mt-1 mr-1 size-3.5 animate-spin text-muted" aria-label={t.chat.sending} />
                     : (
                       <p className="wobble mt-0.5 flex items-center pr-1 text-sm text-danger">
-                        {item.state === "limited" ? t.chat.limited : t.chat.failed}
+                        {t.chat[item.state]}
                         <button type="button" onClick={() => send(item.text, item.key)} className="ml-1 rounded-drop px-2 py-1.5 font-semibold underline underline-offset-3">{t.chat.retry}</button>
                       </p>
                     )}
@@ -222,8 +241,11 @@ export function Conversation({ me, person, initial }: { /** 自己的编号 */ m
 
       {person.gone
         ? <p className="ripple-over px-4 py-4 text-center text-muted max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]">{t.chat.gone}</p>
+        : blocked ? <div className="ripple-over flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-4 py-3.5 text-muted max-md:pb-[calc(0.875rem+env(safe-area-inset-bottom))]"><p>{t.chat.blockedByMe}</p><UnblockButton person={person} /></div>
         : <Composer onSend={(text) => send(text, Date.now() + Math.random())} unsent={outbox.length > 0} draft={draftKey(me, `chat-${person.id}`)} />}
       <ConfirmDialog open={confirming} onOpenChange={setConfirming} title={t.chat.delete} body={t.chat.deleteBody} action={t.chat.delete} pending={deleting} onConfirm={remove} />
+      <BlockDialog person={person} open={blocking} onOpenChange={setBlocking} />
+      <ReportDialog kind="message" id={reporting ?? 0} open={reporting !== null} onOpenChange={(open) => !open && setReporting(null)} />
     </section>
   );
 }
@@ -232,13 +254,31 @@ const mineStyles = "[--fill:color-mix(in_srgb,var(--signal)_30%,transparent)]";
 const theirStyles = "theirs [--fill:var(--raised)]";
 const bubbleStyles = "bubble w-fit max-w-[min(82%,34rem)] px-4 py-2.5 leading-relaxed whitespace-pre-wrap wrap-anywhere";
 
-function Bubble({ message, previous, fresh }: { message: Message; previous?: Message; fresh: boolean }) {
+/** 电脑上点旁边的“…”或者右键，手机上长按，可以复制，对方发的还能举报。 */
+function Bubble({ message, previous, fresh, onReport }: { message: Message; previous?: Message; fresh: boolean; onReport: (id: number) => void }) {
+  const t = useDictionary();
+  const copy = async () => { if (await copyText(message.text)) toast.success(t.chat.copied); else toast.error(t.thread.copyFailed); };
+  const openMenu = ({ currentTarget }: MouseEvent<HTMLElement>) => {
+    const { left, bottom } = currentTarget.getBoundingClientRect();
+    currentTarget.dispatchEvent(new window.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: left, clientY: bottom }));
+  };
   const [time, before] = [Date.parse(message.time), previous ? Date.parse(previous.time) : -Infinity];
   const paused = time - before > PAUSE_MS || Math.floor(time / HOUR_MS) > Math.floor(before / HOUR_MS);
   return (
     <li>
       {paused && <ChatTime iso={message.time} />}
-      <p className={cn(bubbleStyles, message.mine ? cn("ml-auto", mineStyles) : cn(theirStyles, fresh && "bubble-theirs"), previous && !paused && previous.mine !== message.mine && "mt-2")}><MessageText>{message.text}</MessageText></p>
+      <ContextMenu.Root modal={false}>
+        <ContextMenu.Trigger className={cn("group/line flex items-center gap-1", message.mine && "flex-row-reverse", previous && !paused && previous.mine !== message.mine && "mt-2")}>
+          <span className={cn(bubbleStyles, "block pointer-coarse:select-none", message.mine ? mineStyles : cn(theirStyles, fresh && "bubble-theirs"))}><MessageText>{message.text}</MessageText></span>
+          <button type="button" aria-label={t.chat.more} onClick={openMenu} className="pebble grid size-8 shrink-0 place-items-center text-muted opacity-0 transition-opacity group-hover/line:opacity-100 hover:bg-raised hover:text-ink focus-visible:opacity-100 pointer-coarse:hidden"><Ellipsis className="size-4" aria-hidden /></button>
+        </ContextMenu.Trigger>
+        <ContextMenu.Portal>
+          <ContextMenu.Content collisionPadding={12} className={cn(menuStyles, "min-w-32")}>
+            <ContextMenu.Item className={menuItemStyles} onSelect={() => void copy()}><Copy className="size-4 text-muted" aria-hidden />{t.chat.copy}</ContextMenu.Item>
+            {!message.mine && <ContextMenu.Item className={menuItemStyles} onSelect={() => onReport(message.id)}><Flag className="size-4 text-muted" aria-hidden />{t.report.action}</ContextMenu.Item>}
+          </ContextMenu.Content>
+        </ContextMenu.Portal>
+      </ContextMenu.Root>
     </li>
   );
 }

@@ -16,6 +16,7 @@ export const ADMIN_SECTIONS = [
   { key: "titles", href: "/admin/titles", permission: "title:list:any" },
   { key: "boards", href: "/admin/boards", permission: "board:detail:any" },
   { key: "announcements", href: "/admin/announcements", permission: "carousel:update:any" },
+  { key: "community", href: "/admin/community", permission: "community:manage:any" },
   { key: "broadcast", href: "/admin/broadcast", permission: "sys-notification:publish:any" },
   { key: "mail", href: "/admin/settings/mail", permission: "system:mail:any" },
 ] as const;

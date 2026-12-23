@@ -1,4 +1,4 @@
-import { Award, ChartColumn, Flag, LayoutGrid, MailCheck, Megaphone, Radio, UsersRound } from "lucide-react";
+import { Award, ChartColumn, Flag, LayoutGrid, MailCheck, Megaphone, Radio, ShieldCheck, UsersRound } from "lucide-react";
 import { AppShell } from "@/components/shell/app-shell";
 import { NavLink } from "@/components/shell/nav-link";
 import { Await } from "@/components/ui/await";
@@ -21,7 +21,7 @@ export default function AdminLayout({ children }: LayoutProps<"/[lang]/admin">) 
   );
 }
 
-const ICONS: Record<(typeof ADMIN_SECTIONS)[number]["key"], Icon> = { overview: ChartColumn, reports: Flag, users: UsersRound, bricks: BrickIcon, titles: Award, boards: LayoutGrid, announcements: Megaphone, broadcast: Radio, mail: MailCheck };
+const ICONS: Record<(typeof ADMIN_SECTIONS)[number]["key"], Icon> = { overview: ChartColumn, reports: Flag, users: UsersRound, bricks: BrickIcon, titles: Award, boards: LayoutGrid, announcements: Megaphone, community: ShieldCheck, broadcast: Radio, mail: MailCheck };
 
 /** 只列出这个人能用的几项。手机上横着滑。 */
 async function AdminNav() {
@@ -29,8 +29,8 @@ async function AdminNav() {
   const sections = ADMIN_SECTIONS.filter(({ permission }) => can(user, permission));
   if (sections.length < 2) return null;
   return (
-    <nav aria-label={t.admin.heading} className="no-scrollbar -mx-3 mb-5 overflow-x-auto px-3">
-      <Flow id="admin" className="flex w-max gap-1">
+    <nav aria-label={t.admin.heading} className="no-scrollbar -mx-3 mb-5 overflow-x-auto px-3 sm:overflow-visible">
+      <Flow id="admin" className="flex w-max gap-1 sm:w-full sm:flex-wrap">
       {sections.map(({ key, href }) => {
         const Icon = ICONS[key];
         return (

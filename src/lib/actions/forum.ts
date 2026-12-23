@@ -5,6 +5,7 @@ import { z } from "zod";
 import { callBackend } from "../api/backend";
 import { BOARDS_TAG, FEED_TAG } from "../api/queries";
 import type { Thread } from "../api/types";
+import { POLL_LIMITS } from "../poll";
 import { hasText } from "../utils";
 import { runAsUser, type ActionResult } from "./run";
 
@@ -14,8 +15,9 @@ const text = (max: number) => z.string().trim().max(max).refine(hasText);
 
 const postInput = z.object({ title: text(50), content: text(5000) });
 
-export async function publishPost(input: { boardId: number; title: string; content: string }): Promise<ActionResult<number>> {
-  const parsed = postInput.extend({ boardId: id }).safeParse(input);
+const pollInput = z.object({ options: z.array(text(POLL_LIMITS.text)).min(2).max(POLL_LIMITS.options), multiple: z.boolean(), days: z.number().int().min(0).max(90) });
+export async function publishPost(input: { boardId: number; title: string; content: string; poll?: z.input<typeof pollInput> }): Promise<ActionResult<number>> {
+  const parsed = postInput.extend({ boardId: id, poll: pollInput.optional() }).safeParse(input);
   if (!parsed.success) return INVALID;
   const result = await runAsUser((session) => callBackend<number>("/post/publish", { method: "POST", body: parsed.data, session }));
   if (result.ok) {

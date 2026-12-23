@@ -18,7 +18,7 @@ export const CODE = {
 } as const;
 
 export class ApiError extends Error {
-  constructor(readonly code: number, message: string, readonly status = 0) {
+  constructor(readonly code: number, message: string, readonly status = 0, /** 后端另外附的信息，比如还要等几秒 */ readonly data: unknown = null) {
     super(message);
     this.name = "ApiError";
   }
@@ -58,7 +58,7 @@ export async function callBackend<T>(path: string, options: Options = {}): Promi
     if (error instanceof Error && "digest" in error) throw error;
     throw new ApiError(CODE.unreachable, "Backend unreachable", status);
   }
-  if (payload?.code !== SUCCESS) throw new ApiError(payload?.code ?? CODE.unreachable, payload?.message ?? "", status);
+  if (payload?.code !== SUCCESS) throw new ApiError(payload?.code ?? CODE.unreachable, payload?.message ?? "", status, payload?.data);
   return payload.data;
 }
 

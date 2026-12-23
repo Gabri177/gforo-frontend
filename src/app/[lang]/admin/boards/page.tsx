@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Await } from "@/components/ui/await";
 import { PageTitle } from "@/components/ui/page-title";
-import { getAllBoards, getCurrentUser } from "@/lib/api/queries";
+import { getAllBoards, getCategories, getCurrentUser } from "@/lib/api/queries";
 import { getDictionary } from "@/lib/i18n/server";
 import { can } from "@/lib/permissions";
 import { BoardManager } from "./board-manager";
@@ -28,5 +28,6 @@ async function BoardPanel() {
   const [t, user] = await Promise.all([getDictionary(), getCurrentUser()]);
   if (!user) redirect("/login?next=/admin/boards");
   if (!can(user, "board:detail:any")) return <p className="panel p-6 font-semibold">{t.boardAdmin.forbidden}</p>;
-  return <BoardManager boards={await getAllBoards()} canAdd={can(user, "board:add:any")} canEdit={can(user, "board:update:any")} />;
+  const [boards, categories] = await Promise.all([getAllBoards(), getCategories()]);
+  return <BoardManager boards={boards} categories={categories} canAdd={can(user, "board:add:any")} canEdit={can(user, "board:update:any")} />;
 }

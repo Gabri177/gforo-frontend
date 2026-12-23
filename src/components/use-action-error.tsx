@@ -14,7 +14,7 @@ export function useActionError() {
   const t = useDictionary();
   const login = useLogin();
   return (result: Extract<ActionResult<unknown>, { ok: false }>, retry?: () => void) => {
-    if (result.session !== "expired") toast.error(errorText(t, result.code));
+    if (result.session !== "expired") toast.error(errorText(t, result.code, result.detail));
     else if (login) login(retry ? { kind: "resend", retry } : { kind: "expired" });
     else toast.error(t.errors.session);
   };

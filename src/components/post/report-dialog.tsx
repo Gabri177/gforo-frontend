@@ -13,7 +13,7 @@ import { attempt } from "@/lib/attempt";
 import { useDictionary } from "@/lib/i18n/client";
 import { cn, hasText } from "@/lib/utils";
 
-type Props = { kind: "post" | "comment"; id: number; open: boolean; onOpenChange: (open: boolean) => void };
+type Props = { kind: "post" | "comment" | "message"; id: number; open: boolean; onOpenChange: (open: boolean) => void };
 
 /** 选一个原因就能提交，想多说几句再写。 */
 export function ReportDialog({ kind, id, open, onOpenChange }: Props) {
@@ -31,8 +31,9 @@ export function ReportDialog({ kind, id, open, onOpenChange }: Props) {
     toast.success(t.report.done);
   });
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title={t.report.title} className="max-w-md">
+    <Modal open={open} onOpenChange={onOpenChange} title={kind === "message" ? t.report.message : t.report.title} className="max-w-md">
       <form onSubmit={(event) => { event.preventDefault(); send(); }} className="space-y-4">
+        {kind === "message" && <p className="-mt-1 text-sm text-muted">{t.report.messageNote}</p>}
         <div role="radiogroup" aria-label={t.report.pick} className="flex flex-wrap gap-2">
           {t.report.reasons.map((text) => (
             <button key={text} type="button" role="radio" aria-checked={reason === text} onClick={() => setReason(text)}

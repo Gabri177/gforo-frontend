@@ -12,7 +12,7 @@ import type { FeedItem } from "./load-more";
 import { NewPostsPill } from "./new-posts-pill";
 import { useNewPosts } from "./use-new-posts";
 
-export type Live = { /** 只看这个板块，null 是全部 */ board: number | null; me: number | null; /** 翻到后面几页时填第一页的地址，点了先回到第一页 */ firstPage?: string };
+export type Live = { /** 只看这个板块，null 是全部 */ board: number | null; me: number | null; /** 拉黑了的人，发了新帖不提醒 */ hidden?: number[]; /** 翻到后面几页时填第一页的地址，点了先回到第一页 */ firstPage?: string };
 
 type Props = {
   live: Live; items: FeedItem[]; className: string;
@@ -28,7 +28,7 @@ type Props = {
 const topGap = () => (matchMedia("(min-width: 48rem)").matches ? 84 : 68);
 
 /** 按时间排的帖子列表。有人发新帖时，上面落下来一滴提示；点一下回到最上面，新帖就在那里。看到一半的内容不会自己跳。 */
-export function LiveList({ live: { board, me, firstPage }, items, className, children, empty, onRestart }: Props) {
+export function LiveList({ live: { board, me, hidden, firstPage }, items, className, children, empty, onRestart }: Props) {
   const router = useRouter();
   const t = useDictionary();
   const lang = useLang();
@@ -41,7 +41,8 @@ export function LiveList({ live: { board, me, firstPage }, items, className, chi
   /** 每次点完加一，用来播放落下来的动画 */
   const [landed, setLanded] = useState({ times: 0, count: 0 });
   const newest = firstPage ? null : Math.max(0, ...items.map(({ id }) => id));
-  const { posts, from, markSeen } = useNewPosts({ board, newest, me });
+  const { posts: all, from, markSeen } = useNewPosts({ board, newest, me });
+  const posts = hidden?.length ? all.filter(({ userId }) => !hidden.includes(userId)) : all;
   // 页面自己刷新过以后，前面的就已经在里面了
   const added = fresh.filter(({ id }) => id > (newest ?? 0));
 
@@ -56,7 +57,7 @@ export function LiveList({ live: { board, me, firstPage }, items, className, chi
     startTransition(() => {
       if (whole) setFresh((before) => [...more, ...before]);
       else { setFresh([]); onRestart?.(); }
-      markSeen(Math.max(from ?? 0, ...posts.map(({ id }) => id), ...more.map(({ id }) => id)));
+      markSeen(Math.max(from ?? 0, ...all.map(({ id }) => id), ...more.map(({ id }) => id)));
       setLanded(({ times }) => ({ times: times + 1, count: more.length }));
     });
   };

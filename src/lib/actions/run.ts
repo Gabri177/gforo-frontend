@@ -3,7 +3,16 @@ import { cookies, headers } from "next/headers";
 import { ApiError, CODE, refreshAccessToken } from "../api/backend";
 import { COOKIE, secondsLeft, sessionCookieOptions, type Session } from "../session";
 
-export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; code: number; session?: "expired" };
+/** 光有错误码说不清楚时，补上的细节：还要等几秒，或者哪个词不能发。 */
+export type ErrorDetail = { seconds?: number; word?: string };
+export type ActionFailure = { ok: false; code: number; session?: "expired"; detail?: ErrorDetail };
+export type ActionResult<T = null> = { ok: true; data: T } | ActionFailure;
+
+export function failure({ code, data }: ApiError): ActionFailure {
+  const { seconds, word } = (data ?? {}) as Record<string, unknown>;
+  const detail: ErrorDetail = { ...(typeof seconds === "number" && { seconds }), ...(typeof word === "string" && { word }) };
+  return Object.keys(detail).length ? { ok: false, code, detail } : { ok: false, code };
+}
 
 export async function isSecureRequest() {
   return (await headers()).get("x-forwarded-proto") === "https";
@@ -50,7 +59,7 @@ export async function runAsUser<T>(call: (session: Session) => Promise<T>): Prom
     return { ok: true, data: await call({ access, device }) };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    if (error.code !== CODE.accessExpired && error.code !== CODE.accessInvalid) return { ok: false, code: error.code };
+    if (error.code !== CODE.accessExpired && error.code !== CODE.accessInvalid) return failure(error);
   }
 
   const renewed = refresh ? await refreshAccessToken(refresh, device) : { status: "rejected" as const };
@@ -60,7 +69,7 @@ export async function runAsUser<T>(call: (session: Session) => Promise<T>): Prom
   try {
     return { ok: true, data: await call({ access: renewed.access, device }) };
   } catch (error) {
-    if (error instanceof ApiError) return { ok: false, code: error.code };
+    if (error instanceof ApiError) return failure(error);
     throw error;
   }
 }

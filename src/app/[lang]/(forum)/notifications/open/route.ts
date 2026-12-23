@@ -21,7 +21,9 @@ async function open(request: NextRequest): Promise<string> {
   const to = request.nextUrl.searchParams.get("to") ?? "";
   if (to === "bricks" || to === "titles") return `/${to}`;
   if (/^title-[1-9]\d{0,15}$/.test(to)) return to.replace("title-", "/titles?new=");
+  if (/^user-[1-9]\d{0,15}$/.test(to)) return to.replace("user-", "/user/");
   if (/^board-[1-9]\d{0,15}$/.test(to)) return to.replace("board-", "/board/");
   if (!post) return "/notifications";
+  if (request.nextUrl.searchParams.has("latest")) return `/post/${post}?floor=999999999`;
   return comment ? await locateReply(comment, post) : `/post/${post}`;
 }

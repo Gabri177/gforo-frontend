@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, CircleUserRound, Ellipsis, FolderOpen, Languages, LogOut, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
+import { Award, Bookmark, CircleUserRound, Ellipsis, FolderOpen, Languages, LogOut, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { useTransition, type ComponentType, type SVGProps } from "react";
@@ -12,7 +12,9 @@ import { logout } from "@/lib/actions/auth";
 import { clearDrafts } from "@/lib/drafts";
 import { useDictionary, useLang } from "@/lib/i18n/client";
 import { forgetLikes } from "@/lib/likes";
+import { disablePush } from "@/lib/push";
 import { clearReading } from "@/lib/reading";
+import { cn } from "@/lib/utils";
 import { iconButtonStyles } from "./styles";
 import { toggleLang, toggleTheme } from "./toggles";
 import { useUnread } from "./unread";
@@ -35,7 +37,7 @@ export function AccountMenu({ account }: { account: Account | null }) {
     <DropdownMenu.Item key={href} className={menuItemStyles} onSelect={() => router.push(href)}><Icon className="size-[18px] text-muted" aria-hidden />{label}{extra && <span className="ml-auto pl-4 font-semibold text-muted tabular-nums">{extra}</span>}</DropdownMenu.Item>
   );
   const separator = <DropdownMenu.Separator className="ripple-line mx-3 my-0.5" />;
-  const signOut = () => startTransition(async () => { await logout().then(() => { clearDrafts(); clearReading(); forgetLikes(); router.refresh(); toast.success(t.nav.loggedOut); }, () => toast.error(t.errors.offline)); });
+  const signOut = () => startTransition(async () => { await disablePush(); await logout().then(() => { clearDrafts(); clearReading(); forgetLikes(); router.refresh(); toast.success(t.nav.loggedOut); }, () => toast.error(t.errors.offline)); });
 
   return (
     <DropdownMenu.Root modal={false}>
@@ -48,7 +50,7 @@ export function AccountMenu({ account }: { account: Account | null }) {
         <DropdownMenu.Trigger aria-label={t.nav.menu} title={t.nav.menu} className={iconButtonStyles}><Ellipsis className="size-[22px]" aria-hidden /></DropdownMenu.Trigger>
       )}
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={8} collisionPadding={12} className={menuStyles}>
+        <DropdownMenu.Content align="end" sideOffset={8} collisionPadding={12} className={cn(menuStyles, "no-scrollbar max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto overscroll-contain")}>
           {account && (
             <>
               <div className="px-3 pt-1.5 pb-1 leading-tight">
@@ -57,6 +59,7 @@ export function AccountMenu({ account }: { account: Account | null }) {
               </div>
               {separator}
               {link(`/user/${account.id}`, t.nav.profile, CircleUserRound)}
+              {link("/favorites", t.nav.favorites, Bookmark)}
               {link("/bricks", t.nav.bricks, BrickIcon, bricks?.balance.toLocaleString("en-US"))}
               {link("/titles", t.titles.heading, Award)}
               {link("/files", t.nav.files, FolderOpen)}
@@ -72,6 +75,8 @@ export function AccountMenu({ account }: { account: Account | null }) {
           </DropdownMenu.Item>
           <DropdownMenu.Item className={menuItemStyles} onSelect={() => toggleLang(lang)}><Languages className="size-[18px] text-muted" aria-hidden />{t.nav.language}</DropdownMenu.Item>
           {account && <DropdownMenu.Item className={menuItemStyles} onSelect={signOut}><LogOut className="size-[18px] text-muted" aria-hidden />{t.nav.logout}</DropdownMenu.Item>}
+          {separator}
+          <div className="flex px-1.5">{([["/rules", t.nav.rules], ["/privacy", t.nav.privacy]] as const).map(([href, label]) => <DropdownMenu.Item key={href} className="cursor-pointer rounded-stream px-2 py-1.5 text-[13px] text-muted outline-none data-highlighted:bg-ink/7 data-highlighted:text-ink" onSelect={() => router.push(href)}>{label}</DropdownMenu.Item>)}</div>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

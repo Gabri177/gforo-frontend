@@ -1,14 +1,18 @@
-import { Award, Settings2 } from "lucide-react";
+import { Award, Ban, Settings2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { PushSettings } from "@/components/inbox/push";
 import { Columns } from "@/components/shell/columns";
+import { Avatar } from "@/components/ui/avatar";
+import { AuthorLink } from "@/components/ui/author-link";
+import { UnblockButton } from "@/components/user/block";
 import { Await } from "@/components/ui/await";
 import { buttonStyles } from "@/components/ui/button";
 import { Mark } from "@/components/ui/mark";
 import { PageTitle } from "@/components/ui/page-title";
-import { getCurrentUser, getProfile } from "@/lib/api/queries";
-import { hasTitle } from "@/lib/api/types";
+import { getBlockedPeople, getCurrentUser, getProfile } from "@/lib/api/queries";
+import { displayName, hasTitle } from "@/lib/api/types";
 import { getDictionary } from "@/lib/i18n/server";
 import { LoginDetails, ProfileForm } from "./forms";
 
@@ -29,7 +33,7 @@ export default async function SettingsPage() {
 async function Settings() {
   const [t, user] = await Promise.all([getDictionary(), getCurrentUser()]);
   if (!user) redirect("/login?next=/settings");
-  const profile = await getProfile(user.id);
+  const [profile, blocked] = await Promise.all([getProfile(user.id), getBlockedPeople()]);
   if (!profile) redirect("/login?next=/settings");
   return (
     <div className="space-y-4">
@@ -40,6 +44,18 @@ async function Settings() {
         <Link href="/titles" aria-label={t.titles.pick} className={buttonStyles({ size: "sm" })}>{t.settings.change}</Link>
       </div>
       <LoginDetails username={profile.username} email={profile.email ?? ""} />
+      <PushSettings />
+      <section aria-labelledby="blocked-heading" className="panel p-5 sm:px-6">
+        <div className="flex items-center gap-3.5"><Mark icon={Ban} tone={8} /><div className="min-w-0"><h2 id="blocked-heading" className="font-semibold">{t.settings.blocked}</h2>{!blocked.length && <p className="text-[15px] text-muted">{t.settings.noBlocked}</p>}</div></div>
+        {blocked.length > 0 && (
+          <ul className="mt-3 max-h-96 space-y-1 overflow-y-auto">
+            {blocked.map((person) => {
+              const name = displayName(person, t.thread.deletedUser);
+              return <li key={person.id} className="flex items-center gap-3 py-1.5"><Avatar src={person.headerUrl} name={name} className="size-10" /><AuthorLink user={person} name={name} className="min-w-0 font-semibold" /><UnblockButton person={{ id: person.id, name }} className="ml-auto" /></li>;
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

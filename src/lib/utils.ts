@@ -30,6 +30,13 @@ export function timeAgo(iso: string, lang: Lang, now: number): string {
   return lang === "zh" ? "刚刚" : "just now";
 }
 
+/** 还有多久：“3 天后”“明天”。不够一分钟也写一分钟。 */
+export function timeUntil(iso: string, lang: Lang, now: number): string {
+  const seconds = Math.max(60, Math.round((Date.parse(iso) - now) / 1000));
+  const [unit, size] = UNITS.find(([, length]) => seconds >= length) ?? UNITS[UNITS.length - 1];
+  return Number.isNaN(seconds) ? "" : new Intl.RelativeTimeFormat(lang === "zh" ? "zh-CN" : "en", { numeric: "auto" }).format(Math.round(seconds / size), unit);
+}
+
 /** 聊天里的时间：今天只写几点，昨天写“昨天”，更早的写日期。 */
 export function clockTime(iso: string, lang: Lang): string {
   const date = new Date(iso);

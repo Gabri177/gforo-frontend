@@ -30,6 +30,7 @@ export function rememberBoard(id: number) {
 }
 
 /** 和数据库里的长度一致。 */
+export const CATEGORY_LIMITS = { name: 20, count: 50 };
 export const BOARD_LIMITS = { name: 50, description: 255, iconUrl: 255 };
 export const BOARD_STATUS = { normal: 1, disabled: 2 };
 /** 后端不接受空的图标地址。没有图标时存这个，显示时会用颜色加首字。 */

@@ -57,6 +57,13 @@ export function videoIn(markdown: string | null): { href: string; name: string; 
   return found ? { href: found.href, name: found.name, markdown: text.slice(found.start, found.end) } : null;
 }
 
+/** 正文里的第一张图，分享到别处时当封面。代码里的不算。 */
+export function firstPicture(markdown: string | null): string | null {
+  const text = (markdown ?? "").replace(/```[\s\S]*?(```|$)/g, " ").replace(/`[^`\n]*`/g, " ");
+  const src = /!\[[^\]\n]*\]\(([^\s)]+)/.exec(text)?.[1];
+  return src && isImageSrc(src) ? src.split("#")[0] : null;
+}
+
 /** 写进正文里的样子。文件名里的符号会被当成排版，所以换掉。 */
 export const fileMarkdown = (file: StoredFile) => file.image
   ? `![](${fileHref(file)})`

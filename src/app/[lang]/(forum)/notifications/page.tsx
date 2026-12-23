@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { InboxTabs } from "@/components/inbox/inbox-tabs";
 import { NoticeRow, TITLE_GRANTED } from "@/components/inbox/notice-row";
+import { PushHint } from "@/components/inbox/push";
 import { ReadAll } from "@/components/inbox/read-buttons";
 import { FeedSkeleton, SortTabs } from "@/components/post/feed";
 import { Empty } from "@/components/ui/empty";
@@ -22,6 +23,7 @@ export default function NotificationsPage({ searchParams }: PageProps<"/[lang]/n
   return (
     <Columns>
       <InboxTabs active="notifications" />
+      <PushHint />
       <Await fallback={<FeedSkeleton />}><Notices searchParams={searchParams} /></Await>
     </Columns>
   );

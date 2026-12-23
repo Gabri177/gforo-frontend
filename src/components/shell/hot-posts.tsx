@@ -1,8 +1,10 @@
 import { Flame, Heart, UsersRound } from "lucide-react";
+import Link from "next/link";
 import { Await } from "@/components/ui/await";
 import { ReadyLink } from "@/components/ui/ready-link";
 import { ApiError } from "@/lib/api/backend";
-import { getHotPosts, getStatistics } from "@/lib/api/queries";
+import { getBlockedIds, getHotPosts, getStatistics } from "@/lib/api/queries";
+import { knownId } from "@/lib/api/types";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { compactNumber } from "@/lib/utils";
 import { Mark } from "@/components/ui/mark";
@@ -18,13 +20,14 @@ export function HotPosts() {
     <>
       <Await fallback={<div className="panel h-72 loading" />}><HotList /></Await>
       <Await><Members /></Await>
+      <SmallPrint />
     </>
   );
 }
 
 async function HotList() {
-  const [t, items] = await Promise.all([getDictionary(), getHotPosts().catch(orNothing([]))]);
-  const liked = items.filter((entry) => entry.likeCount > 0);
+  const [t, items, blocked] = await Promise.all([getDictionary(), getHotPosts().catch(orNothing([])), getBlockedIds()]);
+  const liked = items.filter((entry) => entry.likeCount > 0 && !blocked.has(knownId(entry.user) ?? 0));
   if (!liked.length) return null;
   return (
     <section aria-labelledby="hot-heading" className="panel p-2 pt-4">
@@ -40,6 +43,15 @@ async function HotList() {
         ))}
       </ol>
     </section>
+  );
+}
+
+async function SmallPrint() {
+  const t = await getDictionary();
+  return (
+    <p className="!mt-1 flex gap-x-1 px-2.5 text-[13px] text-muted">
+      {([["/rules", t.nav.rules], ["/privacy", t.nav.privacy]] as const).map(([href, label]) => <Link key={href} href={href} className="rounded-drop px-1.5 py-1 hover:text-ink hover:underline">{label}</Link>)}
+    </p>
   );
 }
 

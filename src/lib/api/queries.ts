@@ -4,10 +4,11 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { BOARD_STATUS, byActivity, NO_ICON } from "../boards";
 import type { ProposalPage } from "../bricks";
+import type { BoardOrder, FeedOrder } from "../feed";
 import { FLOORS_PER_PAGE } from "../floors";
 import { COOKIE, type Session } from "../session";
 import { ApiError, callBackend, CODE } from "./backend";
-import type { Announcement, Board, CurrentUser, MailSettings, ManagedBoard, MyReplyPage, NoticePage, PostPage, PostSummary, Profile, Statistics, Thread } from "./types";
+import type { Announcement, Author, Board, Category, CommunitySettings, CurrentUser, FollowState, MailSettings, ManagedBoard, MyReplyPage, NoticePage, PostPage, PostSummary, Profile, ReplyHits, Statistics, Thread } from "./types";
 
 export const FEED_TAG = "feed";
 export const BOARDS_TAG = "boards";
@@ -29,6 +30,7 @@ export async function getSession(): Promise<Session | null> {
  * 缓存里抛出的错误会丢掉类型，所以先存成普通数据，出来再还原。
  */
 type Outcome<T> = { ok: true; data: T } | { ok: false; code: number; message: string; status: number };
+
 
 /** Next 规定至少 30 秒，才会被提前取。失败的结果不留。 */
 const keepBriefly = (ok = true) => cacheLife({ stale: ok ? 30 : 0 });
@@ -71,11 +73,21 @@ export const getBoards = cache(async (): Promise<Board[]> => {
   return byActivity(data.boardInfos ?? [], now);
 });
 
-export const getFeed = (page: number, order: "latest" | "liked"): Promise<PostPage> =>
-  shared(`/post/feed?currentPage=${page}&pageSize=${PAGE_SIZE}&orderMode=${order === "liked" ? 1 : 0}`, { revalidate: 20, tags: [FEED_TAG] });
+const FEED_MODE = { latest: 0, liked: 1, active: 2 };
+const BOARD_MODE = { time: 0, heat: 1, active: 2 };
 
-export const getBoardPosts = (boardId: number, page: number, order: "time" | "heat"): Promise<PostPage> =>
-  shared(`/post/board/${boardId}?currentPage=${page}&pageSize=${PAGE_SIZE}&orderMode=${order === "heat" ? 1 : 0}`, { revalidate: 20, tags: [FEED_TAG] });
+export const getFeed = async (page: number, order: FeedOrder): Promise<PostPage> => order === "following"
+  ? callBackend(`/post/following?currentPage=${page}&pageSize=${PAGE_SIZE}`, { session: await getSession() })
+  : shared(`/post/feed?currentPage=${page}&pageSize=${PAGE_SIZE}&orderMode=${FEED_MODE[order]}`, { revalidate: 20, tags: [FEED_TAG] });
+
+export const getBoardPosts = (boardId: number, page: number, order: BoardOrder): Promise<PostPage> =>
+  shared(`/post/board/${boardId}?currentPage=${page}&pageSize=${PAGE_SIZE}&orderMode=${BOARD_MODE[order]}`, { revalidate: 20, tags: [FEED_TAG] });
+
+/** 板块的大分类，按站长排的顺序。取不到时当作没有分类。 */
+export const getCategories = cache(async (): Promise<Category[]> => {
+  const outcome = await sharedOutcome<Category[] | null>("/board/category", { revalidate: 60, tags: [BOARDS_TAG] });
+  return outcome.ok ? outcome.data ?? [] : [];
+});
 
 export const getHotPosts = (limit = 8): Promise<PostSummary[]> => shared(`/post/ranking/top-liked?limit=${limit}`, { revalidate: 60, tags: [FEED_TAG] });
 
@@ -110,6 +122,23 @@ async function threadOutcome(id: number, page: number, ascending: boolean) {
   "use cache: private";
   return settle(fetchThread(id, page, ascending));
 }
+
+async function blockedOutcome(): Promise<Outcome<number[]> | null> {
+  "use cache: private";
+  const session = await getSession();
+  if (!session) {
+    keepBriefly();
+    return null;
+  }
+  return settle(callBackend<number[]>("/block/ids", { session }));
+}
+/** 我拉黑了谁，这些人的帖子和回复要收起来。取不到时当作没有。 */
+export const getBlockedIds = cache(async (): Promise<Set<number>> => {
+  const outcome = await blockedOutcome();
+  return new Set(outcome?.ok ? outcome.data : []);
+});
+
+export const getBlockedPeople = async (): Promise<Author[]> => callBackend("/block", { session: await getSession() });
 
 /** 带上登录信息读取，这样 isLike 才是对的。帖子不存在时返回 null。 */
 export const getThread = cache(async (id: number, page: number, ascending: boolean): Promise<Thread | null> => {
@@ -148,8 +177,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
 /** 包括已隐藏的板块，最近建的在前。只有管理员能看。 */
 export async function getAllBoards(): Promise<ManagedBoard[]> {
-  const boards = await callBackend<(Omit<ManagedBoard, "visible"> & { status: number })[]>("/board/detail", { session: await getSession() });
-  return boards.map(({ id, name, description, iconUrl, status }) => ({ id, name, description, iconUrl: iconUrl === NO_ICON ? null : iconUrl, visible: status === BOARD_STATUS.normal }));
+  const boards = await callBackend<(Omit<ManagedBoard, "visible" | "categoryId"> & { status: number; categoryId: number | null })[]>("/board/detail", { session: await getSession() });
+  return boards.map(({ id, name, description, iconUrl, status, categoryId }) => ({ id, name, description, iconUrl: iconUrl === NO_ICON ? null : iconUrl, visible: status === BOARD_STATUS.normal, categoryId: categoryId ?? 0 }));
 }
 
 export async function getMailSettings(): Promise<MailSettings> {
@@ -174,6 +203,17 @@ export const getProfile = cache(async (id: number): Promise<Profile | null> => {
     throw error;
   }
 });
+
+export const getFollowState = async (id: number): Promise<FollowState> => callBackend(`/follow/${id}`, { session: await getSession() });
+
+export const getFavorites = async (page: number): Promise<PostPage> => callBackend(`/favorite?currentPage=${page}&pageSize=${PAGE_SIZE}`, { session: await getSession() });
+
+export const searchReplies = (keyword: string, page: number): Promise<ReplyHits> =>
+  shared(`/comment/search?${new URLSearchParams({ keyword, currentPage: String(page), pageSize: String(PAGE_SIZE) })}`, { revalidate: 20, tags: [FEED_TAG] });
+
+/** 站长写的社区规则或隐私说明。没写过时 content 是空的，显示网站自带的那一份。 */
+export const getCommunityPage = (name: "rules" | "privacy"): Promise<{ content: string; updateTime: string | null }> => shared(`/community/page/${name}`, { revalidate: 60, tags: [LAYOUT_TAG] });
+export const getCommunitySettings = async (): Promise<CommunitySettings> => callBackend("/admin/community", { session: await getSession() });
 
 export async function getUserPosts(id: number, page: number): Promise<PostPage> {
   return callBackend(`/user/posts?userId=${id}&currentPage=${page}&pageSize=${PAGE_SIZE}`, { session: await getSession() });

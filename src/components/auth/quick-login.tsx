@@ -32,7 +32,7 @@ export function QuickLogin({ account, next }: { account: Account; next: string }
       const result = await attempt(login({ username: account.username, password: account.password, captchaId, verCode: code.trim() }));
       if (result.ok) return entered();
       await load();
-      setError({ field: CAPTCHA_ERRORS.includes(result.code) ? "code" : "root", message: errorText(t, result.code) });
+      setError({ field: CAPTCHA_ERRORS.includes(result.code) ? "code" : "root", message: errorText(t, result.code, result.detail) });
     });
   };
   return (

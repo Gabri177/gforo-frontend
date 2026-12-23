@@ -134,7 +134,7 @@ function RoleForm({ person, boards, appointAdmin, onDone }: { person: Person; bo
       <div role="radiogroup" aria-label={t.admin.changeRole} className="space-y-2">
         {choices.map((key) => (
           <label key={key} className="flex cursor-pointer items-center gap-3 rounded-stream rim px-5 py-3 hover:[--rim:var(--ink)] has-checked:[--rim-w:2.2px] has-checked:[--rim:var(--ink)] has-focus-visible:outline-2">
-            <input type="radio" name="role" checked={role === key} onChange={() => setRole(key)} className="size-4.5 shrink-0 accent-(--ink)" />
+            <input type="radio" name="role" checked={role === key} onChange={() => setRole(key)} />
             <span className="leading-snug"><span className="block font-semibold">{t.admin.role[LABELS[key]]}</span><span className="text-sm text-muted">{t.admin.roleHint[key]}</span></span>
           </label>
         ))}
@@ -145,7 +145,7 @@ function RoleForm({ person, boards, appointAdmin, onDone }: { person: Person; bo
           {boards.length > 10 && <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} aria-label={t.admin.findBoard} placeholder={t.admin.findBoard} className="mb-2 h-11" />}
           <ul className="max-h-56 overflow-y-auto rounded-pond bg-raised p-2">
             {shown.map(({ id, name }) => (
-              <li key={id}><label className="flex cursor-pointer items-center gap-3 rounded-stream px-3.5 py-2 hover:bg-surface"><input type="checkbox" checked={picked.includes(id)} onChange={(event) => setPicked(event.target.checked ? [...picked, id] : picked.filter((other) => other !== id))} className="size-4.5 shrink-0 accent-(--ink)" /><span className="truncate">{name}</span></label></li>
+              <li key={id}><label className="flex cursor-pointer items-center gap-3 rounded-stream px-3.5 py-2 hover:bg-surface"><input type="checkbox" checked={picked.includes(id)} onChange={(event) => setPicked(event.target.checked ? [...picked, id] : picked.filter((other) => other !== id))} /><span className="truncate">{name}</span></label></li>
             ))}
           </ul>
         </fieldset>

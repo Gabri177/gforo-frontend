@@ -1,9 +1,12 @@
+import Link from "next/link";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeSanitize from "rehype-sanitize";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
+import { displayName, type Author } from "@/lib/api/types";
 import { isOwnFile, mediaKind } from "@/lib/files";
+import { splitMentions } from "@/lib/mentions";
 import { videoLink } from "@/lib/video-links";
 import { FileCard } from "./file-card";
 import { OutsideVideo } from "./outside-video";
@@ -53,11 +56,28 @@ function rehypeMarkLinkedImages() {
   return (tree: Node) => walk(tree, false);
 }
 
+/** 把 @ 到的人变成链接。代码和已有的链接里不动。 */
+function rehypeMentions(people: Author[]) {
+  const walk = (node: Node) => {
+    if (["a", "code", "pre"].includes(node.tagName ?? "")) return;
+    node.children = node.children?.flatMap((child) => {
+      if (child.type !== "text" || typeof child.value !== "string") {
+        walk(child);
+        return child;
+      }
+      return splitMentions(child.value, people).map((part): Node => typeof part === "string" ? { type: "text", value: part }
+        : { type: "element", tagName: "a", properties: { href: `/user/${part.id}`, dataMention: true }, children: [{ type: "text", value: `@${displayName(part, part.username)}` }] });
+    });
+  };
+  return () => (tree: Node) => walk(tree);
+}
+
 /** 只写了 example.com 的链接，补上 https://，否则会被当成站内地址。 */
 const fullLink = (href = "") => (/^(?:[\w-]+\.)+[a-z]{2,}(?:[/?#:]|$)/i.test(href) ? `https://${href}` : href);
 
 const components: Components = {
   a: ({ node, href: written, children, ...props }) => {
+    if (node?.properties.dataMention) return <Link href={written ?? ""} className="mention">{children}</Link>;
     const href = fullLink(written);
     const text = textOf(node as Node);
     if (isOwnFile(href)) return mediaKind(text) === "video" ? <VideoPlayer href={href} name={text} size={props.title} /> : <FileCard href={href} name={text} size={props.title} />;
@@ -72,13 +92,13 @@ const components: Components = {
 };
 
 /** 直接调用而不是写成 JSX，这样解析时的错误能在这里接住。 */
-function render(text: string) {
+function render(text: string, mentions: Author[]) {
   if (DEEP_LINE.test(text)) return null;
   try {
     return ReactMarkdown({
       children: text, components,
       remarkPlugins: [remarkGfm, remarkHtmlAsText, remarkBreaks],
-      rehypePlugins: [rehypeSanitize, rehypeLimitDepth, rehypeMarkLinkedImages, rehypeHighlight],
+      rehypePlugins: [rehypeSanitize, rehypeLimitDepth, rehypeMarkLinkedImages, rehypeMentions(mentions), rehypeHighlight],
     });
   } catch {
     return null;
@@ -86,6 +106,6 @@ function render(text: string) {
 }
 
 /** 用户内容里的 HTML 只会当成文字显示；先清洗再高亮。排不了版的内容按原文显示。 */
-export function Markdown({ children }: { children: string }) {
-  return <div className="prose-post">{render(children) ?? <p className="whitespace-pre-wrap">{children}</p>}</div>;
+export function Markdown({ children, mentions }: { children: string; mentions?: Author[] | null }) {
+  return <div className="prose-post">{render(children, mentions ?? []) ?? <p className="whitespace-pre-wrap">{children}</p>}</div>;
 }

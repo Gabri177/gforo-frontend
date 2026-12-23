@@ -48,7 +48,7 @@ export function ForgotPasswordForm({ next, initialCaptcha }: { next: string; ini
     // 断网时没发出去，验证码还能用
     if (result.code !== OFFLINE) await loadCaptcha();
     const field = CAPTCHA_ERRORS.includes(result.code) ? "verCode" : result.code === USER_NOT_FOUND ? "email" : "root";
-    setError(field, { message: result.code === USER_NOT_FOUND ? t.forgot.noAccount : errorText(t, result.code) }, { shouldFocus: field !== "root" });
+    setError(field, { message: result.code === USER_NOT_FOUND ? t.forgot.noAccount : errorText(t, result.code, result.detail) }, { shouldFocus: field !== "root" });
   }));
 
   if (step === "done") return <AuthDone title={t.forgot.doneHeading} intro={t.forgot.doneIntro} next={next} />;
@@ -97,7 +97,7 @@ function ResetForm({ email, onDone, onResend }: { email: string; onDone: () => v
     const result = await attempt(resetPassword({ ...values, email }));
     if (result.ok) return onDone();
     const field = EMAIL_CODE_ERRORS.includes(result.code) ? "code" : "root";
-    setError(field, { message: errorText(t, result.code) }, { shouldFocus: field === "code" });
+    setError(field, { message: errorText(t, result.code, result.detail) }, { shouldFocus: field === "code" });
   }));
 
   return (

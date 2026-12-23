@@ -1,4 +1,4 @@
-import { CircleCheck, Flag } from "lucide-react";
+import { CircleCheck, Flag, MessagesSquare } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -60,6 +60,7 @@ async function Reports({ searchParams }: Pick<PageProps<"/[lang]/admin/reports">
 function ReportCard({ report, pending, t, lang, now }: { report: ReportItem; pending: boolean; t: Dictionary; lang: Lang; now: number }) {
   const { id, post, comment, author, reporterInfo, reason, handleNote, createTime, entityType } = report;
   const isComment = entityType === 2;
+  const isMessage = entityType === 4;
   // 第一行是选的原因，后面是自己补充的
   const [first, ...details] = (reason ?? "").split("\n");
   const target = isComment ? comment : post;
@@ -74,7 +75,12 @@ function ReportCard({ report, pending, t, lang, now }: { report: ReportItem; pen
         <AuthorLink user={reporterInfo} name={t.admin.reportedBy(displayName(reporterInfo, t.thread.deletedUser))} /><span aria-hidden>·</span><time dateTime={createTime}>{timeAgo(createTime, lang, now)}</time>
       </p>
       <div className="mt-4 rounded-pond bg-raised px-5 py-3.5">
-        {target ? (
+        {isMessage && report.message ? (
+          <>
+            <p className="flex min-w-0 items-center gap-2 text-sm text-muted"><MessagesSquare className="size-4 shrink-0" aria-hidden />{t.admin.messageOf}<AuthorLink user={author} name={t.admin.writtenBy(displayName(author, t.thread.deletedUser))} /></p>
+            <p className="mt-1 max-h-60 overflow-y-auto wrap-anywhere whitespace-pre-line">{report.message}</p>
+          </>
+        ) : target ? (
           <>
             <p className="flex min-w-0 items-baseline gap-3 text-sm text-muted"><AuthorLink user={author} name={t.admin.writtenBy(displayName(author, t.thread.deletedUser))} className="min-w-0 flex-1" /><a href={link} target="_blank" className="shrink-0 font-semibold text-link hover:underline">{t.admin.view}</a></p>
             {!isComment && post && <p className="mt-1 font-bold wrap-anywhere">{post.title}</p>}
@@ -83,7 +89,7 @@ function ReportCard({ report, pending, t, lang, now }: { report: ReportItem; pen
         ) : <p className="text-muted">{t.admin.removed}</p>}
       </div>
       {handleNote && <p className="mt-3 text-sm text-muted wrap-anywhere">{handleNote}</p>}
-      {pending && <ReportActions id={id} target={target && { kind: isComment ? "comment" : "post", id: target.id }} author={author && <Link href={`/admin/users?q=${encodeURIComponent(author.username)}`} className="rounded-drop px-3 py-2 text-sm font-semibold text-muted hover:text-ink">{t.admin.manageAuthor}</Link>} />}
+      {pending && <ReportActions id={id} message={isMessage && !!report.message} target={target && { kind: isComment ? "comment" : "post", id: target.id }} author={author && <Link href={`/admin/users?q=${encodeURIComponent(author.username)}`} className="rounded-drop px-3 py-2 text-sm font-semibold text-muted hover:text-ink">{t.admin.manageAuthor}</Link>} />}
     </li>
   );
 }

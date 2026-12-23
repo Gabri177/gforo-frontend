@@ -157,7 +157,7 @@ function TitleForm({ title, asLevel = false, used = [], onCancel, onDone }: { ti
           <div className="space-y-2">
             {([["no", t.titleAdmin.byHand, t.titleAdmin.byHandHint], ["yes", t.titleAdmin.byExp, t.titleAdmin.byExpHint]] as const).map(([value, label, hint]) => (
               <label key={value} className="flex cursor-pointer items-center gap-3 rounded-stream rim px-5 py-3 hover:[--rim:var(--ink)] has-checked:[--rim-w:2.2px] has-checked:[--rim:var(--ink)] has-focus-visible:outline-2">
-                <input type="radio" value={value} className="size-4.5 shrink-0 accent-(--ink)" {...register("level")} />
+                <input type="radio" value={value} {...register("level")} />
                 <span className="leading-snug"><span className="block font-semibold">{label}</span><span className="text-sm text-muted">{hint}</span></span>
               </label>
             ))}

@@ -37,7 +37,7 @@ export function ActivateForm({ email, code = "", next, account, title, intro, on
     const result = await attempt(activateAccount({ email, code: values.code }));
     if (result.ok) return setDone(true);
     const field = EMAIL_CODE_ERRORS.includes(result.code) ? "code" : "root";
-    setError(field, { message: errorText(t, result.code) }, { shouldFocus: field === "code" });
+    setError(field, { message: errorText(t, result.code, result.detail) }, { shouldFocus: field === "code" });
   }));
 
   // 从邮件链接打开时验证码已经填好，不用再提醒去哪里找

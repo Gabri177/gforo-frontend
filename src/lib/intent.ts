@@ -11,6 +11,21 @@ export function rememberIntent(action: string) {
   listeners.forEach((listener) => listener());
 }
 
+/** 登录后接着做时还要用到的细节，比如投票选了哪几个。 */
+export function keepDetail(action: string, detail: unknown) {
+  try { sessionStorage.setItem(`${KEY}:${action}`, JSON.stringify(detail)); } catch { /* 存不了就登录后自己选 */ }
+}
+
+export function takeDetail(action: string): unknown {
+  try {
+    const saved = sessionStorage.getItem(`${KEY}:${action}`);
+    sessionStorage.removeItem(`${KEY}:${action}`);
+    return JSON.parse(saved ?? "null");
+  } catch {
+    return null;
+  }
+}
+
 export function forgetIntent() {
   try { sessionStorage.removeItem(KEY); } catch { /* 同上 */ }
 }

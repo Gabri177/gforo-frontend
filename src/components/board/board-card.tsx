@@ -15,6 +15,7 @@ export type BoardItem = {
   postCount: number;
   commentCount: number;
   latest: { id: number; title: string; time: string } | null;
+  categoryId?: number;
 };
 
 /** 板块图标。没有图或图坏了，就按名字配一个图标，配不出来就用首字，底色是板块的颜色。 */

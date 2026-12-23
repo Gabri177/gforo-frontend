@@ -19,6 +19,7 @@ import { attempt } from "@/lib/attempt";
 import { fileHref, formatSize, type FileLimits, type StoredFile } from "@/lib/files";
 import { useDictionary, useLang } from "@/lib/i18n/client";
 import { drain } from "@/lib/motion";
+import { copyText } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import { Empty } from "@/components/ui/empty";
 import { Mark } from "@/components/ui/mark";
@@ -48,7 +49,7 @@ export function FileManager({ files, used, quota, max, next }: { files: Item[]; 
 
   const copy = async (file: Item) => {
     try {
-      await navigator.clipboard.writeText(new URL(fileHref({ ...file, width: null, height: null }), location.origin).href);
+      if (!(await copyText(new URL(fileHref({ ...file, width: null, height: null }), location.origin).href))) throw new Error("copy");
       toast.success(t.files.copied);
       setCopied(file.fileKey);
       setTimeout(() => setCopied((key) => (key === file.fileKey ? "" : key)), 2000);

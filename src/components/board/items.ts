@@ -11,8 +11,8 @@ export async function toBoardItems(boards: Board[]): Promise<BoardItem[]> {
   // 几个板块用同一张图时，图标起不到区分的作用，改用首字
   const icons = boards.map((board) => board.iconUrl);
   const ownIcon = (url: string | null) => (icons.indexOf(url) === icons.lastIndexOf(url) ? url : null);
-  return boards.map(({ latestPost, id, name, description, iconUrl, postCount, commentCount }) => {
+  return boards.map(({ latestPost, id, categoryId, name, description, iconUrl, postCount, commentCount }) => {
     const post = latestPost?.discussPosts;
-    return { id, name, description, iconUrl: ownIcon(iconUrl), postCount, commentCount, latest: post ? { id: post.id, title: post.title, time: timeAgo(post.createTime, lang, now) } : null };
+    return { id, categoryId: categoryId ?? 0, name, description, iconUrl: ownIcon(iconUrl), postCount, commentCount, latest: post ? { id: post.id, title: post.title, time: timeAgo(post.createTime, lang, now) } : null };
   });
 }

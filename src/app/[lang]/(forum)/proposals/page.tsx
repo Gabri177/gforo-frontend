@@ -2,6 +2,7 @@ import { Archive, Hammer, LayoutGrid, RotateCcw, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BalanceChip } from "@/components/brick/balance-chip";
 import { ProposalCard } from "@/components/brick/proposal-card";
 import { ProposeButton } from "@/components/brick/propose-button";
 import { FeedSkeleton, SortTabs } from "@/components/post/feed";
@@ -49,7 +50,10 @@ async function Proposals({ searchParams }: Pick<PageProps<"/[lang]/proposals">, 
       <PageTitle icon={Hammer} tone={2} intro={t.proposals.intro(goal, stake, days)}>{t.proposals.heading}</PageTitle>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <SortTabs items={[{ href: "/proposals", label: t.proposals.open, active: open, icon: Hammer }, { href: "/proposals?tab=closed", label: t.proposals.closed, active: !open, icon: Archive }]} />
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        {user && <BalanceChip />}
         {hasOpen ? <p className="text-right text-sm text-muted">{t.proposals.hasOpen}</p> : user ? <ProposeButton key={name} stake={stake} name={name} /> : <Link data-ask="propose" data-intent="propose" href={withNext("/login", name ? `/proposals?name=${encodeURIComponent(name)}` : "/proposals")} className={buttonStyles({ variant: "signal" })}>{t.proposals.add}</Link>}
+        </div>
       </div>
       {!proposals.length ? <Empty pet="builder" icon={BrickIcon}>{open ? t.proposals.empty : t.proposals.emptyClosed}</Empty>
         : open

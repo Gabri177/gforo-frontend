@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { callBackend } from "../api/backend";
 import { postMessage } from "../api/chat";
-import { CHAT_LIMITED, MESSAGE_MAX, type ChatUpdate } from "../chat";
+import { CHAT_LIMITED, CHAT_TOO_FAST, MESSAGE_MAX, type ChatUpdate } from "../chat";
 import { hasText } from "../utils";
 import { runAsUser, type ActionResult } from "./run";
 
@@ -15,7 +15,8 @@ export async function sendMessage(input: z.input<typeof messageSchema>): Promise
   if (!parsed.success) return { ok: false, code: 40018 };
   const result = await runAsUser((session) => postMessage(session, parsed.data));
   if (!result.ok) return result;
-  return result.data === "limited" ? { ok: false, code: CHAT_LIMITED } : { ok: true, data: result.data };
+  if (typeof result.data === "string") return { ok: false, code: result.data === "limited" ? CHAT_LIMITED : CHAT_TOO_FAST };
+  return { ok: true, data: result.data };
 }
 
 /** 后端会把双方的记录一起删掉。 */

@@ -6,7 +6,7 @@ import { ProposalTeaser } from "@/components/brick/proposal-teaser";
 import { Await } from "@/components/ui/await";
 import { Empty } from "@/components/ui/empty";
 import { PageTitle } from "@/components/ui/page-title";
-import { getBoards } from "@/lib/api/queries";
+import { getBoards, getCategories } from "@/lib/api/queries";
 import { getDictionary } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,7 +25,7 @@ export default async function BoardsPage() {
 }
 
 async function AllBoards() {
-  const [t, boards] = await Promise.all([getDictionary(), getBoards()]);
+  const [t, boards, categories] = await Promise.all([getDictionary(), getBoards(), getCategories()]);
   if (!boards.length) return <Empty pet="builder" icon={LayoutGrid} tone={6}>{t.boards.empty}</Empty>;
-  return <BoardDirectory boards={await toBoardItems(boards)} />;
+  return <BoardDirectory boards={await toBoardItems(boards)} categories={categories} />;
 }

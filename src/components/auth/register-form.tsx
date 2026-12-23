@@ -52,7 +52,7 @@ export function RegisterForm({ next, initialCaptcha, initialAvatar }: { next: st
     // 断网时没发出去，验证码还能用
     if (result.code !== OFFLINE) await loadCaptcha();
     const field = CAPTCHA_ERRORS.includes(result.code) ? "verCode" : USERNAME_ERRORS.includes(result.code) ? "username" : EMAIL_ERRORS.includes(result.code) ? "email" : "root";
-    setError(field, { message: errorText(t, result.code) }, { shouldFocus: field !== "root" });
+    setError(field, { message: errorText(t, result.code, result.detail) }, { shouldFocus: field !== "root" });
   }));
 
   if (sentTo) {
@@ -88,6 +88,7 @@ export function RegisterForm({ next, initialCaptcha, initialAvatar }: { next: st
         </Field>
         <CaptchaField captcha={captcha} loading={loading} error={errors.verCode?.message} onRefresh={loadCaptcha} {...register("verCode")} />
         <Button type="submit" variant="signal" size="lg" pending={pending} className="w-full">{pending ? t.register.submitting : t.register.submit}</Button>
+        <p className="text-center text-[13px] text-muted">{t.register.agree[0]}<a href="/rules" target="_blank" className="font-semibold text-link hover:underline">{t.nav.rules}</a>{t.register.agree[1]}<a href="/privacy" target="_blank" className="font-semibold text-link hover:underline">{t.nav.privacy}</a>{t.register.agree[2]}</p>
       </form>
     </>
   );

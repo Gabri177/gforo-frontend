@@ -1,4 +1,4 @@
-import { Award, CalendarDays, ChevronRight, FileText, Heart, MessageCircle, MessagesSquare } from "lucide-react";
+import { Award, Ban, CalendarDays, ChevronRight, FileText, Heart, MessageCircle, MessagesSquare } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -11,7 +11,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { Await } from "@/components/ui/await";
 import { buttonStyles } from "@/components/ui/button";
 import { TitleTag } from "@/components/ui/title-tag";
-import { getCurrentUser, getMyReplies, getProfile, getUserPosts, PAGE_SIZE, requestTime } from "@/lib/api/queries";
+import { UnblockButton } from "@/components/user/block";
+import { FollowButton, FollowCounts, PersonMenu } from "@/components/user/follow";
+import { getCurrentUser, getFollowState, getMyReplies, getProfile, getUserPosts, PAGE_SIZE, requestTime } from "@/lib/api/queries";
 import { displayName, hasTitle, type Profile } from "@/lib/api/types";
 import { getTitlesOf } from "@/lib/api/titles";
 import { getDictionary, getLang } from "@/lib/i18n/server";
@@ -59,14 +61,15 @@ async function UserView({ params, searchParams }: Props) {
         : <h2 className="flex items-center gap-2 px-1 pt-1 text-lg font-bold"><FileText className="size-5 text-muted" aria-hidden />{t.user.posts}</h2>}
       {replies
         ? <MyReplies page={page} href={href} />
-        : <Feed data={await getUserPosts(profile.id, page)} page={page} href={href} showBoard empty={{ text: t.user.noPosts, href: own ? "/new" : null }} />}
+        : <Feed data={await getUserPosts(profile.id, page)} page={page} href={href} showBoard showHidden empty={{ text: t.user.noPosts, href: own ? "/new" : null }} />}
     </div>
   );
 }
 
 async function ProfileCard({ profile, own }: { profile: Profile; own: boolean }) {
-  const [t, lang, titles] = await Promise.all([getDictionary(), getLang(), getTitlesOf(profile.id)]);
+  const [t, lang, titles, social] = await Promise.all([getDictionary(), getLang(), getTitlesOf(profile.id), getFollowState(profile.id)]);
   const name = displayName(profile, "");
+  const person = { id: profile.id, name };
   // 奖励放前面；等级一级一级涨上来的，只摆最高的那个
   const highest = titles.filter(isLevel).reduce<OwnTitle | undefined>((top, level) => ((level.conditionValue ?? 0) >= (top?.conditionValue ?? 0) ? level : top), undefined);
   const badges = [...(highest ? [highest] : []), ...titles.filter((title) => !isLevel(title)).reverse()];
@@ -79,7 +82,14 @@ async function ProfileCard({ profile, own }: { profile: Profile; own: boolean })
         <Avatar src={profile.headerUrl} name={name} className="face size-20 text-3xl sm:size-24" />
         {own
           ? <Link href="/settings" className={buttonStyles()}>{t.user.edit}</Link>
-          : <Link href={`/messages/${profile.id}`} prefetch={false} className={buttonStyles()}><MessagesSquare className="size-[18px]" aria-hidden />{t.user.message}</Link>}
+          : social.blocked ? <UnblockButton person={person} />
+          : (
+            <div className="-mr-1.5 flex min-w-0 flex-wrap items-center justify-end gap-2">
+              <FollowButton person={person} following={social.following} />
+              <Link href={`/messages/${profile.id}`} prefetch={false} aria-label={t.user.message} title={t.user.message} className={buttonStyles({ className: "max-sm:w-11 max-sm:px-0" })}><MessagesSquare className="size-[18px]" aria-hidden /><span className="max-sm:sr-only">{t.user.message}</span></Link>
+              <PersonMenu person={person} />
+            </div>
+          )}
       </div>
       <h1 id="profile-name" className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-2xl font-bold">
         <bdi className="wrap-anywhere">{name}</bdi>
@@ -90,9 +100,11 @@ async function ProfileCard({ profile, own }: { profile: Profile; own: boolean })
         ) : <TitleTag title={profile.title} className="rounded-drop bg-raised px-2.5 py-1 font-medium" />}
       </h1>
       <p className="text-muted wrap-anywhere">@{profile.username}</p>
+      {social.blocked && <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-danger"><Ban className="size-4 shrink-0" aria-hidden />{t.social.isBlocked}</p>}
       {profile.bio?.trim() ? <p className="mt-3 max-w-prose wrap-anywhere whitespace-pre-line">{profile.bio.trim()}</p> : own && <p className="mt-3 text-muted">{t.user.noBio}</p>}
       <dl className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
         {numbers.map(([value, label, Icon]) => <div key={label} className="flex flex-row-reverse items-center gap-1.5"><dt className="text-muted">{label}</dt><dd className="flex items-center gap-1.5 font-bold tabular-nums"><Icon className="size-4 text-muted" aria-hidden />{compactNumber(value ?? 0, lang)}</dd></div>)}
+        <div className="flex items-center gap-5"><FollowCounts id={profile.id} following={social.following} counts={{ following: social.followingCount, followers: social.followerCount }} /></div>
         {joined && <div className="flex items-center gap-1.5 text-muted"><CalendarDays className="size-4" aria-hidden />{t.user.joined(joined)}</div>}
       </dl>
       {badges.length > 0 && (

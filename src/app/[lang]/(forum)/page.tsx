@@ -1,4 +1,4 @@
-import { Clock, Flame } from "lucide-react";
+import { UserRoundCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { BoardStrip } from "@/components/board/board-strip";
@@ -6,14 +6,16 @@ import { toBoardItems } from "@/components/board/items";
 import { ProposalTeaser } from "@/components/brick/proposal-teaser";
 import { Announcements } from "@/components/home/announcements";
 import { Opener } from "@/components/home/opener";
-import { FeedSkeleton, feedStyles, postCards, PostList, SortTabs } from "@/components/post/feed";
+import { FeedSkeleton, feedStyles, FeedTabs, postCards, PostList } from "@/components/post/feed";
+import { Empty } from "@/components/ui/empty";
 import { LoadMore } from "@/components/post/load-more";
 import { Columns } from "@/components/shell/columns";
 import { Swap } from "@/components/ui/page-flow";
 import { Await } from "@/components/ui/await";
 import { ApiError } from "@/lib/api/backend";
-import { getAnnouncements, getBoards, getCurrentUser, getFeed, PAGE_SIZE } from "@/lib/api/queries";
+import { getAnnouncements, getBlockedIds, getBoards, getCurrentUser, getFeed, PAGE_SIZE } from "@/lib/api/queries";
 import { parseVisited, VISITED_COOKIE } from "@/lib/boards";
+import { feedHref, feedOrder } from "@/lib/feed";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -56,18 +58,17 @@ async function HomeBoards() {
 }
 
 async function HomeFeed({ searchParams }: Pick<PageProps<"/[lang]">, "searchParams">) {
-  const order = (await searchParams).sort === "liked" ? "liked" : "latest";
-  const [t, lang, data, user] = await Promise.all([getDictionary(), getLang(), getFeed(1, order), getCurrentUser()]);
-  const live = order === "latest" ? { board: null, me: user?.id ?? null } : undefined;
+  const [{ sort }, t, lang, user] = await Promise.all([searchParams, getDictionary(), getLang(), getCurrentUser()]);
+  const order = feedOrder(sort, !!user);
+  const data = await getFeed(1, order);
+  const live = order === "latest" ? { board: null, me: user?.id ?? null, hidden: [...(await getBlockedIds())] } : undefined;
   const posts = data.discussPosts ?? [];
   return (
     <section aria-label={t.feed.posts(data.totalRows)} className="space-y-3">
-      <SortTabs items={[
-        { href: "/", label: t.feed.latest, active: order === "latest", icon: Clock },
-        { href: "/?sort=liked", label: t.feed.liked, active: order === "liked", icon: Flame },
-      ]} />
+      <FeedTabs base="/" order={order} signedIn={!!user} t={t} />
       {posts.length
-        ? <Swap key={order}><LoadMore order={order} first={await postCards(posts, lang, { showBoard: true })} hasMore={data.totalRows > PAGE_SIZE} nextHref={order === "liked" ? "/posts?sort=liked&page=2" : "/posts?page=2"} className={feedStyles} live={live} /></Swap>
+        ? <Swap key={order}><LoadMore order={order} first={await postCards(posts, lang, { showBoard: true })} hasMore={data.totalRows > PAGE_SIZE} nextHref={feedHref("/posts", order === "latest" ? null : order, 2)} className={feedStyles} live={live} /></Swap>
+        : order === "following" ? <Empty pet="waiting" icon={UserRoundCheck} tone={3}>{t.feed.followingEmpty}</Empty>
         : <PostList posts={[]} empty={{ href: "/new" }} live={live} />}
     </section>
   );

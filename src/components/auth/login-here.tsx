@@ -11,7 +11,7 @@ import { avatarUrl, randomAvatar } from "@/lib/avatars";
 import { useGoing } from "@/lib/going";
 import { useDictionary } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { rememberIntent } from "@/lib/intent";
+import { keepDetail, rememberIntent } from "@/lib/intent";
 import { latePart } from "@/lib/late-part";
 import { calm, play } from "@/lib/motion";
 import type { AuthCardProps } from "./auth-card";
@@ -23,7 +23,7 @@ type AskKind = keyof Dictionary["ask"];
 const NEEDS_LOGIN: [RegExp, AskKind][] = [
   [/^\/new$/, "post"],
   [/^\/user\/\d+$/, "profile"],
-  [/^\/(bricks|titles|files|messages(\/\d+)?|notifications|settings)$/, "page"],
+  [/^\/(bricks|titles|files|favorites|messages(\/\d+)?|notifications|settings)$/, "page"],
 ];
 
 type Ask = {
@@ -32,6 +32,8 @@ type Ask = {
   href?: string;
   /** 登录后接着做的事，见 lib/intent.ts */
   intent?: string;
+  /** 接着做时要用到的细节，见 lib/intent */
+  detail?: string;
   /** 登录过期时没做成的那件事，登录后再来一次 */
   retry?: () => void;
 };
@@ -59,7 +61,7 @@ export function GuestMark() {
 /** 点这个链接是不是要先登录。 */
 function askBy(link: HTMLAnchorElement, guest: boolean): Ask | null {
   if (link.origin !== location.origin) return null;
-  if (link.pathname === "/login") return { kind: (link.dataset.ask as AskKind | undefined) ?? "login", intent: link.dataset.intent };
+  if (link.pathname === "/login") return { kind: (link.dataset.ask as AskKind | undefined) ?? "login", intent: link.dataset.intent, detail: link.dataset.detail };
   const kind = guest && NEEDS_LOGIN.find(([path]) => path.test(link.pathname))?.[1];
   return kind ? { kind, href: link.pathname + link.search } : null;
 }
@@ -114,9 +116,10 @@ export function LoginHere({ children }: { children: ReactNode }) {
   const entered = () => {
     // 提交登录时，这一页已经跟着换成登录后的样子，只差未读数和砖
     reload();
-    const { href, intent, retry } = ask;
+    const { href, intent, detail, retry } = ask;
     if (href) return leave(() => { router.replace(href); setOpen(false); });
     setOpen(false);
+    if (intent && detail) keepDetail(intent, JSON.parse(detail));
     if (intent) rememberIntent(intent);
     retry?.();
   };

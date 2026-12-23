@@ -18,7 +18,7 @@ export function ResumeReading({ building }: { building: Building }) {
   const next = last + 1;
   return (
     <ReadyLink likely href={floorHref(building, next)}
-      className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-drop bg-signal px-3.5 text-sm font-semibold text-on-signal transition-colors hover:bg-signal-press">
+      className="inline-flex h-9 items-center gap-1.5 rounded-drop bg-signal px-3.5 text-sm font-semibold text-on-signal transition-colors hover:bg-signal-press">
       <ArrowDown className="size-4" strokeWidth={2.5} aria-hidden />{t.thread.resume(next)}
     </ReadyLink>
   );

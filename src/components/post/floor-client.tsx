@@ -1,16 +1,18 @@
 "use client";
 
-import { Ellipsis, Flag, MessageCircle, Pencil, Pin, Star, Trash2, type LucideIcon } from "lucide-react";
+import { AtSign, Ban, Ellipsis, Flag, MessageCircle, Pencil, Pin, Share2, Star, Trash2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { toast } from "sonner";
 import { LazyMarkdownEditor } from "@/components/editor/lazy-editor";
+import { useMention } from "@/components/editor/mention";
 import { menuItemStyles, menuStyles } from "@/components/shell/account-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Area } from "@/components/ui/field";
+import { BlockDialog, type Person } from "@/components/user/block";
 import { useActionError } from "@/components/use-action-error";
 import { useIntent } from "@/components/use-intent";
 import { useLeaveWarning } from "@/components/use-leave-warning";
@@ -23,13 +25,14 @@ import { drain, glow, welcome } from "@/lib/motion";
 import { canSaveDrafts, draftKey, useDraft } from "@/lib/drafts";
 import { useDictionary } from "@/lib/i18n/client";
 import { rememberIntent } from "@/lib/intent";
+import { shareLink } from "@/lib/share";
 import { cn, hasText } from "@/lib/utils";
 import { isFeatured, isPinned } from "@/lib/api/types";
 import { actionStyles } from "./like-button";
 import { ReportDialog } from "./report-dialog";
 
 /** 编辑已有内容时光标放在末尾；autoFocus 默认停在开头。 */
-const caretToEnd = (element: HTMLTextAreaElement | null) => element?.setSelectionRange(element.value.length, element.value.length);
+const caretToEnd = (element: HTMLTextAreaElement | null) => { element?.setSelectionRange(element.value.length, element.value.length); };
 
 type Mode =
   | { kind: "idle" }
@@ -73,8 +76,22 @@ function CommentForm({ id, label, initial = "", markdown, maxLength, submitLabel
   const [pending, run] = useSubmit();
   const [uploading, setUploading] = useState(false);
   const form = useRef<HTMLFormElement>(null);
-  const valid = hasText(content) && !uploading && content.length <= maxLength;
+  const area = useRef<HTMLTextAreaElement>(null);
   const setContent = (text: string) => { setText(text); onDraft?.(text); };
+  const mention = useMention(area, (text, caret) => {
+    setContent(text);
+    requestAnimationFrame(() => area.current?.setSelectionRange(caret, caret));
+  });
+  useEffect(() => caretToEnd(area.current), []);
+  // 打开时、@ 的列表出来时，别让底部的回复条挡住“发送”
+  useEffect(() => {
+    const box = form.current;
+    if (!box || markdown) return;
+    const watch = new ResizeObserver(() => { if (box.contains(document.activeElement)) box.scrollIntoView({ block: "nearest" }); });
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [markdown]);
+  const valid = hasText(content) && !uploading && content.length <= maxLength;
   useLeaveWarning(uploading || (onDraft ? hasText(content) && !canSaveDrafts() : content !== original));
 
   const send = () => {
@@ -91,20 +108,25 @@ function CommentForm({ id, label, initial = "", markdown, maxLength, submitLabel
   };
   const onSubmit = (event: FormEvent) => { event.preventDefault(); send(); };
   const onKeyDown = (event: KeyboardEvent) => {
+    if (mention.onKeyDown(event)) return;
     // 输入法选字时按 Esc 只是取消选字；改了一半的内容也不能一按就没
     if (event.key === "Escape" && !event.nativeEvent.isComposing && (onDraft || content === original)) onClose();
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); send(); }
   };
 
   return (
-    <form ref={form} onSubmit={onSubmit} className="sheet space-y-2.5 [--radix-popper-transform-origin:0_0]">
+    <form ref={form} onSubmit={onSubmit} className="sheet scroll-mt-20 scroll-mb-28 space-y-2.5 [--radix-popper-transform-origin:0_0]">
       {markdown ? (
         <LazyMarkdownEditor id={id} label={label} value={content} onChange={setContent} onSubmit={send} maxLength={maxLength} onBusy={setUploading} autoFocus />
       ) : (
         <div>
-          <Area ref={caretToEnd} id={id} aria-label={label} placeholder={label} value={content} onChange={(event) => setContent(event.target.value)} onKeyDown={onKeyDown}
+          <Area ref={area} id={id} aria-label={label} placeholder={label} value={content} onChange={(event) => { setContent(event.target.value); mention.update(); }} onSelect={mention.update} onBlur={mention.close} {...mention.composing} onKeyDown={onKeyDown}
             autoFocus rows={3} aria-invalid={content.length > maxLength || undefined} />
-          <p className={cn("mt-1 text-right text-xs text-muted tabular-nums", content.length > maxLength && "font-bold text-danger")}>{content.length} / {maxLength}</p>
+          <div className="mt-1.5 -mb-1 empty:hidden">{mention.list}</div>
+          <div className="flex items-center justify-between">
+            <button type="button" title={t.editor.mention} aria-label={t.editor.mention} onMouseDown={(event) => event.preventDefault()} onClick={mention.start} className={cn(actionStyles, "w-10 justify-center px-0")}><AtSign className="size-4.5" aria-hidden /></button>
+            <p className={cn("text-xs text-muted tabular-nums", content.length > maxLength && "font-bold text-danger")}>{content.length} / {maxLength}</p>
+          </div>
         </div>
       )}
       <div className="flex justify-end gap-2">
@@ -232,18 +254,29 @@ type MoreMenuProps = {
   type?: number | null;
   /** 删除帖子后回到哪里 */
   afterDelete?: string;
+  /** 这条回复的链接 */
+  share?: string;
+  /** 写这条内容的人，是自己或者没登录时不填 */
+  author?: Person;
 };
 
-export function MoreMenu({ kind, id, canEdit, canDelete, isOwn, canFeature, canReport, type = 0, afterDelete = "/" }: MoreMenuProps) {
+export function MoreMenu({ kind, id, canEdit, canDelete, isOwn, canFeature, canReport, type = 0, afterDelete = "/", share, author }: MoreMenuProps) {
   const t = useDictionary();
   const router = useRouter();
   const showError = useActionError();
   const { setMode } = useFloor();
   const [confirming, setConfirming] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [blocking, setBlocking] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [pending, run] = useSubmit();
-  if (!canEdit && !canDelete && !canFeature && !canReport) return null;
+  if (!canEdit && !canDelete && !canFeature && !canReport && !share && !author) return null;
+
+  const copyLink = async () => {
+    const result = await shareLink(share ?? "", document.title);
+    if (result === "copied") toast.success(t.thread.copied);
+    if (result === "failed") toast.error(t.thread.copyFailed);
+  };
 
   const edit = () => (kind === "post" ? router.push(`/post/${id}/edit`) : setMode({ kind: "edit", commentId: id }));
   const remove = () => run(async () => {
@@ -272,10 +305,12 @@ export function MoreMenu({ kind, id, canEdit, canDelete, isOwn, canFeature, canR
         <DropdownMenu.Trigger ref={trigger} aria-label={t.thread.more} className={cn(actionStyles, "w-9 justify-center px-0")}><Ellipsis className="size-4" aria-hidden /></DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content align="end" sideOffset={4} className={cn(menuStyles, "min-w-36")}>
+            {share && <MenuItem label={t.thread.shareFloor} icon={Share2} onSelect={() => void copyLink()} />}
             {canEdit && <MenuItem label={t.thread.edit} icon={Pencil} onSelect={edit} />}
             {canFeature && <MenuItem label={pinned ? t.admin.unpin : t.admin.pin} icon={Pin} onSelect={() => mark(!pinned, featured, pinned ? t.admin.unpinned : t.admin.pinned)} />}
             {canFeature && <MenuItem label={featured ? t.admin.unfeature : t.admin.feature} icon={Star} onSelect={() => mark(pinned, !featured, featured ? t.admin.unfeatured : t.admin.featured)} />}
             {canReport && <MenuItem label={t.report.action} icon={Flag} onSelect={() => setReporting(true)} />}
+            {author && <MenuItem label={t.social.block} icon={Ban} onSelect={() => setBlocking(true)} />}
             {canDelete && <MenuItem label={t.thread.delete} icon={Trash2} onSelect={() => setConfirming(true)} className="text-danger" />}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
@@ -283,6 +318,7 @@ export function MoreMenu({ kind, id, canEdit, canDelete, isOwn, canFeature, canR
       <ConfirmDialog open={confirming} onOpenChange={setConfirming} pending={pending} onConfirm={remove} action={t.thread.delete}
         title={kind === "post" ? t.thread.deletePostTitle : t.thread.deleteCommentTitle}
         body={kind === "post" ? t.thread.deletePostBody : t.thread.deleteCommentBody} />
+      {author && <BlockDialog person={author} open={blocking} onOpenChange={setBlocking} />}
       {canReport && <ReportDialog kind={kind} id={id} open={reporting} onOpenChange={setReporting} />}
     </>
   );

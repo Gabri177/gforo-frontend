@@ -7,6 +7,7 @@ import { Level } from "@/components/ui/liquid";
 import { useActionError } from "@/components/use-action-error";
 import { morePosts } from "@/lib/actions/feed";
 import { attempt, OFFLINE } from "@/lib/attempt";
+import type { FeedOrder } from "@/lib/feed";
 import { useDictionary, useLang } from "@/lib/i18n/client";
 import { LiveList, type Live } from "./live-list";
 
@@ -18,7 +19,7 @@ const AUTO_PAGES = 5;
 const AHEAD = "1200px";
 
 /** 首页的帖子，往下看时自动接着加载，不用翻页也不用点。没有脚本时，按钮就是去第二页的链接。 */
-export function LoadMore({ first, hasMore, order, nextHref, className, live }: { first: FeedItem[]; hasMore: boolean; order: "latest" | "liked"; nextHref: string; className: string; /** 按时间排时才有，见 LiveList */ live?: Live }) {
+export function LoadMore({ first, hasMore, order, nextHref, className, live }: { first: FeedItem[]; hasMore: boolean; order: FeedOrder; nextHref: string; className: string; /** 按时间排时才有，见 LiveList */ live?: Live }) {
   const t = useDictionary();
   const lang = useLang();
   const showError = useActionError();

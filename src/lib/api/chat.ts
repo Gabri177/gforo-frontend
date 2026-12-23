@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { MESSAGES_PER_PAGE, type ChatUpdate, type Message } from "../chat";
+import { BLOCKED_BY_THEM, MESSAGES_PER_PAGE, type ChatUpdate, type Message } from "../chat";
 import type { Session } from "../session";
 import { API_BASE, ApiError, callBackend, CODE } from "./backend";
 import { getSession } from "./queries";
@@ -49,12 +49,15 @@ export async function getMessages(person: number, { chat, after, before }: Range
   return { chat: id, messages: earlier.slice(-MESSAGES_PER_PAGE), more: earlier.length > MESSAGES_PER_PAGE };
 }
 
+type Outcome = "sent" | "limited" | "tooFast" | "blocked" | "failed";
+const REFUSALS: Record<string, Outcome> = { CHAT_LIMIT: "limited", CHAT_TOO_FAST: "tooFast", CHAT_BLOCKED: "blocked" };
+
 /** 后端只能通过 WebSocket 收私信。发完再发一个心跳，收到心跳的回答就说明前面那条处理过了。 */
-function deliver({ access, device }: Session, to: number, content: string): Promise<"sent" | "limited" | "failed"> {
+function deliver({ access, device }: Session, to: number, content: string): Promise<Outcome> {
   return new Promise((resolve) => {
     const socket = new WebSocket(`${WS_BASE}/${encodeURIComponent(device)}?token=${encodeURIComponent(access)}`);
-    let limited = false;
-    const finish = (outcome: "sent" | "limited" | "failed") => {
+    let refused: Outcome | undefined;
+    const finish = (outcome: Outcome) => {
       clearTimeout(timer);
       resolve(outcome);
       socket.close();
@@ -66,18 +69,19 @@ function deliver({ access, device }: Session, to: number, content: string): Prom
     };
     socket.onmessage = ({ data }) => {
       const { type } = JSON.parse(String(data)) as { type: string };
-      if (type === "CHAT_LIMIT") limited = true;
-      if (type === "pong") finish(limited ? "limited" : "sent");
+      refused ??= REFUSALS[type];
+      if (type === "pong") finish(refused ?? "sent");
     };
     socket.onerror = socket.onclose = () => finish("failed");
   });
 }
 
 /** 发一条私信，返回 after 之后的新消息。第一次聊时顺便建好会话。 */
-export async function postMessage(session: Session, { to, chat, after, content }: { to: number; chat: number | null; after: number; content: string }): Promise<ChatUpdate | "limited"> {
+export async function postMessage(session: Session, { to, chat, after, content }: { to: number; chat: number | null; after: number; content: string }): Promise<ChatUpdate | "limited" | "tooFast"> {
   await callBackend<null>(`/chat/init/${to}`, { method: "POST", session });
   const outcome = await deliver(session, to, content);
-  if (outcome === "limited") return "limited";
+  if (outcome === "limited" || outcome === "tooFast") return outcome;
+  if (outcome === "blocked") throw new ApiError(BLOCKED_BY_THEM, "Blocked");
   if (outcome === "failed") throw new ApiError(CODE.unreachable, "Message not delivered");
 
   // 后端过一小会儿才写进数据库，等到能查到为止，才算真的发出去了

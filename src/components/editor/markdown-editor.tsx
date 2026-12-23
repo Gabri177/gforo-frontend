@@ -1,6 +1,6 @@
 "use client";
 
-import { Bold, Code, Clapperboard, ImageIcon, Italic, Link2, List, Paperclip, Play, Quote, WifiOff, X } from "lucide-react";
+import { AtSign, Bold, Code, Clapperboard, ImageIcon, Italic, Link2, List, Paperclip, Play, Quote, WifiOff, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { FileBadge } from "@/components/post/file-card";
 import { Markdown } from "@/components/post/markdown";
@@ -9,6 +9,7 @@ import { RemoteImage } from "@/components/ui/remote-image";
 import { attachmentsIn, fileMarkdown, hideAddresses, IMAGE_ACCEPT, labelFiles, mediaKind, restoreAddresses, VIDEO_ACCEPT, type Attachment, type FileLabels, type StoredFile } from "@/lib/files";
 import { useDictionary } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
+import { useMention } from "./mention";
 import { useUploads } from "./use-uploads";
 
 export type MarkdownEditorProps = {
@@ -140,7 +141,12 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
     });
   };
 
+  const mention = useMention(area, (text, caret) => {
+    write(text);
+    requestAnimationFrame(() => area.current?.setSelectionRange(caret, caret));
+  });
   const onKeyDown = (event: KeyboardEvent) => {
+    if (mention.onKeyDown(event)) return;
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && onSubmit) {
       event.preventDefault();
       onSubmit();
@@ -167,10 +173,11 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
         </div>
       </div>
       {preview && <div className={cn("overflow-y-auto p-4", height)}>{value.trim() ? <Markdown>{value}</Markdown> : <p className="text-muted">{t.editor.previewEmpty}</p>}</div>}
-      <textarea ref={area} id={id} aria-label={label} value={shown} onChange={(event) => write(event.target.value)} onKeyDown={onKeyDown} onPaste={onPaste} placeholder={placeholder}
+      <textarea ref={area} id={id} aria-label={label} value={shown} onChange={(event) => { write(event.target.value); mention.update(); }} onSelect={mention.update} onBlur={mention.close} {...mention.composing} onKeyDown={onKeyDown} onPaste={onPaste} placeholder={placeholder}
         // 只在用户点了“回复”或“编辑”之后才会出现，直接聚焦是预期行为
         autoFocus={autoFocus} aria-invalid={invalid || over || undefined} aria-describedby={describedBy}
         className={cn("field-sizing-content block w-full resize-y bg-transparent p-4 leading-relaxed outline-none placeholder:text-muted/80", height, preview && "hidden")} />
+      {!preview && mention.list}
       {(attached.length > 0 || uploads.length > 0) && (
         <ul aria-label={t.files.attached} className="flex gap-2 overflow-x-auto px-3 pt-1 pb-3">
           {attached.map((item) => (
@@ -199,8 +206,8 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
           // 和发送按钮挤在一行、又很窄时，只留图标
           <button key={label} type="button" title={label} aria-label={label} onClick={() => input.current?.click()} className={attach}><Icon className="size-[18px]" aria-hidden /><span className={cn(action && "@max-md:hidden")}>{label}</span></button>
         ))}
-        <p className={cn("ml-auto px-2 text-xs text-muted tabular-nums", over && "font-bold text-danger", !over && value.length < maxLength * 0.6 && "max-sm:hidden")}>{value.length} / {maxLength}</p>
-        {action}
+        <button type="button" title={t.editor.mention} aria-label={t.editor.mention} disabled={preview} onMouseDown={(event) => event.preventDefault()} onClick={mention.start} className={cn(attach, "disabled:opacity-40")}><AtSign className="size-[18px]" aria-hidden /></button>
+        <div className="ml-auto flex shrink-0 items-center gap-1"><p className={cn("px-2 text-xs text-muted tabular-nums", over && "font-bold text-danger", !over && value.length < maxLength * 0.6 && "max-sm:hidden")}>{value.length} / {maxLength}</p>{action}</div>
       </div>
     </div>
   );

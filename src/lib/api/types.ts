@@ -28,11 +28,21 @@ export type PostSummary = {
     type: number | null;
     createTime: string;
     boardId: number;
+    /** 最近一次回复的时间，没人回复时等于发帖时间 */
+    lastReplyTime?: string | null;
   };
   user: Author | null;
   likeCount: number;
   commentCount: number;
+  /** 最近是谁回复的，没人回复时是 null */
+  lastReplyUser?: Author | null;
+  /** 帖子里有投票 */
+  poll?: boolean;
 };
+
+/** 帖子里的投票。没投、也没结束时，votes 是 null：先自己选，再看别人的。 */
+export type PollOption = { id: number; text: string; votes: number | null; mine: boolean };
+export type Poll = { multiple: boolean; /** null 是一直能投 */ deadline: string | null; closed: boolean; voted: boolean; /** 几个人投了 */ voters: number; options: PollOption[] };
 
 /** 刚发出来的帖子，只有是谁、在哪个板块。userId 为 0 表示作者已注销。 */
 export type NewPost = { id: number; boardId: number; userId: number; name: string; avatar: string | null };
@@ -47,10 +57,13 @@ export type Board = {
   postCount: number;
   commentCount: number;
   latestPost: PostSummary | null;
+  /** 属于哪个大分类，没分是 0 或 null */
+  categoryId?: number | null;
 };
+export type Category = { id: number; name: string };
 
 /** 板块管理页用的，包括已隐藏的板块。 */
-export type ManagedBoard = Pick<Board, "id" | "name" | "description" | "iconUrl"> & { visible: boolean };
+export type ManagedBoard = Pick<Board, "id" | "name" | "description" | "iconUrl"> & { visible: boolean; categoryId: number };
 
 export type Announcement = { id: number; imageUrl: string | null; title: string | null; description: string | null; targetUrl: string | null };
 
@@ -65,6 +78,8 @@ export type ReportItem = {
   entityType: number;
   post: (Reported & { title: string }) | null;
   comment: (Reported & { postId: number }) | null;
+  /** 被举报的私信原文 */
+  message?: string | null;
   /** 写了这条内容的人 */
   author: Author | null;
 };
@@ -84,6 +99,8 @@ export type Reply = {
   isLike: boolean;
   author: Author | null;
   targetUserInfo: Author | null;
+  /** 正文里 @ 到的人 */
+  mentions?: Author[] | null;
 };
 
 export type Floor = {
@@ -98,6 +115,10 @@ export type Floor = {
   replies: Reply[] | null;
   type: number | null;
   boardId: number | null;
+  mentions?: Author[] | null;
+  /** 下面两个只有主楼有：我收藏了没有，和帖子里的投票 */
+  favorite?: boolean;
+  poll?: Poll | null;
 };
 
 export type Thread = { originalPost: Floor; replies: Floor[]; currentPage: number; limit: number; totalRows: number };
@@ -111,7 +132,7 @@ export type CurrentUser = {
   boardIds: number[];
 };
 
-/** 0 回复了我的回复，1 回复了我的帖子，2 点赞，3 关注，4 私信，5 系统公告，6 管理员操作，7 和砖有关 */
+/** 0 回复了我的回复，1 回复了我的帖子，2 点赞，3 关注，4 私信，5 系统公告，6 管理员操作，7 和砖有关，8 有人 @ 我，9 收藏的帖子有新回复（content 是几条） */
 export type Notice = {
   id: number;
   title: string | null;
@@ -138,6 +159,17 @@ export type Profile = Pick<Author, "id" | "username" | "nickname" | "headerUrl">
   expPoints: number | null;
   title: Floor["authorTitle"];
 };
+
+/** 我和这个人的关系，以及对方关注了几个人、有几个人关注。 */
+export type FollowState = { following: boolean; blocked: boolean; followingCount: number; followerCount: number };
+export type People = { users: Author[]; totalRows: number };
+
+/** 搜到的一条回复。 */
+export type ReplyHit = { id: number; content: string; createTime: string; author: Author | null; postId: number; postTitle: string };
+export type ReplyHits = { totalRows: number; hits: ReplyHit[] };
+
+/** 站长能改的社区设置。posts 是每 10 分钟，replies 和 messages 是每分钟；words 一行一个。 */
+export type CommunitySettings = { posts: number; replies: number; messages: number; words: string; rules: string; privacy: string };
 
 /** 自己发过的一条回复，以及它在哪个帖子里。 */
 export type MyReply = { postInfo: { id: number; title: string } | null; commentInfo: { id: number; content: string; createTime: string; likeCount: number; postId: number } };

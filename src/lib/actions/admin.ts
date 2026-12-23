@@ -3,8 +3,9 @@
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { callBackend } from "../api/backend";
-import { BOARDS_TAG, FEED_TAG } from "../api/queries";
+import { BOARDS_TAG, FEED_TAG, LAYOUT_TAG } from "../api/queries";
 import { BROADCAST_LIMITS, REPORT_LIMITS, ROLE_IDS } from "../admin";
+import { COMMUNITY_LIMITS } from "../community";
 import { hasText } from "../utils";
 import { runAsUser, type ActionResult } from "./run";
 
@@ -19,14 +20,27 @@ const change = async (path: string, method: "POST" | "PUT" | "DELETE", body?: un
   return { ok: true, data: null };
 };
 
-const reportInput = z.object({ kind: z.enum(["post", "comment"]), id, reason: text(REPORT_LIMITS.reason) });
+const REPORT_TYPES = { post: 1, comment: 2, message: 4 };
+const reportInput = z.object({ kind: z.enum(["post", "comment", "message"]), id, reason: text(REPORT_LIMITS.reason) });
 /** 任何登录的人都能举报。 */
 export async function submitReport(input: z.input<typeof reportInput>): Promise<ActionResult> {
   const parsed = reportInput.safeParse(input);
   if (!parsed.success) return INVALID;
   const { kind, id: targetId, reason } = parsed.data;
-  const result = await runAsUser((session) => callBackend<unknown>("/report/submit", { method: "POST", body: { targetType: kind === "post" ? 1 : 2, targetId, reason }, session }));
+  const result = await runAsUser((session) => callBackend<unknown>("/report/submit", { method: "POST", body: { targetType: REPORT_TYPES[kind], targetId, reason }, session }));
   return result.ok ? { ok: true, data: null } : result;
+}
+
+const rate = z.number().int().min(1).max(COMMUNITY_LIMITS.rate);
+const communityInput = z.object({ posts: rate, replies: rate, messages: rate, words: z.string().max(COMMUNITY_LIMITS.words), rules: z.string().max(COMMUNITY_LIMITS.page), privacy: z.string().max(COMMUNITY_LIMITS.page) });
+export async function saveCommunity(input: z.input<typeof communityInput>): Promise<ActionResult> {
+  const parsed = communityInput.safeParse(input);
+  if (!parsed.success) return INVALID;
+  const result = await runAsUser((session) => callBackend<unknown>("/admin/community", { method: "PUT", body: parsed.data, session }));
+  if (!result.ok) return result;
+  updateTag(LAYOUT_TAG);
+  refresh();
+  return { ok: true, data: null };
 }
 
 const handleInput = z.object({
