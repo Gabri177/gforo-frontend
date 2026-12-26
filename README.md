@@ -1,8 +1,8 @@
-# gforo-web
+# Gforo 网站 | Gforo site
 
-Gforo 论坛的新前端，Next.js + React + TypeScript + Tailwind。业务逻辑、数据库和权限都在 [gforo-backend](https://github.com/Gabri177/gforo-backend/tree/gforo-next)，这里只负责取数据、渲染页面和转发登录后的请求。
+Gforo 论坛的新前端，在 `gforo-next` 分支，用来替代 [`main` 分支](https://github.com/Gabri177/gforo-frontend/tree/main)上旧的 Vue 版。用 Next.js、React、TypeScript 和 Tailwind 写成。业务逻辑、数据库和权限都在 [gforo-backend](https://github.com/Gabri177/gforo-backend/tree/gforo-next)，这里只负责取数据、渲染页面和转发登录后的请求。
 
-The Gforo forum site, built with Next.js, React, TypeScript and Tailwind. It fetches data, renders pages and forwards signed-in requests; everything else is in [gforo-backend](https://github.com/Gabri177/gforo-backend/tree/gforo-next).
+The Gforo forum site, built with Next.js, React, TypeScript and Tailwind. This is the `gforo-next` branch; it replaces the old Vue site on [`main`](https://github.com/Gabri177/gforo-frontend/tree/main). It fetches data, renders pages and forwards signed-in requests; everything else is in [gforo-backend](https://github.com/Gabri177/gforo-backend/tree/gforo-next).
 
 ![帖子和投票](docs/desktop-post.jpg)
 
@@ -14,23 +14,39 @@ The Gforo forum site, built with Next.js, React, TypeScript and Tailwind. It fet
 
 </details>
 
-## 运行
+## 功能 | Features
+
+| 中文 | English |
+|---|---|
+| **看帖**：首页、板块、最新和最热、搜索、#话题，新帖实时提醒 | **Reading**: home, boards, latest and popular, search, topics, live notice of new posts |
+| **发帖和回复**：Markdown、图片、视频、附件、投票、@人、引用帖子，写了一半会留着 | **Writing**: Markdown, pictures, video, files, polls, mentions, quoted posts, saved drafts |
+| **账号**：注册、登录、找回密码、个人主页、收藏、设置；登录不用离开当前页面 | **Account**: sign-up, sign-in without leaving the page, password reset, profile, favourites, settings |
+| **来往**：私信、关注、拉黑、通知、网页推送、砖和称号 | **People**: messages, following, blocking, notifications, web push, bricks and titles |
+| **后台**：板块、公告、举报、用户、砖、称号、群发通知、社区设置、发件邮箱 | **Admin**: boards, announcements, reports, users, bricks, titles, broadcasts, community settings, outgoing mail |
+| **外观**：中英文、浅色和深色、手机和电脑 | **Look**: Chinese and English, light and dark, phone and desktop |
+
+## 运行 | Getting started
 
 需要 Node 20.9 以上。后端先启动，步骤在后端的 README 里，默认地址是 `http://localhost/api`。
 Needs Node 20.9 or later, with the backend already running at `http://localhost/api`.
 
 ```bash
+git clone -b gforo-next https://github.com/Gabri177/gforo-frontend.git
+cd gforo-frontend
 npm install
 GFORO_WS_BASE=ws://localhost/ws npm run dev
 ```
 
-然后打开 <http://localhost:3000>。`GFORO_WS_BASE` 是私信用的：后端用它自带的 `docker compose` 启动时，私信走 nginx 的 `/ws`，要这样写；直接在本机跑后端时不用写。
+然后打开 | Then open <http://localhost:3000>。
+
+`GFORO_WS_BASE` 是私信用的：后端用它自带的 `docker compose` 启动时，私信走 nginx 的 `/ws`，要这样写；直接在本机跑后端时不用写。
 
 正式环境用 `npm run build` 再 `npm start`，带上同样的环境变量，前面要有 HTTPS，不然推送用不了。构建时不需要后端在线。
 
-## 目录
+## 目录 | Code layout
 
 ```text
+src/app/[lang]/(auth)    登录、注册、找回密码
 src/app/[lang]/(forum)   论坛的页面
 src/app/[lang]/admin     管理后台
 src/components           界面零件，按功能分文件夹
@@ -39,9 +55,10 @@ src/lib/actions          发帖、点赞这些会改数据的操作
 src/lib/i18n             中英文文案
 src/proxy.ts             登录续期和语言
 public                   头像、徽章、图标和推送脚本
+scripts                  生成形状曲线的脚本
 ```
 
-## 设置
+## 设置 | Settings
 
 都有默认值，按需要改。
 
@@ -57,11 +74,12 @@ public                   头像、徽章、图标和推送脚本
 
 邮件的样子在后端 `EmailBuilder.java`，中文还是英文看请求里的 `Accept-Language`，网站会带上访客正在用的语言（`getVisitorLang`）。
 
-## 检查
+## 检查 | Checks
 
 ```bash
 npx tsc --noEmit
 npm run lint
+npm run build
 ```
 
 ## 几个约定
