@@ -77,6 +77,7 @@ scripts                  生成形状曲线的脚本
 ## 检查 | Checks
 
 ```bash
+npx next typegen   # 刚下载时先跑一次，不然下一步会报错 | needed once on a fresh clone
 npx tsc --noEmit
 npm run lint
 npm run build
