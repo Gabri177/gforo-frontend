@@ -1,8 +1,8 @@
 # Gforo 网站 | Gforo site
 
-Gforo 论坛的新前端，在 `gforo-next` 分支，用来替代 [`main` 分支](https://github.com/Gabri177/gforo-frontend/tree/main)上旧的 Vue 版。用 Next.js、React、TypeScript 和 Tailwind 写成。业务逻辑、数据库和权限都在 [gforo-backend](https://github.com/Gabri177/gforo-backend/tree/gforo-next)，这里只负责取数据、渲染页面和转发登录后的请求。
+Gforo 论坛的前端，用 Next.js、React、TypeScript 和 Tailwind 写成。以前的 Vue 版已经停用，代码在[历史版本](https://github.com/Gabri177/gforo-frontend/tree/4fb1a07)里。业务逻辑、数据库和权限都在 [gforo-backend](https://github.com/Gabri177/gforo-backend)，这里只负责取数据、渲染页面和转发登录后的请求。
 
-The Gforo forum site, built with Next.js, React, TypeScript and Tailwind. This is the `gforo-next` branch; it replaces the old Vue site on [`main`](https://github.com/Gabri177/gforo-frontend/tree/main). It fetches data, renders pages and forwards signed-in requests; everything else is in [gforo-backend](https://github.com/Gabri177/gforo-backend/tree/gforo-next).
+The Gforo forum site, built with Next.js, React, TypeScript and Tailwind. The earlier Vue version is retired and kept in the [history](https://github.com/Gabri177/gforo-frontend/tree/4fb1a07). It fetches data, renders pages and forwards signed-in requests; everything else is in [gforo-backend](https://github.com/Gabri177/gforo-backend).
 
 ![帖子和投票](docs/desktop-post.jpg)
 
@@ -31,7 +31,7 @@ The Gforo forum site, built with Next.js, React, TypeScript and Tailwind. This i
 Needs Node 20.9 or later, with the backend already running at `http://localhost/api`.
 
 ```bash
-git clone -b gforo-next https://github.com/Gabri177/gforo-frontend.git
+git clone https://github.com/Gabri177/gforo-frontend.git
 cd gforo-frontend
 npm install
 GFORO_WS_BASE=ws://localhost/ws npm run dev
