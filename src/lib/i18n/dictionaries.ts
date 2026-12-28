@@ -1,5 +1,7 @@
+import { featureCodes } from "./features/codes";
 import type { Ability, AbilityGroup } from "../abilities";
 import type { ErrorDetail } from "../actions/run";
+import type { AdminAction, Mute } from "../api/types";
 import { OFFLINE } from "../attempt";
 
 export const LANGS = ["zh", "en"] as const;
@@ -9,20 +11,21 @@ export const isLang = (value: unknown): value is Lang => LANGS.includes(value as
 
 const zh = {
   htmlLang: "zh-CN",
+  lang: "zh" as Lang,
   site: { name: "Gforo", tagline: "按楼层说话的论坛" },
   nav: {
     favorites: "我的收藏", rules: "社区规则", privacy: "隐私说明", noticeOffline: "没打开，请检查网络后再试。",
-    home: "首页", allPosts: "全部帖子", allBoards: "全部板块", boards: "板块", main: "主导航", nothing: "没有找到", search: "搜索", newPost: "发帖", login: "登录", logout: "退出登录", loggedOut: "已经退出登录",
+    reconnecting: "连不上论坛，正在重试", reconnectingShort: "重连中", home: "首页", town: "小镇", allPosts: "全部帖子", allBoards: "全部板块", boards: "板块", main: "主导航", nothing: "没有找到", search: "搜索", newPost: "发帖", login: "登录", logout: "退出登录", loggedOut: "已经退出登录",
     theme: "切换深色或浅色", light: "浅色模式", dark: "深色模式", back: "返回", menu: "更多", me: "我", profile: "我的主页", settings: "账号设置", notifications: "通知", messages: "私信", inbox: "消息", unread: (n: number) => `${n} 条未读消息`, language: "Switch to English", languageShort: "EN",
     skip: "跳到正文", close: "关闭", account: "账号菜单", hot: "大家都在赞", bricks: "我的砖", files: "我的文件", admin: "管理后台",
   },
   feed: {
-    active: "新回复", following: "关注", followingEmpty: "还没有内容。点开别人的主页点“关注”，对方发的帖子会出现在这里。", lastReply: (time: string) => `${time}回复`, poll: "投票",
+    active: "新回复", following: "关注", followingEmpty: "还没有内容。关注喜欢的板块或者人，新帖会出现在这里。", lastReply: (time: string) => `${time}回复`, poll: "投票",
     favoritesEmpty: "还没有收藏。看到喜欢的帖子点“收藏”，有人回复时还会通知你。",
     latest: "最新", liked: "最热", replies: "回复", likes: "赞",
     empty: "这里还没有帖子。", emptyAction: "发第一帖", hotEmpty: "还没有被点赞的帖子。",
     byTime: "最新", byHeat: "精选优先", posts: (n: number) => `${n} 个帖子`, comments: (n: number) => `${n} 条回复`,
-    pinned: "置顶", featured: "精华", pagination: "分页", prev: "上一页", next: "下一页", more: "再看一些", loading: "正在加载…", end: "已经看到底了", newPosts: (n: number | string) => `${n} 个新帖`, offline: "帖子没取到，请检查网络后再试。",
+    pinned: "置顶", featured: "精华", locked: "已锁", pagination: "分页", prev: "上一页", next: "下一页", more: "再看一些", loading: "正在加载…", end: "已经看到底了", newPosts: (n: number | string) => `${n} 个新帖`, offline: "帖子没取到，请检查网络后再试。",
   },
   home: {
     announcements: "公告", open: "去看看", moreNews: (n: number) => `还有 ${n} 条`, morePosts: (n: number) => `还有 ${n} 个帖子`, compose: "有什么想聊的？",
@@ -30,6 +33,7 @@ const zh = {
     join: "登录后就能发帖、回复和点赞",
   },
   boards: {
+    sealed: "这个快闪板块已经封存，只能看，不能再说话了。",
     others: "其他",
     filter: "按名字或简介找板块", count: (n: number) => `${n} 个板块`, noPosts: "还没有帖子", seeAll: (n: number) => `看全部 ${n} 个板块`,
     noMatch: (query: string) => `没有找到和“${query}”有关的板块。`, clear: "清空筛选", empty: "还没有板块。",
@@ -48,7 +52,7 @@ const zh = {
     favorite: "收藏", unfavorite: "取消收藏", favorited: "收藏好了，有新回复会通知你", unfavorited: "已取消收藏",
     share: "分享", shareFloor: "分享这一条", copied: "链接已复制", copyFailed: "没能复制，请长按网址复制",
     hiddenReply: (name: string) => `你拉黑了 ${name}，这条收起来了`, showIt: "看一眼",
-    op: "楼主", floors: (n: number) => (n ? `${n} 层回复` : "还没有回复，来盖第一层"), oldest: "正序看", newest: "倒序看",
+    op: "楼主", floors: (n: number, closed = false) => (n ? `${n} 层回复` : closed ? "没有回复" : "还没有回复，来盖第一层"), oldest: "正序看", newest: "倒序看",
     comment: "点评", reply: "回复", like: "点赞", unlike: "取消点赞", edit: "编辑", delete: "删除", more: "更多操作",
     replyTo: (name: string) => `回复 ${name}`, commentOn: "点评主楼", showReplies: (n: number) => `再看 ${n} 条`, repliesLeft: (n: number) => `还有 ${n} 条`, collapse: "收起",
     writeReply: "写一条回复…", draft: (text: string) => `草稿：${text}`, replyTitle: "回复帖子", backToTop: "回到主楼", loginToReply: "登录后就能回复", loginToAct: "请先登录", postReply: "发表回复",
@@ -57,7 +61,7 @@ const zh = {
     jump: "去第几层", resume: (n: number) => `接着看 ${n}F`, jumpGo: "去", pick: (label: string) => `选楼层，现在是 ${label}`,
     deletePostTitle: "删除这个帖子？", deletePostBody: "帖子和它的回复都不会再显示，无法撤销。",
     deleteCommentTitle: "删除这条回复？", deleteCommentBody: "删除后无法恢复。",
-    deleted: "已删除", saved: "已保存", replied: "回复已发表", posted: "帖子已发布", repliedAt: (n: number) => `已发表在 ${n}F`, goSee: "去看看", noPermission: "你的账号没有回复权限。",
+    deleted: "已删除", saved: "已保存", replied: "回复已发表", posted: "帖子已发布", repliedAt: (n: number) => `已发表在 ${n}F`, goSee: "去看看", noPermission: "你的账号没有回复权限。", locked: "帖子锁上了，不能再回复。", lock: "锁帖", unlock: "解锁", lockedToast: "锁上了，不会再有新回复", unlockedToast: "解锁了，可以回复了",
   },
   editor: {
     topic: "加话题", topicList: "选话题", topicNew: "新话题",
@@ -68,6 +72,13 @@ const zh = {
     newHeading: "发布新帖", editHeading: "编辑帖子", loading: "正在打开编辑器…",
     noPublish: "你的账号没有发帖权限。", notYours: "只能编辑自己的帖子。",
   },
+  card: {
+    make: "做成图片", title: "分享图片", drawing: "正在画…", failed: "没画出来，再试一次", again: "再试一次",
+    look: "换个样子", looks: { light: "浅色", dark: "深色", color: "彩色" }, alt: (name: string) => `${name} 说的话做成的图片，带二维码`,
+    save: "保存图片", saved: "已保存", copy: "复制图片", copied: "已复制", copyFailed: "没能复制，请保存图片", send: "发给朋友",
+    scan: "扫一扫，看原帖", more: "后面还有，扫一扫看全部", from: "回复自帖子",
+  },
+  spoiler: { tool: "遮住剧透", word: "剧透，点一下看", show: "剧透，点一下看", cover: "再遮住" },
   quote: {
     add: "引用帖子", heading: "引用哪个帖子", find: "搜帖子，或者贴上帖子链接", seen: "刚看过的", latest: "最新的", none: (query: string) => `没有找到“${query}”`, failed: "没取到帖子，请检查网络", added: "已选",
     back: "不引用了", remove: (title: string) => `去掉引用：${title}`, gone: "引用的帖子已经看不到了", blocked: (name: string) => `${name} 的帖子，你拉黑了这个人`, unnamed: (id: number) => `帖子 ${id}`, format: "排版",
@@ -86,16 +97,24 @@ const zh = {
   /** 没登录的人点了要登录才能做的事时，就地问的那一句 */
   /** 在原地登录的卡片：标题和下面一句，说明为什么要登录、登录完会怎样 */
   ask: {
+    summary: { title: "省流要先登录", note: "登录完自动开始总结。" },
     favorite: { title: "收藏要先登录", note: "登录完自动收藏，有新回复会通知你。" },
+    follow: { title: "关注要先登录", note: "登录完自动关注，新帖会出现在首页“关注”里。" },
+    paint: { title: "画画要先登录", note: "登录完，你选的那一格会自动画上。" },
     vote: { title: "投票要先登录", note: "登录完，你选的会自动投上。" },
+    side: { title: "选边要先登录", note: "登录完，自动站到你选的那边。" },
+    team: { title: "组队要先登录", note: "登录完自动帮你入队。" },
     login: { title: "欢迎来盖楼", note: "登录后可以发帖、回复和点赞。" },
     post: { title: "发帖要先登录", note: "登录完直接开始写。" },
     reply: { title: "回复要先登录", note: "登录完就在这里接着写。" },
+    react: { title: "回应要先登录", note: "登录完就能选表情。" },
     like: { title: "点赞要先登录", note: "登录完，赞会自动点上。" },
     tip: { title: "送砖要先登录", note: "登录完就在这里接着送。" },
+    treasure: { title: "找金砖要先登录", note: "登录完留在这一页，藏在这里的话会探出头来。" },
     propose: { title: "提议板块要先登录", note: "登录完就在这里接着提。" },
     profile: { title: "看主页要先登录", note: "登录完直接打开。" },
     page: { title: "打开它要先登录", note: "登录完直接打开。" },
+    connect: { title: "先登录，再连上", note: "登录完，接着看是谁想连。" },
     expired: { title: "登录过期了", note: "写的字都还在，登录后再点一次就好。" },
     resend: { title: "登录过期了", note: "登录完自动接着做刚才的事，写的字也都还在。" },
   },
@@ -133,12 +152,30 @@ const zh = {
     group: { daily: ["平时能做的", "普通成员每天会用到的。"], board: ["管自己的板块", "给人换上这种身份时，再选管哪些板块。"], site: ["管整个论坛", "只交给信得过的人。"] } as Record<AbilityGroup, [title: string, note: string]>,
     ability: {
       post: ["发帖子", ""], reply: ["回复", ""], edit: ["修改自己写的", "帖子和回复"], remove: ["删除自己写的", "帖子和回复"], like: ["点赞", ""], chat: ["私信", "发、收和搜索"], report: ["举报", ""], profile: ["改自己的资料", "昵称、用户名、密码和称号"],
-      featureHere: ["置顶和加精", "只在管的板块里"], removeHere: ["删帖子和回复", "只在管的板块里"],
-      featureAny: ["置顶和加精", "所有板块"], removeAny: ["删帖子和回复", "所有板块"], reports: ["处理举报", "包括删掉被举报的内容"], files: ["删别人传的文件", ""], people: ["停用账号", "停用、恢复、让设备退出"], accounts: ["改密码和注销账号", "替别人操作"],
-      assign: ["给人换身份", "只能换成比自己低的"], roles: ["新建和修改身份", ""], boards: ["管理板块", "新建、修改和提议"], bricks: ["发砖", ""], titles: ["管理称号", "新建和发给人"], announcements: ["管理公告", "首页上的公告"], broadcast: ["群发通知", ""], community: ["社区设置", "防刷屏、过滤词和规则"], statistics: ["看统计", ""],
+      featureHere: ["置顶和加精", "只在管的板块里"], lockHere: ["锁帖", "只在管的板块里"], removeHere: ["删除和恢复帖子、回复", "只在管的板块里"],
+      featureAny: ["置顶和加精", "所有板块"], lockAny: ["锁帖", "所有板块"], canvas: ["擦画布", "小镇里大家画的画"], removeAny: ["删除和恢复帖子、回复", "所有板块"], reports: ["处理举报", "包括删掉被举报的内容"], files: ["删别人传的文件", ""], mute: ["限时禁言", ""], people: ["停用账号", "停用、恢复、让设备退出"], accounts: ["改密码和注销账号", "替别人操作"],
+      assign: ["给人换身份", "只能换成比自己低的"], roles: ["新建和修改身份", ""], boards: ["管理板块", "新建、修改和提议"], bricks: ["发砖", ""], titles: ["管理称号", "新建和发给人"], announcements: ["管理公告", "首页上的公告"], broadcast: ["群发通知", ""], community: ["社区设置", "防刷屏、过滤词和规则"], statistics: ["看统计", ""], log: ["看操作记录", ""],
     } as Record<Ability, [label: string, detail: string]>,
   },
   moderate: { heading: "最新回复", intro: "不用一个个帖子点开，在这里就能看到新回复，有问题的直接删。", board: "板块", everyBoard: "所有板块", none: "这里还没有回复。" },
+  bin: {
+    intro: "管理员删掉的帖子和回复，删错了在这里恢复。作者自己删的不在这里。", posts: "帖子", replies: "回复", none: "这里是空的，没有被删掉的内容。",
+    deletedBy: (name: string, time: string) => `${name} ${time}删的`, restore: "恢复", restored: "已恢复，也通知了作者", see: "去看看",
+    blocked: { POST: "它所在的帖子也删了，要先恢复帖子", FLOOR: "它所在的那一层也删了，要先恢复那一层", RANK: "是身份比你高的人删的，你不能恢复" },
+  },
+  log: {
+    intro: "谁在什么时候做了什么，都记在这里。", who: "谁做的", everyone: "所有人", all: "全部", kind: { CONTENT: "内容", PEOPLE: "用户", SITE: "设置" }, none: "还没有记录。以后删帖、禁言、改设置，都会出现在这里。", noMatch: "没有符合的记录。",
+    toBin: "到回收站看看", reason: (text: string) => `原因：${text}`, painters: (names: string) => `是 ${names} 画的`, note: (text: string) => `说明：${text}`, hidden: "已隐藏", message: "一条私信",
+    pin: "置顶了帖子", unpin: "取消了帖子的置顶", feature: "把帖子设为精华", unfeature: "取消了帖子的精华", fine: "把举报标为没问题", bricks: (n: number) => (n >= 0 ? `给 @ 发了 ${n} 块砖` : `从 @ 那里收回了 ${-n} 块砖`), bricksAll: (people: number, n: number) => `给所有人（${people} 人）每人发了 ${n} 块砖`,
+    /** @ 是对方的名字放的地方 */
+    action: {
+      CANVAS_WIPE: "擦掉了画布上的一块", POST_DELETE: "删除了帖子", POST_RESTORE: "恢复了帖子", POST_TYPE: "改了帖子的置顶和精华", POST_LOCK: "锁了帖子", POST_UNLOCK: "解锁了帖子", COMMENT_DELETE: "删除了回复", COMMENT_RESTORE: "恢复了回复", PASSAGE_DELETE: "删除了接龙里的一段", FILE_DELETE: "删除了文件", REPORT_HANDLE: "处理了举报",
+      USER_MUTE: "禁言了 @", USER_UNMUTE: "提前解除了 @ 的禁言", USER_DISABLE: "停用了 @ 的账号", USER_ACTIVATE: "恢复了 @ 的账号", USER_CLOSE: "注销了 @ 的账号", USER_PASSWORD: "替 @ 改了密码", USER_LOGOUT: "让 @ 在所有设备上退出", USER_ROLE: "改了 @ 的身份", BRICK_GRANT: "给 @ 发了砖", TITLE_GRANT: "给 @ 发了称号", TITLE_REVOKE: "收回了 @ 的称号",
+      ROLE_ADD: "新建了身份", ROLE_UPDATE: "修改了身份", ROLE_DELETE: "删除了身份", BOARD_ADD: "新建了板块", BOARD_UPDATE: "修改了板块", BOARD_CATEGORY: "改了板块分类", PROPOSAL_REJECT: "没有通过新板块的提议", PROPOSAL_GOAL: "改了建新板块要的砖数",
+      ANNOUNCEMENT_ADD: "新建了公告", ANNOUNCEMENT_UPDATE: "修改了公告", ANNOUNCEMENT_DELETE: "删除了公告", ANNOUNCEMENT_ORDER: "改了公告的顺序", TITLE_ADD: "新建了称号", TITLE_UPDATE: "修改了称号", TITLE_DELETE: "删除了称号",
+      BROADCAST_SEND: "群发了通知", BROADCAST_UPDATE: "修改了群发通知", BROADCAST_DELETE: "撤回了群发通知", COMMUNITY_SAVE: "改了社区设置", MAIL_SAVE: "改了发件邮箱", GOOGLE_SAVE: "改了谷歌登录的设置", UPLOAD_SAVE: "改了每一级能传多大", COMPRESS_SAVE: "改了自动压缩的设置", MEDIA_RETRY: "让没压成的文件再试一次", MEDIA_OLDER_START: "开始压以前传的文件", MEDIA_OLDER_STOP: "停下了压以前传的文件", CONNECT_SAVE: "改了连接设置", AI_SAVE: "改了 AI 设置", AUTHOR_REVEAL: "看了匿名内容是谁写的",
+    } as Record<AdminAction, string>,
+  },
   google: {
     button: "用谷歌账号继续", waiting: "在弹出的小窗口里继续…", orPassword: "或者用密码登录", orEmail: "或者用邮箱注册",
     welcome: "起个名字就好了", welcomeIntro: (email: string) => `你正在用 ${email} 加入。名字和头像以后都能改。`, join: "进入论坛", joining: "正在进入…",
@@ -185,13 +222,13 @@ const zh = {
     all: "全部", unread: "未读", readAll: "全部标为已读", read: "知道了", isNew: "未读", empty: "还没有通知。有人回复或点赞你时，会出现在这里。", emptyUnread: "没有未读通知。", seeAll: "看全部通知", offline: "消息没取到，请检查网络后再试。", signedOut: "登录过期了，重新登录就能看。", gone: "内容已被删除",
     replied: "回复了你", commented: "回复了你的帖子", likedPost: "赞了你的帖子", likedComment: "赞了你的回复", followed: "关注了你", messaged: "给你发了私信", system: "系统通知",
     tippedPost: (n: number) => `给你的帖子送了 ${n} 块砖`, tippedComment: (n: number) => `给你的回复送了 ${n} 块砖`, granted: (n: number) => (n > 0 ? `论坛发给你 ${n} 块砖` : `论坛收回了 ${-n} 块砖`), built: (name: string) => `你添过砖的板块“${name}”建好了`,
-    refunded: (name: string, n: number) => `“${name}”没有建成，退回 ${n} 块砖`, expired: "时间到了，砖没有凑满", cancelled: "提议的人取消了", postDeleted: "你的帖子被管理员删除了", commentDeleted: "你的回复被管理员删除了", reportHandled: "你的举报有结果了", titleGranted: "你获得了新称号",
+    refunded: (name: string, n: number) => `“${name}”没有建成，退回 ${n} 块砖`, expired: "时间到了，砖没有凑满", cancelled: "提议的人取消了", postDeleted: "你的帖子被管理员删除了", commentDeleted: "你的回复被管理员删除了", reportHandled: "你的举报有结果了", titleGranted: "你获得了新称号", postRestored: "你的帖子恢复了", commentRestored: "你的回复恢复了", postLocked: "你的帖子被锁了，不会再有新回复", muted: "你被禁言了", mutedLeft: (wait: string) => `大约 ${wait}后解除。`, mutedOver: "已经到时间了，可以正常发言。", unmuted: "禁言解除了，可以正常发言",
   },
   chat: {
     blockedByThem: "对方现在不收你的私信。", blockedByMe: "你拉黑了对方，取消后才能发私信。", copy: "复制", copied: "已复制", more: "更多操作",
     search: "找人或聊天记录", people: "用户", history: "聊天记录", noMatch: (query: string) => `没有找到“${query}”。`, empty: "还没有私信。搜一下名字，或者到别人的主页点“发私信”。", pick: "选一个人开始聊",
     hello: (name: string) => `和 ${name} 打个招呼吧`, limit: "对方回复之前，最多发 3 条。", limited: "对方还没回复，先等等吧。", failed: "没有发出去", sent: "已发出", retry: "重发", write: "写点什么…", send: "发送", sending: "正在发送",
-    earlier: "更早的消息", fresh: "有新消息", gone: "对方已经注销，不能再发消息。", removed: "这段聊天已经被删除了。",
+    older: (count: number) => `更早的聊天，还有 ${count} 个`, earlier: "更早的消息", fresh: "有新消息", gone: "对方已经注销，不能再发消息。", removed: "这段聊天已经被删除了。",
     seeAll: "看全部私信",
     delete: "删除聊天", deleteBody: "你和对方的聊天记录会一起删掉，不能恢复。", deleted: "聊天已删除",
   },
@@ -204,7 +241,7 @@ const zh = {
     push: "推送提醒", pushIntro: "有人回复你、@ 你或者发私信时，关着网页也能收到提醒。", pushOn: "打开推送", pushOff: "关掉", pushIsOn: "这台设备已经打开了。", pushEnabled: "打开了，有人找你时会提醒", pushDisabled: "这台设备不再提醒",
     pushDenied: "浏览器不让这个网站发通知。到浏览器的网站设置里，把“通知”改成允许，再来打开。", pushUnsupported: "这个浏览器收不了推送，换一个浏览器试试。", pushInstall: "iPhone 要先把网站放到主屏幕：点浏览器的分享按钮，选“添加到主屏幕”，再从主屏幕打开。", pushFailed: "没能打开推送，请稍后再试。",
     heading: "账号设置", profile: "个人资料", nickname: "昵称", nicknameHint: "别人看到的名字，最多 10 个字符。", bio: "简介", bioHint: "一两句话介绍自己。", uploadAvatar: "上传图片",
-    save: "保存", saved: "已保存", password: "修改密码", oldPassword: "现在的密码", newPassword: "新密码", oldWrong: "现在的密码不对", samePassword: "新密码不能和现在的一样", passwordSaved: "密码已修改",
+    save: "保存", saved: "已保存", password: "修改密码", oldPassword: "现在的密码", newPassword: "新密码", oldWrong: "现在的密码不对", samePassword: "新密码不能和现在的一样", passwordSaved: "密码已修改，别的设备、终端和 AI 都要重新登录",
     username: "修改用户名", usernameHint: "登录时用的名字，6 到 20 个字符。改过以后，30 天内不能再改。", usernameSaved: "用户名已修改，下次请用新名字登录", usernameTaken: "这个用户名已经有人用了",
     email: "更换邮箱", emailNow: (email: string) => `现在的邮箱：${email}`, emailHint: "验证码会发到新邮箱。换过以后，30 天内不能再换。", sendCode: "发送验证码", codeSent: (email: string) => `验证码已发到 ${email}`, confirmEmail: "确认更换", emailSaved: "邮箱已更换", change: "修改",
   },
@@ -216,16 +253,16 @@ const zh = {
     saved: "公告已保存", removed: "公告已删除", removeTitle: "删除这条公告？", removeBody: "删除后首页不再显示，无法撤销。", forbidden: "只有站长可以管理公告。",
   },
   files: {
-    tooLarge: (name: string) => `“${name}”太大了，图片最大 10 MB。`,
-    overLimit: (name: string, size: string, max: string) => `“${name}”有 ${size}，你现在最多能传 ${max}`, grow: (exp: string, name: string, max: string) => `再攒 ${exp} 经验升到“${name}”，就能传 ${max}`, noSpace: (left: string) => `空间不够了，只剩 ${left}`, makeRoom: "到“我的文件”里删掉一些旧的，就能接着传", openFiles: "去看看",
+    tooWide: (name: string) => `“${name}”太长了，最长的边不能超过 16000 像素`, justOver: (name: string, max: string) => `“${name}”比你现在能传的 ${max} 大了一点`,
+    overLimit: (name: string, size: string, max: string) => `“${name}”有 ${size}，你现在最多能传 ${max}`, grow: (exp: string, name: string, max: string) => `再攒 ${exp} 经验升到“${name}”，就能传 ${max}`, growSpace: (exp: string, name: string, max: string) => `再攒 ${exp} 经验升到“${name}”，一共能存 ${max}`, noSpace: (left: string) => `空间不够了，只剩 ${left}`, makeRoom: "到“我的文件”里删掉一些旧的，就能接着传", openFiles: "去看看",
     waiting: "断网了，连上后接着传", play: (name: string) => `播放：${name}`, videoFailed: "视频放不了。可能已经删掉了，也可能你的浏览器不认识这种格式，可以下载下来看。", openOn: (site: string) => `去${site}看`, sites: { bilibili: "哔哩哔哩", youtube: "YouTube" },
-    limit: (max: string) => `单个文件最大 ${max}`, limitTop: "已经是最大的了", notAllowed: (name: string) => `“${name}”这种格式不能传`, notImage: "请选一张图片",
+    limit: (image: string, file: string) => `图片最大 ${image}，视频和文件最大 ${file}`, limitTop: "已经是最大的了", notAllowed: (name: string) => `“${name}”这种格式不能传`, notImage: "请选一张图片",
     drop: "松手就上传", attached: "图片、视频和文件", picture: (n: number) => `图片${n}`, remove: (name: string) => `去掉${name}`, stop: (name: string) => `不传了：${name}`, uploadImage: "上传图片", noImage: "不用图片",
     heading: "我的文件", intro: "传过的图片、视频和文件都在这里。复制链接发给别人，不用登录就能打开。", upload: "上传文件", uploaded: (n: number) => `传好了 ${n} 个文件`, used: (used: string, quota: string) => `用了 ${used} / ${quota}`, empty: "还没有传过文件。",
     copy: "复制链接", copied: "链接已复制", copyFailed: "没能复制，请长按链接复制", delete: "删除", deleted: "文件已删除", deleteTitle: "删除这个文件？", deleteBody: "用到它的帖子里会显示打不开，发给别人的链接也会失效。", downloads: (n: number) => `下载 ${n} 次`,
   },
   titles: {
-    more: (n: number) => `再看 ${n} 个`, fresh: (name: string) => `你得到了“${name}”`, wear: "戴上", worn: "已经戴上了", heading: "我的称号", label: "称号", pick: "选一个称号", none: "不戴称号", awards: "收到的奖励", levels: "等级", needs: (n: string) => `${n} 经验`, carries: (max: string) => `能传 ${max} 的文件`, unlocked: (max: string) => `现在能传 ${max} 的文件了`, empty: "还没有勋章",
+    more: (n: number) => `再看 ${n} 个`, fresh: (name: string) => `你得到了“${name}”`, wear: "戴上", worn: "已经戴上了", heading: "我的称号", label: "称号", pick: "选一个称号", none: "不戴称号", awards: "收到的奖励", levels: "等级", needs: (n: string) => `${n} 经验`, unlocked: "现在能传更大的了", empty: "还没有勋章",
     next: (n: string, name: string) => `再攒 ${n} 经验，就是“${name}”`, top: "已经是最高一级了", earn: (n: string) => `现在有 ${n} 经验。发帖 +3，回复 +1，被赞 +1`,
   },
   titleAdmin: {
@@ -235,7 +272,7 @@ const zh = {
     levelsHint: "经验到了自动得到。发帖 +3，回复 +1，被赞 +1。", noAwards: "还没有奖励。可以建一个“热心肠”，发给常帮忙的人。",
     name: "名字", nameHint: "越短越好，最多 20 个字符。", description: "说明", descriptionHint: "可以不填，比如：摄影比赛第一名",
     how: "怎么得到", byHand: "由管理员发", byHandHint: "比如活动冠军、热心肠", byExp: "经验到了自动得到", byExpHint: "多加一个等级",
-    exp: "要多少经验", expHint: "经验已经够的人马上得到。以后提高要求，已经得到的人不会收回。", expRange: (max: string) => `填 1 到 ${max} 之间的整数`, auto: (n: string) => `${n} 经验自动得到`, atStart: "注册就有", fileSize: "单个文件最大能传多少 MB", fileSizeHint: (max: string) => `填 0 就是不加，最多 ${max}。有好几个称号的人，按最大的算；一共能存的是它的 10 倍。`, fileSizeRange: (max: string) => `填 0 到 ${max} 之间的整数`,
+    exp: "要多少经验", expHint: "经验已经够的人马上得到。以后提高要求，已经得到的人不会收回。", expRange: (max: string) => `填 1 到 ${max} 之间的整数`, auto: (n: string) => `${n} 经验自动得到`, atStart: "注册就有",
     find: "按名字找人，发给对方", found: (n: number) => `找到 ${n} 人`, everyone: "看谁有这个称号", give: "发给对方", take: "收回", gave: (name: string) => `已发给 ${name}，对方会收到通知`, took: (name: string) => `已收回，没有通知 ${name}`,
     got: (time: string) => `${time}得到`, wearing: "正戴着", nobody: "还没有人有。", nobodyYet: "还没有人有。在上面搜名字，就能发给对方。",
     giveTo: "发称号", titlesOf: (name: string) => `${name} 的称号`, findTitle: "按名字找称号", added: (name: string) => `“${name}”建好了`,
@@ -245,7 +282,7 @@ const zh = {
     amount: (n: number) => `${n} 块砖`, intro: "发帖、回帖攒砖。喜欢谁的内容就送几块，想要新板块就去添砖。", balance: "现在有", unit: "块砖", streak: (n: number) => `连续来了 ${n} 天`, tomorrow: (n: number) => `明天来，再拿 ${n} 块`,
     earn: "怎么攒", each: (n: number) => `每次 +${n}`, today: (done: number, limit: number) => `今天 ${done} / ${limit}`, full: "今天拿满了", use: "去给新板块添砖", log: "明细", emptyLog: "还没有记录。", left: (n: number) => `剩 ${n}`,
     earned: (n: number) => `今天的 ${n} 块砖到手了`, see: "看看", tip: "送砖", tipTo: (name: string) => `送几块砖给 ${name}`, tipped: (n: number) => `送出了 ${n} 块砖`, have: (n: number) => `你有 ${n} 块`, received: (n: number) => `收到 ${n} 块砖`,
-    reasons: { WELCOME: "见面礼", CHECK_IN: "每天来看看", POST: "发帖", REPLY: "回复", LIKED: "被点赞", UNDO: "内容删了，收回", GRANT: "论坛发放", TIP_OUT: "送给别人", TIP_IN: "别人送的", BACK: "给新板块添砖", REFUND: "新板块没建成，退回" },
+    reasons: { WELCOME: "见面礼", CHECK_IN: "每天来看看", POST: "发帖", REPLY: "回复", LIKED: "被点赞", UNDO: "内容删了，收回", RESTORED: "内容恢复了，还回来", GRANT: "论坛发放", TIP_OUT: "送给别人", TIP_IN: "别人送的", BACK: "给新板块添砖", REFUND: "新板块没建成，退回", BOUNTY: "发悬赏押上的", BOUNTY_WON: "拿到悬赏", BOUNTY_BACK: "悬赏退回", TREASURE: "挖到金砖" },
   },
   proposals: {
     balance: (n: string) => `你有 ${n} 块砖`,
@@ -264,14 +301,15 @@ const zh = {
   admin: {
     community: "社区", communityIntro: "防刷屏、过滤词、社区规则和隐私说明。保存后马上生效。", limits: "防刷屏", postLimit: "10 分钟内最多发几个帖子", replyLimit: "1 分钟内最多回几条", messageLimit: "1 分钟内最多发几条私信", dayPostLimit: "一天最多发几个帖子", dayReplyLimit: "一天最多回几条", dayMessageLimit: "一天最多发几条私信", limitsHint: "超过了会提示等多久，不会丢掉写好的内容。一天是从第一次发开始算，满 24 小时重新计数。", limitRange: (max: number) => `填 1 到 ${max} 之间的整数`,
     words: "过滤词", wordsHint: "一行一个。帖子、回复、昵称和新板块的提议里有这些词就发不出去，中间加空格或符号也认得出来。", rulesHint: "留空就显示网站自带的那一份。可以用 Markdown。", seePage: "看现在的样子", fillDefault: "从自带的改起", communitySaved: "已保存，马上生效", messageOf: "私信", contactHint: "建议在隐私说明里写上能联系到你的邮箱。",
-    heading: "管理后台", overview: "概览", reports: "举报", users: "用户", boards: "板块", announcements: "公告", bricks: "砖", titles: "称号", broadcast: "群发通知", mail: "邮箱", forbidden: "你的账号不能进入这个页面。",
+    heading: "管理后台", all: "全部功能", group: { daily: "日常", people: "成员", content: "内容", settings: "设置" }, overview: "概览", deleted: "回收站", log: "操作记录", reports: "举报", users: "用户", boards: "板块", announcements: "公告", bricks: "砖", titles: "称号", uploads: "图片和视频", broadcast: "群发通知", mail: "邮箱", connect: "连接", ai: "AI", forbidden: "你的账号不能进入这个页面。",
     members: "成员", posts: "帖子", replies: "回复", todayPosts: "今天新帖", todayReplies: "今天回复", week: "最近 7 天", year: "最近 12 个月", waiting: (n: number) => `${n} 条举报等着处理`, allClear: "没有要处理的举报", newMembers: "新成员", noData: "还没有数据", table: "看数字",
     pending: "待处理", handled: "已处理", dismissed: "没问题", noReports: "没有待处理的举报。", noHandled: "这里还没有记录。", reportedBy: (name: string) => `${name} 举报`, removed: "内容已经被删掉了", view: "看原文", removeIt: "删掉它", itsFine: "没问题", noted: "处理好了", notedFine: "已标为没问题，举报的人会收到结果", removedToast: "已删掉，也通知了举报的人", breaksRules: "确实违规", noteHandled: "看过了，会处理发消息的人", noteRemoved: "违规，已经处理了", noteFine: "看过了，没有违规", manageAuthor: "管理这个人", findBoard: "按名字找板块", writtenBy: (name: string) => `${name} 写的`,
     findUser: "按名字找人", people: (n: number) => `${n} 人`, noUser: (query: string) => `没有找到“${query}”。`, disabled: "已停用", closed: "已注销", role: { ROLE_USER: "成员", ROLE_BOARD: "版主", ROLE_ADMIN: "管理员", ROLE_SUPER_ADMIN: "站长" } as Record<string, string>,
-    changeRole: "改身份", roleHint: { ROLE_USER: "发帖、回复、点赞", ROLE_BOARD: "在选中的板块里置顶、加精、删帖", ROLE_ADMIN: "管理用户、板块、举报和砖" } as Record<string, string>, roles: "身份", google: "谷歌", pickBoards: "管哪些板块", boardsPicked: (n: number) => `选了 ${n} 个`, needBoard: "至少选一个板块", roleSaved: "身份改好了，对方重新打开页面就生效",
+    changeRole: "改身份", roleHint: { ROLE_USER: "发帖、回复、点赞", ROLE_BOARD: "在选中的板块里置顶、加精、锁帖、删帖", ROLE_ADMIN: "管理用户、板块、举报和砖" } as Record<string, string>, roles: "身份", google: "谷歌", pickBoards: "管哪些板块", boardsPicked: (n: number) => `选了 ${n} 个`, needBoard: "至少选一个板块", roleSaved: "身份改好了，对方重新打开页面就生效",
     disable: "停用账号", disableTitle: (name: string) => `停用“${name}”？`, disableBody: "对方会马上退出，也不能再登录。发过的内容还在，随时可以恢复。", disabledToast: "已停用", enable: "恢复账号", enabledToast: "已恢复",
     close: "注销账号", closeTitle: (name: string) => `注销“${name}”？`, closeBody: "对方说不想再用这个论坛时用。对方会马上退出，也不能再登录。名字和发过的内容还在，以后可以恢复。", closedToast: "已注销",
     setPassword: "改密码", passwordFor: (name: string) => `给“${name}”改密码`, passwordIntro: "对方忘了密码、又收不到邮件时用。改完以后，对方所有设备都会退出。", another: "换一个", passwordSet: (name: string) => `“${name}”的密码改好了`, passwordOnce: "现在就复制下来发给对方，关掉以后就看不到了。请对方登录后自己再改一次。", copy: "复制", copied: "已复制",
+    mute: "禁言", muteAgain: "改禁言时间", unmute: "解除禁言", muteFor: (name: string) => `禁言“${name}”`, muteIntro: "对方照样能看、能点赞，但不能发帖、回复、发私信和改资料。时间到了自动解除。", howLong: "多久", muteHours: { 1: "1 小时", 24: "1 天", 72: "3 天", 168: "7 天", 720: "30 天" } as Record<number, string>, muteReason: "原因（可以不填，对方看得到）", muteReasonHint: "比如：连续发广告", mutedToast: (name: string) => `已禁言“${name}”`, unmuted: "已解除禁言", mutedUntil: (wait: string) => `禁言中，大约 ${wait}后解除`,
     signOut: "让所有设备退出", signedOut: "已退出所有设备", grant: "发砖", more: "更多操作",
     bricksIntro: "发给一个人，或者发给所有人。对方会收到通知，明细里也能看到原因。", toEveryone: "发给所有人", toOne: "只发给一个人", amount: "几块", amountHint: "填负数就是收回，最多收到 0。", reason: "原因", reasonHint: "比如：中秋活动奖励", grantIt: "发放", granted: (people: number, amount: number) => `已发给 ${people} 人，每人 ${amount} 块`, changed: (n: number) => (n >= 0 ? `发了 ${n} 块砖` : `收回了 ${-n} 块砖`), confirmAll: (n: number) => `每个人都发 ${n} 块？`, confirmAllBody: "包括很久没来的人。发出去以后不能一次撤回。", recent: "最近发过的", noGrants: "还没有发过。", everyone: (n: number) => `所有人（${n} 人）`,
     goal: "建一个新板块要多少块砖", goalHint: (person: number) => `每人最多添五分之一，也就是 ${person} 块，所以至少要 5 个人支持。改了只影响以后的提议。`, goalSaved: "已保存", goalRange: "要在 50 到 100000 之间",
@@ -282,7 +320,7 @@ const zh = {
     title: "页面出错了", body: "没能加载这个页面。", retry: "重试", home: "回到首页",
     notFoundTitle: "没有这一层", notFoundBody: "页面不存在，或者内容已经被删除。",
     unreachable: "连不上论坛服务器，请稍后再试。", offline: "没有发出去，请检查网络后再试。", session: "登录已过期，请重新登录。你写的内容还在这里。",
-    generic: "操作没有成功，请再试一次。", tooFast: (wait: string) => `有点太快了，${wait}后再试`, dayLimit: (wait: string) => `今天的次数用完了，大约 ${wait}后再试`, seconds: (n: number) => (n < 60 ? `${n} 秒` : n <= 5400 ? `${Math.ceil(n / 60)} 分钟` : `${Math.ceil(n / 3600)} 小时`), word: (word: string) => `“${word}”不能发，换个说法吧`,
+    generic: "操作没有成功，请再试一次。", tooFast: (wait: string) => `有点太快了，${wait}后再试`, dayLimit: (wait: string) => `今天的次数用完了，大约 ${wait}后再试`, seconds: (n: number) => (n < 60 ? `${n} 秒` : n <= 5400 ? `${Math.ceil(n / 60)} 分钟` : n < 172800 ? `${Math.ceil(n / 3600)} 小时` : `${Math.ceil(n / 86400)} 天`), muted: (wait: string, reason: string) => `你被禁言了，大约 ${wait}后解除。${reason && `原因：${reason}`}`, word: (word: string) => `“${word}”不能发，换个说法吧`,
   },
   validation: {
     required: "这里不能为空", length: (min: number, max: number) => `长度要在 ${min} 到 ${max} 个字符之间`, max: (n: number) => `最多 ${n} 个字符`, between: (min: number, max: number) => `填 ${min} 到 ${max} 之间的整数，不能是 0`,
@@ -303,6 +341,7 @@ const zh = {
     70029: "文件太大了", 70030: "这种格式不能传", 70031: "你的空间满了，先到“我的文件”里删掉一些", 70032: "这个文件已经不在了", 70033: "这条举报别人已经处理了",
     70014: "你还没有这个称号", 70016: "这个称号已经不在了", 70017: "自带的称号不能删除", 70034: "已经有叫这个名字的称号了", 70035: "已经有一个等级要这么多经验了",
     70036: "有点太快了，歇一会儿再试", 70037: "里面有不能发的词，换个说法吧", 70038: "刚刚发过一样的内容了", 70039: "对方拉黑了你，不能这样做", 70040: "你拉黑了对方，要先取消", 70041: "投票已经结束了", 70042: "这个投票已经不在了", 70043: "有两个分类叫同一个名字", 70044: "这个分类已经不在了，刷新一下再试", 70045: "这个浏览器的推送服务不支持", 70046: "这条公告已经被删掉了",
+    70055: "它已经恢复了", 70056: "是身份比你高的人删的，你不能恢复", 70057: "你被禁言了，现在不能发言", 70058: "这个帖子锁上了，不能再回复", 70059: "它所在的帖子也删了，要先恢复帖子", 70060: "它所在的那一层也删了，要先恢复那一层",
   } as Record<number, string>,
 };
 
@@ -310,20 +349,21 @@ export type Dictionary = typeof zh;
 
 const en: Dictionary = {
   htmlLang: "en",
+  lang: "en",
   site: { name: "Gforo", tagline: "A forum with floors" },
   nav: {
     favorites: "My favorites", rules: "Community rules", privacy: "Privacy", noticeOffline: "Couldn't open this. Check your connection and try again.",
-    home: "Home", allPosts: "All posts", allBoards: "All boards", boards: "Boards", main: "Main", nothing: "Nothing found", search: "Search", newPost: "New post", login: "Log in", logout: "Log out", loggedOut: "You are logged out",
+    reconnecting: "Can't reach the forum, trying again", reconnectingShort: "Retrying", home: "Home", town: "Town", allPosts: "All posts", allBoards: "All boards", boards: "Boards", main: "Main", nothing: "Nothing found", search: "Search", newPost: "New post", login: "Log in", logout: "Log out", loggedOut: "You are logged out",
     theme: "Switch light or dark", light: "Light mode", dark: "Dark mode", back: "Back", menu: "More", me: "Me", profile: "My profile", settings: "Settings", notifications: "Notifications", messages: "Messages", inbox: "Inbox", unread: (n) => `${n} unread`, language: "切换到中文", languageShort: "中",
     skip: "Skip to content", close: "Close", account: "Account menu", hot: "Most liked", bricks: "My bricks", files: "My files", admin: "Admin",
   },
   feed: {
-    active: "Active", following: "Following", followingEmpty: "Nothing here yet. Open someone's profile and tap Follow to see their posts here.", lastReply: (time) => `replied ${time}`, poll: "Poll",
+    active: "Active", following: "Following", followingEmpty: "Nothing here yet. Follow a board or a person, and new posts show up here.", lastReply: (time) => `replied ${time}`, poll: "Poll",
     favoritesEmpty: "No favorites yet. Tap Save on a post you like, and we'll tell you when people reply.",
     latest: "Latest", liked: "Top", replies: "replies", likes: "likes",
     empty: "No posts here yet.", emptyAction: "Write the first one", hotEmpty: "No liked posts yet.",
     byTime: "Latest", byHeat: "Featured first", posts: (n) => `${n} ${n === 1 ? "post" : "posts"}`, comments: (n) => `${n} ${n === 1 ? "reply" : "replies"}`,
-    pinned: "Pinned", featured: "Featured", pagination: "Pagination", prev: "Previous", next: "Next", more: "Show more", loading: "Loading…", end: "You're all caught up", newPosts: (n) => `${n} new ${n === 1 ? "post" : "posts"}`, offline: "Couldn't load the posts. Check your connection and try again.",
+    pinned: "Pinned", featured: "Featured", locked: "Locked", pagination: "Pagination", prev: "Previous", next: "Next", more: "Show more", loading: "Loading…", end: "You're all caught up", newPosts: (n) => `${n} new ${n === 1 ? "post" : "posts"}`, offline: "Couldn't load the posts. Check your connection and try again.",
   },
   home: {
     announcements: "Announcements", open: "Take a look", moreNews: (n) => `${n} more`, morePosts: (n) => `${n} more ${n === 1 ? "post" : "posts"}`, compose: "What's on your mind?",
@@ -331,6 +371,7 @@ const en: Dictionary = {
     join: "Log in to post, reply and like",
   },
   boards: {
+    sealed: "This pop-up board has ended. You can read it but no longer reply.",
     others: "Others",
     filter: "Find a board by name or description", count: (n) => `${n} ${n === 1 ? "board" : "boards"}`, noPosts: "No posts yet", seeAll: (n) => `See all ${n} boards`,
     noMatch: (query) => `No boards match “${query}”.`, clear: "Clear filter", empty: "No boards yet.",
@@ -349,7 +390,7 @@ const en: Dictionary = {
     favorite: "Save", unfavorite: "Remove from favorites", favorited: "Saved. We'll tell you when people reply", unfavorited: "Removed from favorites",
     share: "Share", shareFloor: "Share this reply", copied: "Link copied", copyFailed: "Couldn't copy. Copy the address instead",
     hiddenReply: (name) => `You blocked ${name}, so this is folded away`, showIt: "Show it",
-    op: "Author", floors: (n) => (n ? `${n} ${n === 1 ? "reply" : "replies"}` : "No replies yet"), oldest: "Show oldest first", newest: "Show newest first",
+    op: "Author", floors: (n, closed = false) => (n ? `${n} ${n === 1 ? "reply" : "replies"}` : closed ? "No replies" : "No replies yet"), oldest: "Show oldest first", newest: "Show newest first",
     comment: "Comment", reply: "Reply", like: "Like", unlike: "Unlike", edit: "Edit", delete: "Delete", more: "More actions",
     replyTo: (name) => `Reply to ${name}`, commentOn: "Comment on the post", showReplies: (n) => `Show ${n} more`, repliesLeft: (n) => `${n} left`, collapse: "Collapse",
     writeReply: "Write a reply…", draft: (text) => `Draft: ${text}`, replyTitle: "Reply to the post", backToTop: "Go to the original post", loginToReply: "Log in to reply", loginToAct: "Log in first", postReply: "Post reply",
@@ -358,17 +399,24 @@ const en: Dictionary = {
     jump: "Floor number", resume: (n) => `Continue at ${n}F`, jumpGo: "Go", pick: (label) => `Choose a floor, now at ${label}`,
     deletePostTitle: "Delete this post?", deletePostBody: "The post and its replies will no longer be shown. This can't be undone.",
     deleteCommentTitle: "Delete this reply?", deleteCommentBody: "This can't be undone.",
-    deleted: "Deleted", saved: "Saved", replied: "Reply posted", posted: "Your post is live", repliedAt: (n) => `Posted at ${n}F`, goSee: "Take a look", noPermission: "Your account can't reply.",
+    deleted: "Deleted", saved: "Saved", replied: "Reply posted", posted: "Your post is live", repliedAt: (n) => `Posted at ${n}F`, goSee: "Take a look", noPermission: "Your account can't reply.", locked: "This post is locked. No new replies.", lock: "Lock", unlock: "Unlock", lockedToast: "Locked. No new replies", unlockedToast: "Unlocked. People can reply again",
   },
   editor: {
     topic: "Add a topic", topicList: "Choose a topic", topicNew: "New topic",
     mention: "Mention someone", mentionList: "Choose who to mention", mentionNone: (name) => `Nobody called “${name}”`,
-    title: "Title", titleHint: "Say what this is about in one line", chooseBoard: "Post in", otherBoards: "Others", autosaved: "Saved as you type", clear: "Clear", cleared: "Cleared", undo: "Undo", content: "Body", contentHint: "Write it all down here", replyHint: "Say something…",
+    title: "Title", titleHint: "What is this about?", chooseBoard: "Post in", otherBoards: "Others", autosaved: "Saved as you type", clear: "Clear", cleared: "Cleared", undo: "Undo", content: "Body", contentHint: "Write it all down here", replyHint: "Say something…",
     write: "Write", preview: "Preview", previewEmpty: "Nothing to preview yet.", publish: "Publish post", save: "Save changes", cancel: "Cancel",
     bold: "Bold", italic: "Italic", quote: "Quote", code: "Code", link: "Link", picture: "Photo", video: "Video", media: "Photos and videos", file: "File", list: "List",
     newHeading: "New post", editHeading: "Edit post", loading: "Opening the editor…",
     noPublish: "Your account can't publish posts.", notYours: "You can only edit your own posts.",
   },
+  card: {
+    make: "Make a picture", title: "Share as a picture", drawing: "Drawing…", failed: "That didn't work. Try again", again: "Try again",
+    look: "Choose a look", looks: { light: "Light", dark: "Dark", color: "Colour" }, alt: (name) => `What ${name} wrote, as a picture with a QR code`,
+    save: "Save picture", saved: "Saved", copy: "Copy picture", copied: "Copied", copyFailed: "Couldn't copy. Save the picture instead", send: "Send",
+    scan: "Scan to see the post", more: "There's more. Scan to read it all", from: "In reply to",
+  },
+  spoiler: { tool: "Hide a spoiler", word: "Spoiler. Tap to see", show: "Spoiler. Tap to see", cover: "Hide again" },
   quote: {
     add: "Quote a post", heading: "Which post?", find: "Search posts, or paste a post link", seen: "Just read", latest: "Latest", none: (query) => `Nothing found for “${query}”`, failed: "Couldn't load posts. Check your connection", added: "Added",
     back: "Don't quote", remove: (title) => `Remove quote: ${title}`, gone: "The quoted post is no longer available", blocked: (name) => `A post by ${name}, whom you blocked`, unnamed: (id) => `Post ${id}`, format: "Format",
@@ -385,16 +433,24 @@ const en: Dictionary = {
     blocked: (name) => `Blocked ${name}`, unblocked: (name) => `Unblocked ${name}`, isBlocked: "You blocked this person",
   },
   ask: {
+    summary: { title: "Log in to get the short version", note: "It starts right after." },
     favorite: { title: "Log in to save this", note: "It will be saved right after, and we'll tell you about new replies." },
+    follow: { title: "Log in to follow", note: "We'll follow it right after. New posts show up under Following." },
+    paint: { title: "Log in to paint", note: "Your square will be painted right after." },
     vote: { title: "Log in to vote", note: "Your vote will be counted right after." },
+    side: { title: "Log in to take a side", note: "You'll be on the side you chose right after." },
+    team: { title: "Log in to join a team", note: "You'll be on the team right after." },
     login: { title: "Come on in", note: "Log in to post, reply and like." },
     post: { title: "Log in to post", note: "You can start writing right after." },
     reply: { title: "Log in to reply", note: "You'll carry on writing right here." },
+    react: { title: "Log in to react", note: "Then pick a face right here." },
     like: { title: "Log in to like", note: "Your like will be added right after." },
     tip: { title: "Log in to give bricks", note: "You'll carry on right here." },
+    treasure: { title: "Log in to look for bricks", note: "You'll stay on this page. If one is hidden here, it will peek out." },
     propose: { title: "Log in to propose a board", note: "You'll carry on right here." },
     profile: { title: "Log in to see profiles", note: "It will open right after." },
     page: { title: "Log in to open this", note: "It will open right after." },
+    connect: { title: "Log in to connect", note: "Then you'll see who wants to connect." },
     expired: { title: "Your session expired", note: "Your text is still here. Log in, then try once more." },
     resend: { title: "Your session expired", note: "Log in and we'll pick up where you left off. Your text is still here." },
   },
@@ -432,12 +488,29 @@ const en: Dictionary = {
     group: { daily: ["Everyday things", "What regular members do."], board: ["Their own boards", "You choose which boards when you give someone this role."], site: ["The whole forum", "Only for people you trust."] },
     ability: {
       post: ["Post", ""], reply: ["Reply", ""], edit: ["Edit their own", "Posts and replies"], remove: ["Delete their own", "Posts and replies"], like: ["Like", ""], chat: ["Private messages", "Send, read and search"], report: ["Report", ""], profile: ["Change their profile", "Name, username, password and title"],
-      featureHere: ["Pin and feature", "Only in their boards"], removeHere: ["Delete posts and replies", "Only in their boards"],
-      featureAny: ["Pin and feature", "In every board"], removeAny: ["Delete posts and replies", "In every board"], reports: ["Handle reports", "And delete what was reported"], files: ["Delete anyone's files", ""], people: ["Disable accounts", "Disable, restore, sign out"], accounts: ["Set passwords, close accounts", "On someone's behalf"],
-      assign: ["Give people roles", "Only roles below their own"], roles: ["Create and change roles", ""], boards: ["Manage boards", "Add, change and review proposals"], bricks: ["Give bricks", ""], titles: ["Manage titles", "Create and award"], announcements: ["Manage announcements", "On the home page"], broadcast: ["Notify everyone", ""], community: ["Community settings", "Limits, blocked words and rules"], statistics: ["See statistics", ""],
+      featureHere: ["Pin and feature", "Only in their boards"], lockHere: ["Lock posts", "Only in their boards"], removeHere: ["Delete and restore posts and replies", "Only in their boards"],
+      featureAny: ["Pin and feature", "In every board"], lockAny: ["Lock posts", "In every board"], canvas: ["Wipe the canvas", "The shared picture in Town"], removeAny: ["Delete and restore posts and replies", "In every board"], reports: ["Handle reports", "And delete what was reported"], files: ["Delete anyone's files", ""], mute: ["Mute people for a while", ""], people: ["Disable accounts", "Disable, restore, sign out"], accounts: ["Set passwords, close accounts", "On someone's behalf"],
+      assign: ["Give people roles", "Only roles below their own"], roles: ["Create and change roles", ""], boards: ["Manage boards", "Add, change and review proposals"], bricks: ["Give bricks", ""], titles: ["Manage titles", "Create and award"], announcements: ["Manage announcements", "On the home page"], broadcast: ["Notify everyone", ""], community: ["Community settings", "Limits, blocked words and rules"], statistics: ["See statistics", ""], log: ["See the activity log", ""],
     },
   },
   moderate: { heading: "Latest replies", intro: "See new replies in one place and delete the bad ones, without opening every post.", board: "Board", everyBoard: "All boards", none: "No replies yet." },
+  bin: {
+    intro: "Posts and replies deleted by moderators. Restore them here if that was a mistake. What people deleted themselves isn't here.", posts: "Posts", replies: "Replies", none: "Nothing here. No deleted content.",
+    deletedBy: (name, time) => `Deleted by ${name} ${time}`, restore: "Restore", restored: "Restored, and the author was told", see: "Take a look",
+    blocked: { POST: "Its post was deleted too. Restore the post first", FLOOR: "The floor it's on was deleted too. Restore that first", RANK: "Deleted by someone ranked above you, so you can't restore it" },
+  },
+  log: {
+    intro: "Who did what, and when.", who: "Who", everyone: "Everyone", all: "All", kind: { CONTENT: "Content", PEOPLE: "People", SITE: "Settings" }, none: "Nothing yet. Deleted posts, mutes and changed settings will show up here.", noMatch: "Nothing matches.",
+    toBin: "Open the bin", reason: (text) => `Reason: ${text}`, painters: (names) => `Painted by ${names}`, note: (text) => `Note: ${text}`, hidden: "Hidden", message: "A private message",
+    pin: "pinned a post", unpin: "unpinned a post", feature: "featured a post", unfeature: "unfeatured a post", fine: "marked a report as fine", bricks: (n) => (n >= 0 ? `gave @ ${n} bricks` : `took back ${-n} bricks from @`), bricksAll: (people, n) => `gave everyone (${people} people) ${n} bricks each`,
+    action: {
+      CANVAS_WIPE: "wiped part of the canvas", POST_DELETE: "deleted a post", POST_RESTORE: "restored a post", POST_TYPE: "changed a post's pin and feature", POST_LOCK: "locked a post", POST_UNLOCK: "unlocked a post", COMMENT_DELETE: "deleted a reply", COMMENT_RESTORE: "restored a reply", PASSAGE_DELETE: "deleted a story passage", FILE_DELETE: "deleted a file", REPORT_HANDLE: "handled a report",
+      USER_MUTE: "muted @", USER_UNMUTE: "lifted the mute on @ early", USER_DISABLE: "disabled the account of @", USER_ACTIVATE: "restored the account of @", USER_CLOSE: "closed the account of @", USER_PASSWORD: "set a new password for @", USER_LOGOUT: "signed @ out everywhere", USER_ROLE: "changed the role of @", BRICK_GRANT: "gave @ bricks", TITLE_GRANT: "gave @ a title", TITLE_REVOKE: "took back a title from @",
+      ROLE_ADD: "created a role", ROLE_UPDATE: "changed what a role can do", ROLE_DELETE: "deleted a role", BOARD_ADD: "created a board", BOARD_UPDATE: "changed a board", BOARD_CATEGORY: "changed the board categories", PROPOSAL_REJECT: "turned down a board proposal", PROPOSAL_GOAL: "changed the bricks a new board needs",
+      ANNOUNCEMENT_ADD: "added an announcement", ANNOUNCEMENT_UPDATE: "changed an announcement", ANNOUNCEMENT_DELETE: "deleted an announcement", ANNOUNCEMENT_ORDER: "reordered the announcements", TITLE_ADD: "created a title", TITLE_UPDATE: "changed a title", TITLE_DELETE: "deleted a title",
+      BROADCAST_SEND: "notified everyone", BROADCAST_UPDATE: "changed a notification to everyone", BROADCAST_DELETE: "took back a notification to everyone", COMMUNITY_SAVE: "changed the community settings", MAIL_SAVE: "changed the mail account", GOOGLE_SAVE: "changed Google sign-in", UPLOAD_SAVE: "changed the upload limits", COMPRESS_SAVE: "changed the compression settings", MEDIA_RETRY: "tried to compress failed files again", MEDIA_OLDER_START: "started compressing older files", MEDIA_OLDER_STOP: "stopped compressing older files", CONNECT_SAVE: "changed the connection settings", AI_SAVE: "changed the AI settings", AUTHOR_REVEAL: "looked up who wrote an anonymous post",
+    },
+  },
   google: {
     button: "Continue with Google", waiting: "Continue in the small window…", orPassword: "or use your password", orEmail: "or sign up with email",
     welcome: "Just pick a name", welcomeIntro: (email) => `You're joining as ${email}. You can change your name and avatar later.`, join: "Enter the forum", joining: "Entering…",
@@ -484,13 +557,13 @@ const en: Dictionary = {
     all: "All", unread: "Unread", readAll: "Mark all as read", read: "Got it", isNew: "Unread", empty: "Nothing yet. Replies and likes will show up here.", emptyUnread: "No unread notifications.", seeAll: "See all", offline: "Couldn't load this. Check your connection and try again.", signedOut: "Your session expired. Log in again to see these.", gone: "This was deleted",
     replied: "replied to you", commented: "replied to your post", likedPost: "liked your post", likedComment: "liked your reply", followed: "followed you", messaged: "sent you a message", system: "System",
     tippedPost: (n) => `gave your post ${n} ${n === 1 ? "brick" : "bricks"}`, tippedComment: (n) => `gave your reply ${n} ${n === 1 ? "brick" : "bricks"}`, granted: (n) => (n > 0 ? `The forum gave you ${n} bricks` : `The forum took back ${-n} bricks`), built: (name) => `“${name}”, a board you backed, is open`,
-    refunded: (name, n) => `“${name}” wasn't built. You got ${n} bricks back`, expired: "Time ran out before it was full", cancelled: "The person who proposed it cancelled", postDeleted: "An admin deleted your post", commentDeleted: "An admin deleted your reply", reportHandled: "Your report has been handled", titleGranted: "You earned a new title",
+    refunded: (name, n) => `“${name}” wasn't built. You got ${n} bricks back`, expired: "Time ran out before it was full", cancelled: "The person who proposed it cancelled", postDeleted: "An admin deleted your post", commentDeleted: "An admin deleted your reply", reportHandled: "Your report has been handled", titleGranted: "You earned a new title", postRestored: "Your post was restored", commentRestored: "Your reply was restored", postLocked: "Your post was locked. It won't get new replies", muted: "You were muted", mutedLeft: (wait) => `It ends in about ${wait}.`, mutedOver: "It's over. You can post again.", unmuted: "Your mute was lifted. You can post again",
   },
   chat: {
     blockedByThem: "This person isn't accepting your messages.", blockedByMe: "You blocked this person. Unblock them to send messages.", copy: "Copy", copied: "Copied", more: "More actions",
     search: "Find people or messages", people: "People", history: "Messages", noMatch: (query) => `Nothing matches “${query}”.`, empty: "No messages yet. Search for a name, or open someone's profile and choose Message.", pick: "Pick someone to chat with",
     hello: (name) => `Say hello to ${name}`, limit: "You can send up to 3 messages until they reply.", limited: "Wait for them to reply first.", failed: "Not sent", sent: "Sent", retry: "Resend", write: "Write a message…", send: "Send", sending: "Sending",
-    earlier: "Earlier messages", fresh: "New messages", gone: "This account was deleted, so you can't message it.", removed: "This chat was deleted.",
+    older: (count) => `${count} earlier chats`, earlier: "Earlier messages", fresh: "New messages", gone: "This account was deleted, so you can't message it.", removed: "This chat was deleted.",
     seeAll: "See all",
     delete: "Delete chat", deleteBody: "This deletes the chat for both of you and can't be undone.", deleted: "Chat deleted",
   },
@@ -503,7 +576,7 @@ const en: Dictionary = {
     push: "Push notifications", pushIntro: "Hear about replies, mentions and messages even when the site is closed.", pushOn: "Turn on", pushOff: "Turn off", pushIsOn: "On for this device.", pushEnabled: "On. We'll tell you when someone needs you", pushDisabled: "This device won't be notified any more",
     pushDenied: "Your browser blocks notifications from this site. Allow them in the site settings, then come back.", pushUnsupported: "This browser can't receive push notifications. Try another one.", pushInstall: "On iPhone, first add this site to your home screen: tap the share button, choose Add to Home Screen, then open it from there.", pushFailed: "Couldn't turn on notifications. Try again later.",
     heading: "Settings", profile: "Profile", nickname: "Display name", nicknameHint: "What others see. Up to 10 characters.", bio: "Bio", bioHint: "A sentence or two about you.", uploadAvatar: "Upload a picture",
-    save: "Save", saved: "Saved", password: "Change password", oldPassword: "Current password", newPassword: "New password", oldWrong: "The current password is wrong", samePassword: "Choose a password you're not using now", passwordSaved: "Password changed",
+    save: "Save", saved: "Saved", password: "Change password", oldPassword: "Current password", newPassword: "New password", oldWrong: "The current password is wrong", samePassword: "Choose a password you're not using now", passwordSaved: "Password changed. Other devices, terminals and AIs need to connect again",
     username: "Change username", usernameHint: "The name you log in with, 6 to 20 characters. You can change it again after 30 days.", usernameSaved: "Username changed. Use the new one next time you log in", usernameTaken: "This username is taken",
     email: "Change email", emailNow: (email) => `Current email: ${email}`, emailHint: "We'll send a code to the new address. You can change it again after 30 days.", sendCode: "Send code", codeSent: (email) => `Code sent to ${email}`, confirmEmail: "Change email", emailSaved: "Email changed", change: "Change",
   },
@@ -515,16 +588,16 @@ const en: Dictionary = {
     saved: "Announcement saved", removed: "Announcement deleted", removeTitle: "Delete this announcement?", removeBody: "It will disappear from the home page. This can't be undone.", forbidden: "Only the site owner can manage announcements.",
   },
   files: {
-    tooLarge: (name) => `“${name}” is too big. Images can be up to 10 MB.`,
-    overLimit: (name, size, max) => `“${name}” is ${size}. You can upload files up to ${max}`, grow: (exp, name, max) => `${exp} more experience makes you “${name}”, with files up to ${max}`, noSpace: (left) => `Not enough space. You have ${left} left`, makeRoom: "Delete something old in My files, then try again", openFiles: "Open",
+    tooWide: (name) => `“${name}” is too long. The longest side can be up to 16,000 pixels`, justOver: (name, max) => `“${name}” is just over your limit of ${max}`,
+    overLimit: (name, size, max) => `“${name}” is ${size}. You can upload files up to ${max}`, grow: (exp, name, max) => `${exp} more experience makes you “${name}”, with files up to ${max}`, growSpace: (exp, name, max) => `${exp} more experience makes you “${name}”, with ${max} in total`, noSpace: (left) => `Not enough space. You have ${left} left`, makeRoom: "Delete something old in My files, then try again", openFiles: "Open",
     waiting: "You're offline. This continues once you're back", play: (name) => `Play ${name}`, videoFailed: "This video can't be played. It may have been deleted, or your browser doesn't know the format. You can still download it.", openOn: (site) => `Watch on ${site}`, sites: { bilibili: "Bilibili", youtube: "YouTube" },
-    limit: (max) => `Up to ${max} per file`, limitTop: "That's the highest there is", notAllowed: (name) => `“${name}” is a type that can't be uploaded`, notImage: "Choose an image",
+    limit: (image, file) => `Photos up to ${image}, videos and files up to ${file}`, limitTop: "That's the highest there is", notAllowed: (name) => `“${name}” is a type that can't be uploaded`, notImage: "Choose an image",
     drop: "Drop to upload", attached: "Photos and files", picture: (n) => `Photo ${n}`, remove: (name) => `Remove ${name}`, stop: (name) => `Stop uploading ${name}`, uploadImage: "Upload a picture", noImage: "No picture",
     heading: "My files", intro: "Every photo and file you've uploaded. Anyone with a link can open it, no account needed.", upload: "Upload files", uploaded: (n) => `${n} ${n === 1 ? "file" : "files"} uploaded`, used: (used, quota) => `${used} / ${quota} used`, empty: "No files yet.",
     copy: "Copy link", copied: "Link copied", copyFailed: "Couldn't copy. Press and hold the link instead", delete: "Delete", deleted: "File deleted", deleteTitle: "Delete this file?", deleteBody: "Posts that use it will show it as unavailable, and links you've shared will stop working.", downloads: (n) => `${n} ${n === 1 ? "download" : "downloads"}`,
   },
   titles: {
-    more: (n) => `Show ${n} more`, fresh: (name) => `You earned “${name}”`, wear: "Wear it", worn: "You’re wearing it", heading: "My titles", label: "Title", pick: "Choose a title", none: "No title", awards: "Awards", levels: "Levels", needs: (n) => `${n} XP`, carries: (max) => `Files up to ${max}`, unlocked: (max) => `You can now upload files up to ${max}`, empty: "No badges yet",
+    more: (n) => `Show ${n} more`, fresh: (name) => `You earned “${name}”`, wear: "Wear it", worn: "You’re wearing it", heading: "My titles", label: "Title", pick: "Choose a title", none: "No title", awards: "Awards", levels: "Levels", needs: (n) => `${n} XP`, unlocked: "You can upload more now", empty: "No badges yet",
     next: (n, name) => `${n} XP to go until “${name}”`, top: "You're at the top level", earn: (n) => `You have ${n} XP. Post +3, reply +1, get a like +1`,
   },
   titleAdmin: {
@@ -534,7 +607,7 @@ const en: Dictionary = {
     levelsHint: "These come with experience. Post +3, reply +1, get a like +1.", noAwards: "No awards yet. You could make one for people who often help out.",
     name: "Name", nameHint: "Shorter is better. Up to 20 characters.", description: "Description", descriptionHint: "Optional, like: Photo contest winner",
     how: "How people get it", byHand: "Given by an admin", byHandHint: "Like a contest winner or a helpful member", byExp: "Comes with experience", byExpHint: "Adds another level",
-    exp: "XP needed", expHint: "People who already have enough get it right away. If you raise it later, nobody loses it.", expRange: (max) => `Enter a whole number from 1 to ${max}`, auto: (n) => `Comes at ${n} XP`, atStart: "Everyone starts with it", fileSize: "Largest file, in MB", fileSizeHint: (max) => `0 adds nothing, ${max} is the most. People with several titles get the largest. Total space is 10 times this.`, fileSizeRange: (max) => `Enter a whole number from 0 to ${max}`,
+    exp: "XP needed", expHint: "People who already have enough get it right away. If you raise it later, nobody loses it.", expRange: (max) => `Enter a whole number from 1 to ${max}`, auto: (n) => `Comes at ${n} XP`, atStart: "Everyone starts with it",
     find: "Find someone by name to give it to", found: (n) => `${n} found`, everyone: "See who has it", give: "Give", take: "Take back", gave: (name) => `Given to ${name}. They'll get a notification`, took: (name) => `Taken back. ${name} wasn't notified`,
     got: (time) => `Got it ${time}`, wearing: "Wearing it", nobody: "Nobody has it yet.", nobodyYet: "Nobody has it yet. Search for a name above to give it to them.",
     giveTo: "Give a title", titlesOf: (name) => `${name}'s titles`, findTitle: "Find a title", added: (name) => `“${name}” created`,
@@ -543,8 +616,8 @@ const en: Dictionary = {
   bricks: {
     amount: (n) => `${n} ${n === 1 ? "brick" : "bricks"}`, intro: "Post and reply to earn bricks. Give some to things you like, or help build a new board.", balance: "You have", unit: "bricks", streak: (n) => `${n} ${n === 1 ? "day" : "days"} in a row`, tomorrow: (n) => `Come back tomorrow for ${n} more`,
     earn: "How to earn", each: (n) => `+${n} each`, today: (done, limit) => `${done} / ${limit} today`, full: "Done for today", use: "Help build a board", log: "History", emptyLog: "Nothing yet.", left: (n) => `${n} left`,
-    earned: (n) => `Here are today's ${n} bricks`, see: "See", tip: "Give bricks", tipTo: (name) => `Give bricks to ${name}`, tipped: (n) => `You gave ${n} ${n === 1 ? "brick" : "bricks"}`, have: (n) => `You have ${n}`, received: (n) => `${n} ${n === 1 ? "brick" : "bricks"} received`,
-    reasons: { WELCOME: "Welcome gift", CHECK_IN: "Daily visit", POST: "Posted", REPLY: "Replied", LIKED: "Got a like", UNDO: "Taken back after deletion", GRANT: "From the forum", TIP_OUT: "Given away", TIP_IN: "Received", BACK: "Put into a new board", REFUND: "Returned, board not built" },
+    earned: (n) => `Here are today's ${n} bricks`, see: "See", tip: "Tip", tipTo: (name) => `Give bricks to ${name}`, tipped: (n) => `You gave ${n} ${n === 1 ? "brick" : "bricks"}`, have: (n) => `You have ${n}`, received: (n) => `${n} ${n === 1 ? "brick" : "bricks"} received`,
+    reasons: { WELCOME: "Welcome gift", CHECK_IN: "Daily visit", POST: "Posted", REPLY: "Replied", LIKED: "Got a like", UNDO: "Taken back after deletion", RESTORED: "Given back after restoring", GRANT: "From the forum", TIP_OUT: "Given away", TIP_IN: "Received", BACK: "Put into a new board", REFUND: "Returned, board not built", BOUNTY: "Put up as a bounty", BOUNTY_WON: "Won a bounty", BOUNTY_BACK: "Bounty returned", TREASURE: "Found a golden brick" },
   },
   proposals: {
     balance: (n) => `You have ${n} bricks`,
@@ -563,14 +636,15 @@ const en: Dictionary = {
   admin: {
     community: "Community", communityIntro: "Posting limits, blocked words, rules and privacy. Changes apply right away.", limits: "Posting limits", postLimit: "Posts per 10 minutes", replyLimit: "Replies per minute", messageLimit: "Messages per minute", dayPostLimit: "Posts per day", dayReplyLimit: "Replies per day", dayMessageLimit: "Messages per day", limitsHint: "People over the limit are told how long to wait, and keep what they wrote. A day starts with the first one and lasts 24 hours.", limitRange: (max) => `Enter a whole number from 1 to ${max}`,
     words: "Blocked words", wordsHint: "One per line. Posts, replies, nicknames and board proposals containing them can't be sent, even with spaces or symbols in between.", rulesHint: "Leave empty to show the built-in text. Markdown works.", seePage: "See the page", fillDefault: "Start from the built-in text", communitySaved: "Saved and in effect", messageOf: "Private message", contactHint: "We suggest adding an email address people can reach you at.",
-    heading: "Admin", overview: "Overview", reports: "Reports", users: "Users", boards: "Boards", announcements: "Announcements", bricks: "Bricks", titles: "Titles", broadcast: "Broadcast", mail: "Mail", forbidden: "Your account can't open this page.",
+    heading: "Admin", all: "All pages", group: { daily: "Day to day", people: "People", content: "Content", settings: "Settings" }, overview: "Overview", deleted: "Bin", log: "Activity log", reports: "Reports", users: "Users", boards: "Boards", announcements: "Announcements", bricks: "Bricks", titles: "Titles", uploads: "Photos and videos", broadcast: "Broadcast", mail: "Mail", connect: "Connections", ai: "AI", forbidden: "Your account can't open this page.",
     members: "Members", posts: "Posts", replies: "Replies", todayPosts: "Posts today", todayReplies: "Replies today", week: "Last 7 days", year: "Last 12 months", waiting: (n) => `${n} ${n === 1 ? "report" : "reports"} to handle`, allClear: "No reports to handle", newMembers: "New members", noData: "No data yet", table: "Show numbers",
     pending: "To handle", handled: "Removed", dismissed: "Dismissed", noReports: "Nothing to handle.", noHandled: "Nothing here yet.", reportedBy: (name) => `Reported by ${name}`, removed: "This was already deleted", view: "Open", removeIt: "Delete it", itsFine: "It's fine", noted: "Handled", notedFine: "Marked as fine. The person who reported it will be told", removedToast: "Deleted, and the reporter was told", breaksRules: "It breaks the rules", noteHandled: "We checked and will deal with the sender", noteRemoved: "It broke the rules and was dealt with", noteFine: "We checked. It doesn't break the rules", manageAuthor: "Manage this person", findBoard: "Find a board by name", writtenBy: (name) => `By ${name}`,
     findUser: "Find someone by name", people: (n) => `${n} ${n === 1 ? "person" : "people"}`, noUser: (query) => `Nobody matches “${query}”.`, disabled: "Disabled", closed: "Closed", role: { ROLE_USER: "Member", ROLE_BOARD: "Moderator", ROLE_ADMIN: "Admin", ROLE_SUPER_ADMIN: "Owner" } as Record<string, string>,
-    changeRole: "Change role", roleHint: { ROLE_USER: "Post, reply and like", ROLE_BOARD: "Pin, feature and delete posts in chosen boards", ROLE_ADMIN: "Manage users, boards, reports and bricks" } as Record<string, string>, roles: "Roles", google: "Google", pickBoards: "Which boards", boardsPicked: (n) => `${n} chosen`, needBoard: "Choose at least one board", roleSaved: "Role changed. It applies the next time they open a page",
+    changeRole: "Change role", roleHint: { ROLE_USER: "Post, reply and like", ROLE_BOARD: "Pin, feature, lock and delete posts in chosen boards", ROLE_ADMIN: "Manage users, boards, reports and bricks" } as Record<string, string>, roles: "Roles", google: "Google", pickBoards: "Which boards", boardsPicked: (n) => `${n} chosen`, needBoard: "Choose at least one board", roleSaved: "Role changed. It applies the next time they open a page",
     disable: "Disable account", disableTitle: (name) => `Disable “${name}”?`, disableBody: "They'll be signed out right away and can't log in. What they wrote stays, and you can undo this any time.", disabledToast: "Account disabled", enable: "Restore account", enabledToast: "Account restored",
     close: "Close account", closeTitle: (name) => `Close “${name}”?`, closeBody: "For when someone no longer wants to use the forum. They'll be signed out right away and can't log in. Their name and what they wrote stay, and you can restore the account later.", closedToast: "Account closed",
     setPassword: "Set a password", passwordFor: (name) => `New password for “${name}”`, passwordIntro: "For someone who forgot their password and can't get our emails. They'll be signed out everywhere.", another: "Another", passwordSet: (name) => `Password changed for “${name}”`, passwordOnce: "Copy it now and send it to them. You won't see it again. Ask them to change it after logging in.", copy: "Copy", copied: "Copied",
+    mute: "Mute", muteAgain: "Change the mute", unmute: "Lift the mute", muteFor: (name) => `Mute “${name}”`, muteIntro: "They can still read and like, but can't post, reply, send messages or change their profile. It ends by itself.", howLong: "For how long", muteHours: { 1: "1 hour", 24: "1 day", 72: "3 days", 168: "7 days", 720: "30 days" }, muteReason: "Reason (optional, they will see it)", muteReasonHint: "For example: repeated ads", mutedToast: (name) => `Muted “${name}”`, unmuted: "Mute lifted", mutedUntil: (wait) => `Muted for about ${wait} more`,
     signOut: "Sign out everywhere", signedOut: "Signed out everywhere", grant: "Give bricks", more: "More actions",
     bricksIntro: "Give to one person or to everyone. They get a notification, and the reason shows in their history.", toEveryone: "Give to everyone", toOne: "Give to one person", amount: "How many", amountHint: "Use a negative number to take bricks back, down to 0.", reason: "Reason", reasonHint: "For example: holiday event", grantIt: "Give", granted: (people, amount) => `Gave ${amount} each to ${people} people`, changed: (n) => (n >= 0 ? `Gave ${n} bricks` : `Took back ${-n} bricks`), confirmAll: (n) => `Give everyone ${n} bricks?`, confirmAllBody: "This includes people who haven't visited in a long time. You can't undo it in one go.", recent: "Recent", noGrants: "Nothing given yet.", everyone: (n) => `Everyone (${n} people)`,
     goal: "Bricks needed for a new board", goalHint: (person) => `One person can add at most a fifth, so ${person}. That means at least 5 supporters. Only affects new proposals.`, goalSaved: "Saved", goalRange: "Use 50 to 100000",
@@ -581,7 +655,7 @@ const en: Dictionary = {
     title: "Something went wrong", body: "This page didn't load.", retry: "Try again", home: "Back to home",
     notFoundTitle: "No such floor", notFoundBody: "This page doesn't exist, or it was deleted.",
     unreachable: "Can't reach the forum server. Try again shortly.", offline: "That didn't go through. Check your connection and try again.", session: "Your session expired. Log in again; your text is still here.",
-    generic: "That didn't work. Try again.", tooFast: (wait) => `That was a bit fast. Try again in ${wait}`, dayLimit: (wait) => `You've used up today's limit. Try again in about ${wait}`, seconds: (n) => (n < 60 ? `${n} seconds` : n <= 5400 ? `${Math.ceil(n / 60)} minutes` : `${Math.ceil(n / 3600)} hours`), word: (word) => `“${word}” isn't allowed here. Try another way to say it`,
+    generic: "That didn't work. Try again.", tooFast: (wait) => `That was a bit fast. Try again in ${wait}`, dayLimit: (wait) => `You've used up today's limit. Try again in about ${wait}`, seconds: (n) => (n < 60 ? `${n} seconds` : n <= 5400 ? `${Math.ceil(n / 60)} minutes` : n < 172800 ? `${Math.ceil(n / 3600)} hours` : `${Math.ceil(n / 86400)} days`), muted: (wait, reason) => `You're muted for about ${wait} more.${reason && ` Reason: ${reason}`}`, word: (word) => `“${word}” isn't allowed here. Try another way to say it`,
   },
   validation: {
     required: "This can't be empty", length: (min, max) => `Use ${min} to ${max} characters`, max: (n) => `Use at most ${n} characters`, between: (min, max) => `Enter a whole number from ${min} to ${max}, not 0`,
@@ -602,16 +676,25 @@ const en: Dictionary = {
     70029: "The file is too big", 70030: "This type can't be uploaded", 70031: "Your space is full. Delete something in My files first", 70032: "This file is gone", 70033: "Someone already handled this report",
     70014: "You don't have this title yet", 70016: "This title is gone", 70017: "Built-in titles can't be deleted", 70034: "There's already a title with this name", 70035: "Another level already needs this much XP",
     70036: "That was a bit fast. Take a short break and try again", 70037: "This contains a word that isn't allowed here", 70038: "You just posted the same thing", 70039: "This person blocked you", 70040: "You blocked this person. Unblock them first", 70041: "This poll has closed", 70042: "This poll is gone", 70043: "Two categories have the same name", 70044: "That category is gone. Refresh and try again", 70045: "This browser's push service isn't supported", 70046: "This announcement has already been deleted",
+    70055: "It has already been restored", 70056: "Deleted by someone ranked above you, so you can't restore it", 70057: "You're muted and can't post right now", 70058: "This post is locked. No new replies", 70059: "Its post was deleted too. Restore the post first", 70060: "The floor it's on was deleted too. Restore that first",
   },
 };
 
 export const dictionaries: Record<Lang, Dictionary> = { zh, en };
 
+/** 还要等多久，写成“3 天”这样。 */
+export const waitText = (dict: Dictionary, until: string, now: number) => dict.errors.seconds(Math.max(60, Math.ceil((Date.parse(until) - now) / 1000)));
+/** 只写还要多久、为什么，用在已经写了“你被禁言了”的地方。 */
+export const muteDetail = (dict: Dictionary, { until, reason }: Mute, now: number) => [Date.parse(until) > now ? dict.notifications.mutedLeft(waitText(dict, until, now)) : dict.notifications.mutedOver, reason && dict.log.reason(reason)].filter(Boolean).join("\n");
+/** 告诉被禁言的人还要多久、为什么。 */
+export const muteText = (dict: Dictionary, { until, reason }: Mute, now: number) => dict.errors.muted(waitText(dict, until, now), reason).trim();
+
 /** 把后端错误码翻译成给人看的话。 */
 export function errorText(dict: Dictionary, code: number, detail?: ErrorDetail): string {
   if (code === 70036 && detail?.seconds) return dict.errors[detail.day ? "dayLimit" : "tooFast"](dict.errors.seconds(detail.seconds));
   if (code === 70037 && detail?.word) return dict.errors.word(detail.word);
+  if (code === 70057 && detail?.until) return muteText(dict, { until: detail.until, reason: detail.reason ?? "" }, Date.now());
   if (code === 0) return dict.errors.unreachable;
   if (code === OFFLINE) return dict.errors.offline;
-  return dict.codes[code] ?? dict.errors.generic;
+  return dict.codes[code] ?? featureCodes[dict.lang][code] ?? dict.errors.generic;
 }

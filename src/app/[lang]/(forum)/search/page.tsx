@@ -14,12 +14,13 @@ import { Await } from "@/components/ui/await";
 import { buttonStyles } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { PageTitle } from "@/components/ui/page-title";
-import { getBlockedIds, getBoards, getTopic, PAGE_SIZE, requestTime, searchPosts, searchReplies } from "@/lib/api/queries";
+import { followsTopic } from "@/lib/api/friends";
+import { getBlockedIds, getBoards, getCurrentUser, getTopic, PAGE_SIZE, requestTime, searchPosts, searchReplies } from "@/lib/api/queries";
 import { knownId } from "@/lib/api/types";
 import { findBoards } from "@/lib/boards";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { onlyTopic, topicKey } from "@/lib/topics";
-import { pageNumber, SEARCH_MAX } from "@/lib/utils";
+import { pageNumber, SEARCH_MAX, withNext } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getDictionary()).nav.search, robots: { index: false } };
@@ -43,7 +44,8 @@ async function Results({ searchParams }: Pick<PageProps<"/[lang]/search">, "sear
   const keyword = [query.q].flat()[0]?.trim().slice(0, SEARCH_MAX) ?? "";
   const page = pageNumber(query.page);
   const name = onlyTopic(keyword);
-  const [lang, topic, related] = await Promise.all([getLang(), name && getTopic(name), page === 1 && keyword ? topicsOrNone(keyword) : []]);
+  const [lang, topic, related, user] = await Promise.all([getLang(), name && getTopic(name), page === 1 && keyword ? topicsOrNone(keyword) : [], getCurrentUser()]);
+  const following = !!topic && !!user && (await followsTopic(topic.name));
   // 只有回复用过的话题，直接列回复
   const replies = query.type === "replies" || (!!topic && !query.type && !topic.posts && topic.replies > 0);
   const [data, allBoards] = keyword && !replies ? await Promise.all([searchPosts(keyword, page), name ? [] : getBoards()]) : [null, []];
@@ -55,7 +57,7 @@ async function Results({ searchParams }: Pick<PageProps<"/[lang]/search">, "sear
     <div className="space-y-4">
       {/* 宽屏的搜索框在顶部导航里。key：换了关键词后，框里的字要跟着换 */}
       <SearchBox key={keyword} defaultValue={keyword} autoFocus={!keyword} className="md:hidden" />
-      {topic && <TopicHead topic={topic} t={t} />}
+      {topic && <TopicHead topic={topic} following={following} loginHref={user ? null : withNext("/login", `/search?${new URLSearchParams({ q: keyword })}`)} t={t} />}
       {others.length > 0 && <section aria-label={t.topic.related}><TopicChips topics={others} lang={lang} /></section>}
       {keyword && (
         <SortTabs items={[

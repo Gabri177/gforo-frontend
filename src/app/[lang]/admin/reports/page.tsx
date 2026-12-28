@@ -66,24 +66,24 @@ function ReportCard({ report, pending, t, lang, now }: { report: ReportItem; pen
   const [first, ...details] = (reason ?? "").split("\n");
   const target = isComment ? comment : post;
   const link = comment ? `/notifications/open?${new URLSearchParams({ comment: String(comment.id), post: String(comment.postId) })}` : `/post/${post?.id}`;
-  const text = toPlainText(target?.content ?? "", 400);
-  const images = imagesIn(target?.content ?? "").length;
+  const text = toPlainText(target?.content ?? "", 400, true);
+  const images = imagesIn(target?.content ?? "", 3, true).length;
   return (
     <li className="panel p-5 sm:p-6">
       <p className="font-semibold wrap-anywhere">{first}</p>
       {details.length > 0 && <p className="wrap-anywhere whitespace-pre-line">{details.join("\n")}</p>}
       <p className="mt-0.5 flex min-w-0 flex-wrap gap-x-1.5 text-sm text-muted">
-        <AuthorLink user={reporterInfo} name={t.admin.reportedBy(displayName(reporterInfo, t.thread.deletedUser))} /><span aria-hidden>·</span><time dateTime={createTime}>{timeAgo(createTime, lang, now)}</time>
+        <AuthorLink user={reporterInfo} name={t.admin.reportedBy(displayName(reporterInfo, t))} /><span aria-hidden>·</span><time dateTime={createTime}>{timeAgo(createTime, lang, now)}</time>
       </p>
       <div className="mt-4 rounded-pond bg-raised px-5 py-3.5">
         {isMessage && report.message ? (
           <>
-            <p className="flex min-w-0 items-center gap-2 text-sm text-muted"><MessagesSquare className="size-4 shrink-0" aria-hidden />{t.admin.messageOf}<AuthorLink user={author} name={t.admin.writtenBy(displayName(author, t.thread.deletedUser))} /></p>
+            <p className="flex min-w-0 items-center gap-2 text-sm text-muted"><MessagesSquare className="size-4 shrink-0" aria-hidden />{t.admin.messageOf}<AuthorLink user={author} name={t.admin.writtenBy(displayName(author, t))} /></p>
             <p className="mt-1 max-h-60 overflow-y-auto wrap-anywhere whitespace-pre-line">{report.message}</p>
           </>
         ) : target ? (
           <>
-            <p className="flex min-w-0 items-baseline gap-3 text-sm text-muted"><AuthorLink user={author} name={t.admin.writtenBy(displayName(author, t.thread.deletedUser))} className="min-w-0 flex-1" /><a href={link} target="_blank" className="shrink-0 font-semibold text-link hover:underline">{t.admin.view}</a></p>
+            <p className="flex min-w-0 items-baseline gap-3 text-sm text-muted"><AuthorLink user={author} name={t.admin.writtenBy(displayName(author, t))} className="min-w-0 flex-1" /><a href={link} target="_blank" className="shrink-0 font-semibold text-link hover:underline">{t.admin.view}</a></p>
             {!isComment && post && <p className="mt-1 font-bold wrap-anywhere">{post.title}</p>}
             <p className={cn("mt-1 line-clamp-6 wrap-anywhere", !isComment && "text-ink/80")}>{text}{images > 0 && <span className="text-muted"> [{t.editor.picture} ×{images}]</span>}</p>
           </>

@@ -15,7 +15,7 @@ import { switchLike, useLiked } from "@/lib/likes";
 import { cn } from "@/lib/utils";
 
 export const actionStyles =
-  "inline-flex h-9 items-center gap-1.5 rounded-drop px-3 text-sm font-semibold text-muted transition-colors hover:bg-raised hover:text-ink disabled:opacity-60";
+  "inline-flex h-9 items-center gap-1.5 rounded-drop px-3 text-sm font-semibold text-muted transition-colors max-sm:px-2.5 hover:bg-raised hover:text-ink disabled:opacity-60";
 
 type Props = { kind: "post" | "comment"; id: number; liked: boolean; count: number; loginHref: string | null; allowed: boolean };
 

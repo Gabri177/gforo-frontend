@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink, Gauge, MessageSquareOff, ScrollText, ShieldCheck } from "lucide-react";
+import { ExternalLink, Gauge, Gem, MessageSquareOff, ScrollText, ShieldCheck } from "lucide-react";
 import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -16,22 +16,24 @@ import type { CommunitySettings } from "@/lib/api/types";
 import { attempt } from "@/lib/attempt";
 import { BUILT_IN, COMMUNITY_LIMITS } from "@/lib/community";
 import { useDictionary, useLang } from "@/lib/i18n/client";
+import { eggsWords } from "@/lib/i18n/features/eggs";
 import { Heading } from "@/components/ui/heading";
 
 export function CommunityForm({ settings }: { settings: CommunitySettings }) {
   const t = useDictionary();
   const lang = useLang();
+  const w = eggsWords[lang];
   const showError = useActionError();
   const [pending, run] = useSubmit();
   const schema = useMemo(() => {
-    const upTo = (max: number) => {
-      const message = t.admin.limitRange(max);
-      return z.number(message).int(message).min(1, message).max(max, message);
+    const upTo = (max: number, min = 1) => {
+      const message = min ? t.admin.limitRange(max) : w.range(min, max);
+      return z.number(message).int(message).min(min, message).max(max, message);
     };
     const [rate, day] = [upTo(COMMUNITY_LIMITS.rate), upTo(COMMUNITY_LIMITS.day)];
     const text = (max: number) => z.string().max(max, t.validation.max(max));
-    return z.object({ posts: rate, replies: rate, messages: rate, dayPosts: day, dayReplies: day, dayMessages: day, words: text(COMMUNITY_LIMITS.words), rules: text(COMMUNITY_LIMITS.page), privacy: text(COMMUNITY_LIMITS.page) });
-  }, [t]);
+    return z.object({ posts: rate, replies: rate, messages: rate, dayPosts: day, dayReplies: day, dayMessages: day, words: text(COMMUNITY_LIMITS.words), rules: text(COMMUNITY_LIMITS.page), privacy: text(COMMUNITY_LIMITS.page), treasures: upTo(COMMUNITY_LIMITS.treasures, 0), treasureBricks: upTo(COMMUNITY_LIMITS.treasureBricks) });
+  }, [t, w]);
   const { register, control, handleSubmit, reset, setValue, formState: { errors, isDirty } } = useForm<CommunitySettings>({ resolver: zodResolver(schema), defaultValues: settings });
   const [rules, privacy] = useWatch({ control, name: ["rules", "privacy"] });
   useLeaveWarning(isDirty && !pending);
@@ -57,6 +59,17 @@ export function CommunityForm({ settings }: { settings: CommunitySettings }) {
           ))}
         </div>
         <p className="text-sm text-muted">{t.admin.limitsHint}</p>
+      </section>
+      <section className="panel space-y-4 p-5 sm:p-6">
+        <Heading icon={Gem} tone={2}>{w.admin}</Heading>
+        <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+          {([["treasures", w.perDay, 0, COMMUNITY_LIMITS.treasures], ["treasureBricks", w.worth, 1, COMMUNITY_LIMITS.treasureBricks]] as const).map(([name, label, min, max]) => (
+            <Field key={name} id={`community-${name}`} label={label} error={errors[name]?.message}>
+              <Input id={`community-${name}`} type="number" inputMode="numeric" min={min} max={max} inputClassName="tabular-nums" {...described(name)} {...register(name, { valueAsNumber: true })} />
+            </Field>
+          ))}
+        </div>
+        <p className="text-sm text-muted">{w.adminHint}</p>
       </section>
       <section className="panel space-y-3 p-5 sm:p-6">
         <Heading icon={MessageSquareOff} tone={8}>{t.admin.words}</Heading>

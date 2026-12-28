@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Ellipsis, Flag, MessageCircle, Pencil, Pin, Share2, Star, Trash2, X, type LucideIcon } from "lucide-react";
+import { Ban, Ellipsis, Flag, ImageDown, Lock, LockOpen, MessageCircle, MicOff, Pencil, Pin, Share2, Star, Trash2, VenetianMask, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
@@ -11,31 +11,37 @@ import { menuItemStyles, menuStyles } from "@/components/shell/styles";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BlockDialog, type Person } from "@/components/user/block";
+import { MuteDialog } from "@/components/user/mute";
 import { useActionError } from "@/components/use-action-error";
 import { useIntent } from "@/components/use-intent";
 import { useKeepInView } from "@/components/use-keep-in-view";
 import { useLeaveWarning } from "@/components/use-leave-warning";
 import { useSubmit } from "@/components/use-submit";
-import { setPostType } from "@/lib/actions/admin";
+import { setPostLocked, setPostType } from "@/lib/actions/admin";
 import { deleteComment, deletePost, replyInFloor, updateComment } from "@/lib/actions/forum";
 import type { ActionResult } from "@/lib/actions/run";
 import { attempt } from "@/lib/attempt";
 import { drain, glow, welcome } from "@/lib/motion";
 import { canSaveDrafts, draftKey, useDraft } from "@/lib/drafts";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useLang } from "@/lib/i18n/client";
+import { readingWords } from "@/lib/i18n/features/reading";
 import { rememberIntent } from "@/lib/intent";
 import { shareLink } from "@/lib/share";
+import type { CardContent } from "@/lib/share-card";
 import { cn, hasText } from "@/lib/utils";
 import { isFeatured, isPinned } from "@/lib/api/types";
 import { actionStyles } from "./like-button";
 import { ReportDialog } from "./report-dialog";
+import { RevealAuthor } from "./reveal-author";
+import { Quoting } from "./sentences";
+import { loadCardMaker, ShareCardDialog } from "./share-card";
 
 type Mode =
   | { kind: "idle" }
   | { kind: "edit"; commentId: number }
-  | { kind: "reply"; mentionId: number; notifyId: number | null; name: string | null };
+  | { kind: "reply"; /** 在回楼里的哪一条，直接回这一层时是 null */ replyTo: number | null; name: string | null; /** 在评哪一句 */ quote?: string };
 
-const replyIntent = (postId: number, floorId: number | null, mentionId: number) => `reply-${postId}-${floorId ?? "op"}-${mentionId}`;
+const replyIntent = (postId: number, floorId: number | null, replyTo: number | null) => `reply-${postId}-${floorId ?? "op"}-${replyTo ?? 0}`;
 
 type FloorContextValue = {
   postId: number; floorId: number | null; userId: number; mode: Mode; setMode: (mode: Mode) => void;
@@ -44,16 +50,21 @@ type FloorContextValue = {
 };
 const FloorContext = createContext<FloorContextValue | null>(null);
 
-function useFloor() {
+export function useFloor() {
   const value = use(FloorContext);
   if (!value) throw new Error("useFloor must be used inside FloorProvider");
   return value;
 }
 
+export const WRITING_IN_FLOOR = "writing-in-floor";
+
 /** 一层楼里同一时间只打开一个输入框。floorId 为 null 表示主楼。 */
 export function FloorProvider({ postId, floorId, userId, children }: { postId: number; floorId: number | null; userId: number; children: ReactNode }) {
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
   const postedRef = useRef(false);
+  const writing = mode.kind !== "idle";
+  // 在某一层里写的时候，底部的回复框让开，免得两个框叠在一起
+  useEffect(() => { if (writing) dispatchEvent(new Event(WRITING_IN_FLOOR)); }, [writing]);
   return <FloorContext value={{ postId, floorId, userId, mode, setMode, postedRef }}>{children}</FloorContext>;
 }
 
@@ -182,13 +193,14 @@ export function ReplySlot() {
   const label = mode.name ? t.thread.replyTo(mode.name) : t.thread.commentOn;
   const submit = async (content: string) => {
     postedRef.current = true;
-    const result = await attempt(replyInFloor({ postId, floorId, mentionId: mode.mentionId, notifyId: mode.notifyId, content }));
+    const result = await attempt(replyInFloor({ postId, floorId, replyTo: mode.replyTo, content, quote: mode.quote }));
     if (!result.ok) postedRef.current = false;
     return result;
   };
   return (
     <div className="mt-3">
-      <CommentForm key={`${mode.mentionId}-${mode.notifyId}`} id={`reply-${floorId ?? "g"}`} label={label} initial={draft} onDraft={setDraft} nested maxLength={500}
+      {mode.quote && <Quoting quote={mode.quote} floorId={floorId} onDrop={() => setMode({ ...mode, quote: undefined })} />}
+      <CommentForm key={mode.replyTo ?? 0} id={`reply-${floorId ?? "g"}`} label={label} initial={draft} onDraft={setDraft} nested maxLength={500}
         submitLabel={t.thread.reply} successText={t.thread.replied}
         submit={submit}
         onClose={() => setMode({ kind: "idle" })} />
@@ -196,12 +208,12 @@ export function ReplySlot() {
   );
 }
 
-type ReplyButtonProps = { label: string; mentionId: number; notifyId: number | null; name: string | null; loginHref: string | null };
+type ReplyButtonProps = { label: string; replyTo: number | null; name: string | null; loginHref: string | null };
 
-export function ReplyButton({ label, mentionId, notifyId, name, loginHref }: ReplyButtonProps) {
+export function ReplyButton({ label, replyTo, name, loginHref }: ReplyButtonProps) {
   const { postId, floorId, setMode } = useFloor();
-  const intent = replyIntent(postId, floorId, mentionId);
-  const reply = () => setMode({ kind: "reply", mentionId, notifyId, name });
+  const intent = replyIntent(postId, floorId, replyTo);
+  const reply = () => setMode({ kind: "reply", replyTo, name });
   // 没登录时点的“回复”，登录回来后直接打开输入框
   useIntent(intent, !loginHref, reply);
   const content = <><MessageCircle className="size-[18px]" aria-hidden />{label}</>;
@@ -214,28 +226,36 @@ function MenuItem({ label, icon: Icon, onSelect, className }: { label: string; i
 }
 
 type MoreMenuProps = {
-  kind: "post" | "comment"; id: number; canEdit: boolean; canDelete: boolean; isOwn: boolean; canFeature: boolean; canReport: boolean;
+  kind: "post" | "comment"; id: number; canEdit: boolean; canDelete: boolean; isOwn: boolean; canFeature: boolean; canReport: boolean; canLock: boolean; canMute: boolean; canReveal: boolean;
   /** 现在是不是置顶、精华 */
   type?: number | null;
+  /** 现在锁上了没有 */
+  locked?: boolean;
   /** 删除帖子后回到哪里 */
-  afterDelete?: string;
+  afterDelete?: string; /** 玩法要在删帖前多说的一句 */ deleteNote?: string | null;
   /** 这条回复的链接 */
   share?: string;
+  /** 做成图片要用的内容 */
+  card?: CardContent;
   /** 写这条内容的人，是自己或者没登录时不填 */
   author?: Person;
 };
 
-export function MoreMenu({ kind, id, canEdit, canDelete, isOwn, canFeature, canReport, type = 0, afterDelete = "/", share, author }: MoreMenuProps) {
+export function MoreMenu({ kind, id, canEdit, canDelete, isOwn, canFeature, canReport, canLock, canMute, canReveal, type = 0, locked = false, afterDelete = "/", deleteNote, share, card, author }: MoreMenuProps) {
   const t = useDictionary();
+  const w = readingWords[useLang()];
   const router = useRouter();
   const showError = useActionError();
   const { setMode } = useFloor();
   const [confirming, setConfirming] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [blocking, setBlocking] = useState(false);
+  const [muting, setMuting] = useState(false);
+  const [making, setMaking] = useState(false);
+  const [revealing, setRevealing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [pending, run] = useSubmit();
-  if (!canEdit && !canDelete && !canFeature && !canReport && !share && !author) return null;
+  if (!canEdit && !canDelete && !canFeature && !canLock && !canReveal && !canReport && !share && !author) return null;
 
   const copyLink = async () => {
     const result = await shareLink(share ?? "", document.title);
@@ -263,27 +283,40 @@ export function MoreMenu({ kind, id, canEdit, canDelete, isOwn, canFeature, canR
     toast.success(done);
     glow(trigger.current?.closest(".panel"));
   });
+  const lock = () => run(async () => {
+    const result = await attempt(setPostLocked(id, !locked));
+    if (!result.ok) return showError(result);
+    toast.success(locked ? t.thread.unlockedToast : t.thread.lockedToast);
+    glow(trigger.current?.closest(".panel"));
+  });
 
   return (
     <>
-      <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Root modal={false} onOpenChange={(open) => { if (open && card) void loadCardMaker(); }}>
         <DropdownMenu.Trigger ref={trigger} aria-label={t.thread.more} className={cn(actionStyles, "w-9 justify-center px-0")}><Ellipsis className="size-4" aria-hidden /></DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content align="end" sideOffset={4} className={cn(menuStyles, "min-w-36")}>
             {share && <MenuItem label={t.thread.shareFloor} icon={Share2} onSelect={() => void copyLink()} />}
+            {card && <MenuItem label={t.card.make} icon={ImageDown} onSelect={() => setMaking(true)} />}
             {canEdit && <MenuItem label={t.thread.edit} icon={Pencil} onSelect={edit} />}
             {canFeature && <MenuItem label={pinned ? t.admin.unpin : t.admin.pin} icon={Pin} onSelect={() => mark(!pinned, featured, pinned ? t.admin.unpinned : t.admin.pinned)} />}
             {canFeature && <MenuItem label={featured ? t.admin.unfeature : t.admin.feature} icon={Star} onSelect={() => mark(pinned, !featured, featured ? t.admin.unfeatured : t.admin.featured)} />}
+            {canLock && <MenuItem label={locked ? t.thread.unlock : t.thread.lock} icon={locked ? LockOpen : Lock} onSelect={lock} />}
+            {canReveal && <MenuItem label={w.reveal} icon={VenetianMask} onSelect={() => setRevealing(true)} />}
             {canReport && <MenuItem label={t.report.action} icon={Flag} onSelect={() => setReporting(true)} />}
             {author && <MenuItem label={t.social.block} icon={Ban} onSelect={() => setBlocking(true)} />}
+            {canMute && author && <MenuItem label={t.admin.mute} icon={MicOff} onSelect={() => setMuting(true)} />}
             {canDelete && <MenuItem label={t.thread.delete} icon={Trash2} onSelect={() => setConfirming(true)} className="text-danger" />}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
       <ConfirmDialog open={confirming} onOpenChange={setConfirming} pending={pending} onConfirm={remove} action={t.thread.delete}
         title={kind === "post" ? t.thread.deletePostTitle : t.thread.deleteCommentTitle}
-        body={kind === "post" ? t.thread.deletePostBody : t.thread.deleteCommentBody} />
+        body={kind === "post" ? [t.thread.deletePostBody, deleteNote].filter(Boolean).join("\n\n") : t.thread.deleteCommentBody} />
+      {card && <ShareCardDialog content={card} open={making} onOpenChange={setMaking} />}
       {author && <BlockDialog person={author} open={blocking} onOpenChange={setBlocking} />}
+      {canMute && author && <MuteDialog person={author} open={muting} onOpenChange={setMuting} />}
+      {canReveal && <RevealAuthor kind={kind} id={id} open={revealing} onOpenChange={setRevealing} />}
       {canReport && <ReportDialog kind={kind} id={id} open={reporting} onOpenChange={setReporting} />}
     </>
   );

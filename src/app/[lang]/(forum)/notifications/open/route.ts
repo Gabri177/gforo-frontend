@@ -19,7 +19,8 @@ async function open(request: NextRequest): Promise<string> {
     await callBackend(`/notification/${id}`, { method: "PUT", session: await getSession() }).catch((error) => { if (!(error instanceof ApiError)) throw error; });
   }
   const to = request.nextUrl.searchParams.get("to") ?? "";
-  if (to === "bricks" || to === "titles") return `/${to}`;
+  if (["bricks", "titles", "capsules", "town", "friends"].includes(to)) return `/${to}`;
+  if (to === "connect" || /^connect-[1-9]\d{0,15}$/.test(to)) return to.replace("connect-", "/connect?show=").replace(/^connect$/, "/connect");
   if (/^title-[1-9]\d{0,15}$/.test(to)) return to.replace("title-", "/titles?new=");
   if (/^user-[1-9]\d{0,15}$/.test(to)) return to.replace("user-", "/user/");
   if (/^board-[1-9]\d{0,15}$/.test(to)) return to.replace("board-", "/board/");

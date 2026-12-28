@@ -8,13 +8,15 @@ import { FileBadge } from "@/components/post/file-card";
 import { Markdown } from "@/components/post/markdown";
 import { PostSearch } from "@/components/post/post-search";
 import { knownTitle, loadBriefs, rememberBrief, useBriefs } from "@/components/post/use-briefs";
+import { useFileState } from "@/components/post/use-file-state";
 import { iconButtonStyles } from "@/components/shell/styles";
 import { Flow } from "@/components/ui/flow";
 import { RemoteImage } from "@/components/ui/remote-image";
-import { attachmentsIn, fileMarkdown, hideAddresses, IMAGE_ACCEPT, labelFiles, mediaKind, restoreAddresses, VIDEO_ACCEPT, type FileLabels, type StoredFile } from "@/lib/files";
+import { attachmentsIn, fileKeyOf, fileMarkdown, hideAddresses, IMAGE_ACCEPT, labelFiles, mediaKind, restoreAddresses, VIDEO_ACCEPT, type FileLabels, type StoredFile } from "@/lib/files";
 import { useDictionary } from "@/lib/i18n/client";
 import type { PostBrief } from "@/lib/post-brief";
 import { quotedIds, quoteMarkdown, quotesIn, shortenLinks, type Quoted } from "@/lib/quotes";
+import { coverLines } from "@/lib/spoilers";
 import { cn } from "@/lib/utils";
 import { useSuggest } from "./suggest";
 import { useUploads } from "./use-uploads";
@@ -39,7 +41,7 @@ export type MarkdownEditorProps = {
   action?: ReactNode;
 };
 
-type Tool = { key: "bold" | "italic" | "quote" | "list" | "code" | "link"; icon: typeof Bold; apply: (selected: string) => [string, string, string] };
+type Tool = { key: "bold" | "italic" | "quote" | "list" | "code" | "link" | "spoiler"; icon: typeof Bold; apply: (selected: string) => [string, string, string] };
 
 // 每个工具返回 [前缀, 内容, 后缀]，插入后选中中间的内容。
 const prefixLines = (mark: string) => (s: string): [string, string, string] => ["", (s || " ").split("\n").map((line) => mark + line.trimStart()).join("\n"), ""];
@@ -50,6 +52,7 @@ const TOOLS: Tool[] = [
   { key: "list", icon: List, apply: prefixLines("- ") },
   { key: "code", icon: Code, apply: (s) => (s.includes("\n") ? ["```\n", s, "\n```"] : ["`", s, "`"]) },
   { key: "link", icon: Link2, apply: (s) => ["[", s, "](https://)"] },
+  { key: "spoiler", icon: EyeOff, apply: coverLines },
 ];
 
 /** 从别处复制来的图片网址，粘贴时直接变成图片。 */
@@ -180,6 +183,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
     if (autoFocus && element) element.setSelectionRange(element.value.length, element.value.length);
   }, [autoFocus]);
 
+  const toolName = (key: Tool["key"]) => (key === "spoiler" ? t.spoiler.tool : t.editor[key]);
   const applyTool = (tool: Tool) => {
     const element = area.current;
     if (!element) return;
@@ -234,7 +238,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
           </Flow>
           <div className={cn("ml-auto flex", preview && "invisible")}>
             {TOOLS.map((tool) => (
-              <button key={tool.key} type="button" title={t.editor[tool.key]} aria-label={t.editor[tool.key]} onClick={() => applyTool(tool)}
+              <button key={tool.key} type="button" title={toolName(tool.key)} aria-label={toolName(tool.key)} onClick={() => applyTool(tool)}
                 className={cn("grid place-items-center pebble text-muted hover:bg-surface hover:text-ink", compact ? "size-8" : "size-9")}>
                 <tool.icon className="size-4" aria-hidden />
               </button>
@@ -260,7 +264,7 @@ export default function MarkdownEditor({ id, label, value, onChange, onSubmit, m
             <Tile key={item.key} label={t.files.remove(item.name || t.editor.picture)} onRemove={() => remove(item)}>
               {item.image
                 ? <><RemoteImage src={item.href} className="size-full object-cover" fallback={null} /><span aria-hidden className="absolute bottom-1 left-1 rounded-drop bg-ink/75 px-1.5 text-[11px] leading-4.5 font-semibold text-bg">{labels[value.slice(item.start, item.end)]?.slice(1, -1)}</span></>
-                : mediaKind(item.name) === "video" ? <VideoTile src={item.href.split("#")[0]} />
+                : mediaKind(item.name) === "video" ? <StoredVideoTile src={item.href.split("#")[0]} />
                 : <NamedTile name={item.name} />}
             </Tile>
           ))}
@@ -321,13 +325,20 @@ function QuoteTile({ name, post, onRemove }: { name: string; post: PostBrief | n
 }
 
 /** 视频的第一个画面，上面有个播放标记。 */
-function VideoTile({ src }: { src: string }) {
+function VideoTile({ src, poster }: { src: string; poster?: string }) {
   return (
     <>
-      <video src={`${src}#t=0.1`} muted playsInline preload="metadata" aria-hidden tabIndex={-1} className="size-full bg-black/80 object-cover" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {poster ? <img src={poster} alt="" className="size-full object-cover" /> : <video src={`${src}#t=0.1`} muted playsInline preload="metadata" aria-hidden tabIndex={-1} className="size-full bg-black/80 object-cover" />}
       <span aria-hidden className="absolute bottom-1 left-1 grid size-6 place-items-center pebble bg-ink/75 text-bg"><Play className="ml-px size-3 fill-current" strokeWidth={0} /></span>
     </>
   );
+}
+
+/** 传好的视频。很快会有封面，浏览器自己放不了的格式也看得到画面。 */
+function StoredVideoTile({ src }: { src: string }) {
+  const state = useFileState(fileKeyOf(src));
+  return <VideoTile src={src} poster={state?.poster ? `${src}?v=poster` : undefined} />;
 }
 
 function NamedTile({ name }: { name: string }) {

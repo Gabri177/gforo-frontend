@@ -1,4 +1,4 @@
-import { ChevronLeft, UsersRound } from "lucide-react";
+import { ChevronLeft, Paperclip, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -12,6 +12,7 @@ import { PageTitle } from "@/components/ui/page-title";
 import { PAGE_SIZE, requestTime } from "@/lib/api/queries";
 import { getAllTitles, getTitlePeople } from "@/lib/api/titles";
 import { displayName } from "@/lib/api/types";
+import { sizeWords, uploadWords } from "@/lib/i18n/features/uploads";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { can } from "@/lib/permissions";
 import { isLevel } from "@/lib/titles";
@@ -59,6 +60,11 @@ async function Title({ params, searchParams }: Props) {
         </div>
         <TitleActions key={title.id} title={title} canEdit={can(user, "title:update:any")} canDelete={can(user, "title:delete:any") && title.buildin !== 1} />
       </div>
+      <p className="panel mb-4 flex items-center gap-3 px-4 py-3 text-[15px] sm:px-5">
+        <Paperclip className="size-4.5 shrink-0 text-muted" aria-hidden />
+        <span className="min-w-0 flex-1 leading-snug wrap-anywhere tabular-nums"><span className="mr-2 font-semibold">{uploadWords[lang].can}</span><span className="text-muted">{sizeWords(title, lang) || uploadWords[lang].carriesNothing}</span></span>
+        {can(user, "system:upload:any") && <Link href={`/admin/uploads?title=${title.id}`} className="shrink-0 font-semibold text-link hover:underline">{uploadWords[lang].edit}</Link>}
+      </p>
       {canGive && <PersonSearch key={query} action={base} query={query} />}
       <div className={cn("flex flex-wrap items-baseline justify-between gap-x-4 px-1 text-sm", query || people.length ? "my-3" : "mb-3 *:sr-only")}>
         <p role="status" className="text-muted">{query ? (people.length ? t.titleAdmin.found(totalRows) : t.admin.noUser(query)) : t.titleAdmin.people(totalRows)}</p>
@@ -67,7 +73,7 @@ async function Title({ params, searchParams }: Props) {
       {people.length > 0 ? (
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
           {people.map((person) => {
-            const name = displayName(person, t.thread.deletedUser);
+            const name = displayName(person, t);
             return (
               <li key={person.id} className="panel flex items-center gap-3.5 p-4">
                 <Avatar src={person.headerUrl} name={name} className="size-11" />

@@ -74,7 +74,7 @@ export function ProposalCard({ proposal, daysLeft, userId, canReject, compact }:
       <div className="mt-4"><BrickWall ratio={raised / goal} color={boardColor(id)} /></div>
       <p className="mt-2.5 flex flex-wrap items-baseline gap-x-3 text-[15px] tabular-nums">
         <strong><Rolling value={raised}>{t.proposals.progress(raised, goal)}</Rolling></strong><span className="flex items-center gap-1 self-center text-muted"><UsersRound className="size-4" aria-hidden />{t.proposals.people(backers)}</span>
-        {author && <AuthorLink user={author} name={t.proposals.by(displayName(author, t.thread.deletedUser))} className="ml-auto max-w-[60%] text-sm text-muted" />}
+        {author && <AuthorLink user={author} name={t.proposals.by(displayName(author, t))} className="ml-auto max-w-[60%] text-sm text-muted" />}
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {userId === null

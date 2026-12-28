@@ -3,7 +3,7 @@ import type { Lang } from "./i18n/dictionaries";
 export type Notice = "rules" | "privacy";
 
 /** 网站自带的社区规则和隐私说明。站长在后台写了自己的，就显示站长写的。改了网站怎么用数据，这里也要跟着改。 */
-export const COMMUNITY_LIMITS = { rate: 1000, day: 10_000, words: 10_000, page: 10_000 };
+export const COMMUNITY_LIMITS = { rate: 1000, day: 10_000, words: 10_000, page: 10_000, /** 每天藏几块金砖，一块值多少 */ treasures: 20, treasureBricks: 1000 };
 export const BUILT_IN: Record<Notice, Record<Lang, string>> = {
   rules: {
     zh: `这里是大家一起盖的楼。守住下面几条，聊起来会舒服很多。
@@ -59,6 +59,7 @@ Admins delete the content. Repeated or serious cases lead to a suspended account
 ## 用来做什么
 
 - 邮箱只用来激活账号、找回密码和确认换邮箱，不会发广告。
+- **省流总结**：有人在长帖子上点“省流”时，这个帖子的标题、主楼和回复会发给 Anthropic 的 Claude，由它写成几句话。不带是谁写的，盖住的剧透也不发。站长没有打开这个功能时，什么都不会发出去。
 - 其他内容只用来让论坛能用。网站里没有广告，也没有跟踪你的统计工具。
 
 ## 谁能看到
@@ -94,6 +95,7 @@ Admins delete the content. Repeated or serious cases lead to a suspended account
 ## What it's for
 
 - Your email is only used to activate the account, reset the password and confirm a new email. No advertising.
+- **Thread summaries**: when someone asks for the short version of a long post, its title, text and replies are sent to Claude by Anthropic, which writes them up. Who wrote them and hidden spoilers are left out. If the site owner hasn’t turned this on, nothing is sent.
 - Everything else is only used to run the forum. There are no ads and no tracking tools.
 
 ## Who can see it

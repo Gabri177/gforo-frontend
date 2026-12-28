@@ -1,0 +1,79 @@
+/* 小镇的颜色和画。首页那一小条和小镇页共用。天色 data-hour 写在 <html> 上，天气 data-sky 写在小镇上，颜色都从那里来。 */
+.town, .town-mini {
+  --up: #a9d8ee; --down: #f3f1dd; --far: #b9d6cf; --back: #a5cfa0; --front: #86bd84; --bush: #6fae74; --water: #7cc4d8; --glint: rgb(255 255 255 / 0.75);
+  --cloud: rgb(255 255 255 / 0.92); --word: #191a17; --lamp: #fff3c2; --pane: #ffffffb8; --base: #fff; --blend: 30%; --line: #3a3d36; --leaf: #5b9f63; --leaf2: #79b36a;
+}
+[data-hour="dawn"] :is(.town, .town-mini) { --up: #b8c9ec; --down: #ffe0c4; --far: #c5c4d8; --cloud: rgb(255 240 232 / 0.92); --water: #93bfd8; --base: #fff1e4; --lamp: #ffe08a; }
+[data-hour="dusk"] :is(.town, .town-mini) { --up: #8f8ccb; --down: #ffc08f; --far: #a18fb9; --back: #8fae95; --front: #6f9a80; --bush: #5c8a70; --water: #8f97c6; --cloud: rgb(255 214 190 / 0.85); --base: #ffe6cf; --blend: 26%; --lamp: #ffd65c; --pane: rgb(255 255 255 / 0.42); --leaf: #4c8663; --leaf2: #64966a; }
+[data-hour="night"] :is(.town, .town-mini) { --up: #0f1732; --down: #35406e; --far: #2a3560; --back: #23405a; --front: #1b3247; --bush: #1f4551; --water: #1d3560; --glint: rgb(255 219 130 / 0.6); --cloud: rgb(96 110 158 / 0.5); --word: #f7f5e9; --lamp: #ffd45e; --pane: rgb(10 16 40 / 0.42); --base: #18224a; --blend: 46%; --line: #0c1228; --leaf: #1e5a55; --leaf2: #2b6a56; }
+/* 天气盖在天色上面 */
+html:not([data-hour="night"]) :is(.town, .town-mini)[data-sky="RAIN"] { --up: #8ea4b3; --down: #d3dadb; --far: #a3b4b8; --cloud: rgb(244 247 248 / 0.88); --back: #92b996; --front: #76a77d; --water: #7fa9b8; --lamp: #ffe08a; }
+html:not([data-hour="night"]) :is(.town, .town-mini)[data-sky="FOG"] { --up: #c9d3d6; --down: #eff0ea; --far: #d3dcda; --back: #b9cfb9; --front: #9fc0a2; --water: #abc8cf; }
+[data-hour="day"] :is(.town, .town-mini)[data-sky="SUNNY"] { --up: #7fcaf0; --down: #fff3cf; }
+/* 流星要在暗一点的天上才看得见 */
+html:not([data-hour="night"]) :is(.town, .town-mini)[data-sky="METEOR"] { --up: #3b3f86; --down: #f0a68e; --far: #7a6ea6; --back: #7c9d94; --front: #5f8a7c; --water: #6d78b4; --cloud: rgb(255 210 200 / 0.55); --word: #fffaf0; --lamp: #ffd65c; --pane: rgb(255 255 255 / 0.35); }
+
+/* --c 是板块自己的颜色，白天掺白，晚上掺夜色 */
+.town-house, .mini-line g { --a: color-mix(in oklab, var(--c), var(--base) var(--blend)); }
+/* 名字很短，只在小镇里面算数，不会碰到别处 */
+:is(.town, .town-mini) {
+  .g-back { fill: var(--back); } .g-front { fill: var(--front); } .g-bush { fill: var(--bush); opacity: 0.75; } .g-bush.far { fill: color-mix(in srgb, var(--bush) 55%, var(--back)); }
+  .a { fill: var(--a); }
+  .b { fill: color-mix(in oklab, var(--a), var(--line) 16%); }
+  .c { fill: color-mix(in oklab, var(--a), var(--base) 26%); }
+  .d { fill: color-mix(in oklab, var(--c), var(--line) 26%); }
+  .e { fill: color-mix(in oklab, var(--c), var(--line) 58%); }
+  .p { fill: color-mix(in oklab, var(--base), var(--c) 8%); }
+  .w0 { fill: var(--pane); } .w1 { fill: var(--lamp); }
+  .y { fill: #ffd02b; }
+  .k { fill: none; stroke: color-mix(in srgb, var(--line) 78%, var(--front)); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .s { fill: rgb(20 40 30 / 0.16); }
+  .t { fill: var(--leaf); } .t2 { fill: var(--leaf2); }
+  .f1 { fill: color-mix(in oklab, var(--leaf), #3b3a78 30%); } .f2 { fill: color-mix(in oklab, var(--leaf), #23255a 52%); }
+  .eyes { fill: #fff6d0; transform-box: fill-box; transform-origin: center; animation: town-blink 5.5s infinite; } .eyes + .eyes { animation-delay: -2.1s; }
+  .fly { fill: #ffe36b; animation: town-fly 4s ease-in-out infinite alternate; }
+  [data-hour="day"] & .fly { opacity: 0.75; }
+  .hook { animation: town-sway 2.6s ease-in-out infinite alternate; }
+  .bear { animation: town-nod 1.9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+  [data-look="shut"] { --a: color-mix(in oklab, var(--c) 16%, color-mix(in oklab, var(--base), #6d7078 62%)); --pane: rgb(30 34 44 / 0.5); }
+  [data-look="shut"] .d { fill: #62656d; }
+}
+
+/* 首页那一小条 */
+.town-mini-link { outline-offset: 4px; }
+.town-mini { position: relative; isolation: isolate; overflow: clip; height: 78px; color: var(--word); background: linear-gradient(var(--up), var(--down)); transition: scale 0.6s var(--spring); }
+.town-mini { border-radius: 26px 19px 28px 17px / 22px 26px 19px 24px; clip-path: shape(from 0 22px, curve to 28px 3px with 1px 6px / 11px 4px, curve to 54% 2px with 26% 1px / 40% 7px, curve to calc(100% - 22px) 1px with 72% -3px / 86% 5px, curve to 100% 25px with calc(100% - 5px) 0 / 100% 9px, curve to calc(100% - 30px) calc(100% - 2px) with calc(100% - 3px) calc(100% - 8px) / calc(100% - 12px) calc(100% - 3px), curve to 44% calc(100% - 3px) with 80% 100% / 62% calc(100% - 7px), curve to 20px 100% with 28% 100% / 13% calc(100% - 1px), curve to 1px calc(100% - 24px) with 5px 100% / 0 calc(100% - 8px), curve to 0 22px with 3px 60% / 1px 34%); }
+.town-mini[data-place="aside"] { height: 128px; }
+.town-mini-link:active .town-mini { scale: 0.98; }
+.mini-sky, .mini-sky > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mini-sky > .mini-light { inset: 8px 150px auto auto; width: 24px; height: 24px; background: #ffd84d; border-radius: 56% 44% 48% 52% / 48% 56% 44% 52%; transition: background-color 0.6s; }
+/* 首页那一排里的窄，月亮放到右上角，不挨着字 */
+[data-place="strip"] .mini-sky > .mini-light { inset: 7px 14px auto auto; width: 20px; height: 20px; }
+[data-place="aside"] .mini-sky > .mini-light { right: 24px; top: 12px; width: 32px; height: 32px; }
+[data-hour="night"] .mini-light { background: #fff2c4; box-shadow: inset -9px 3px 0 -1px color-mix(in srgb, #fff2c4 30%, var(--up)); }
+:is([data-hour="dusk"], [data-hour="dawn"]) .mini-light { background: #ff9a62; translate: 0 14px; }
+.town-mini:is([data-sky="RAIN"], [data-sky="FOG"]) .mini-light { opacity: 0.25; }
+.mini-line { position: absolute; right: 4px; bottom: 0; width: 172px; height: 74px; transform-origin: 80% 100%; transition: scale 0.7s var(--spring); }
+[data-place="aside"] .mini-line { right: 0; width: 100%; height: 76px; }
+.town-mini-link:hover .mini-line { scale: 1.04; }
+.town-mini::after { content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: 9px; background: var(--front); }
+.mini-words { position: absolute; z-index: 2; inset: 0 auto auto 0; display: block; max-width: calc(100% - 178px); padding: 13px 0 0 20px; line-height: 1.3; }
+[data-place="aside"] .mini-words { max-width: 84%; padding: 14px 0 0 18px; }
+.mini-why { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; opacity: 0.86; }
+[data-place="aside"] .mini-why { -webkit-line-clamp: 1; }
+.mini-sky svg { fill: none; stroke: #6f8da0; stroke-width: 1.4; stroke-linecap: round; opacity: 0.6; }
+.mini-rain path { animation: mini-rain 0.9s linear infinite; }
+.mini-sky .mini-meteor { stroke: #fff6cd; stroke-width: 1.8; opacity: 1; }
+.mini-meteor path { animation: mini-meteor 5s ease-in infinite both; } .mini-meteor path:nth-child(2) { animation-delay: 1.7s; } .mini-meteor path:nth-child(3) { animation-delay: 3.1s; }
+.mini-sky .mini-breeze { fill: #7fae6d; stroke: none; opacity: 0.9; } .mini-breeze path { animation: mini-leaf 9s linear infinite; } .mini-breeze path:nth-child(2) { animation-delay: -3s; } .mini-breeze path:nth-child(3) { animation-delay: -6s; }
+.mini-sky .mini-fog { inset: 34% -20% auto; width: 140%; height: 60%; background: radial-gradient(closest-side, color-mix(in srgb, var(--down) 92%, transparent), transparent); z-index: 1; animation: town-drift 14s ease-in-out infinite alternate; }
+
+.town:not([data-awake]) *, .town-mini:not([data-awake]) * { animation-play-state: paused !important; }
+@keyframes mini-rain { to { transform: translate(-22px, 80px); } }
+@keyframes mini-meteor { 0% { opacity: 0; transform: none; } 4% { opacity: 1; } 22%, 100% { opacity: 0; transform: translate(-190px, 104px); } }
+@keyframes mini-leaf { to { transform: translate(440px, 22px); } }
+@keyframes town-drift { from { transform: translateX(-34px); } to { transform: translateX(46px); } }
+@keyframes town-sway { from { rotate: -9deg; } to { rotate: 9deg; } }
+@keyframes town-nod { from { rotate: -4deg; } to { translate: 0 -2px; rotate: 5deg; } }
+@keyframes town-blink { 0%, 92%, 100% { scale: 1; } 95% { scale: 1 0.1; } }
+@keyframes town-fly { from { transform: translate(0, 0); opacity: 0.1; } 40% { opacity: 1; } to { transform: translate(14px, -16px); opacity: 0.25; } }

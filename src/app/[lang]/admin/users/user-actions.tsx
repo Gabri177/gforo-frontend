@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Ban, Ellipsis, IdCard, KeyRound, LogOut, RotateCcw, Search, UserRoundX } from "lucide-react";
+import { Award, Ban, Ellipsis, IdCard, KeyRound, LogOut, Mic, MicOff, RotateCcw, Search, UserRoundX } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
@@ -14,10 +14,11 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field, Input } from "@/components/ui/field";
 import { ResultDrop } from "@/components/ui/liquid";
 import { Modal } from "@/components/ui/modal";
+import { MuteDialog } from "@/components/user/mute";
 import { useActionError } from "@/components/use-action-error";
 import { useDone } from "@/components/use-done";
 import { useSubmit } from "@/components/use-submit";
-import { closeUser, setUserActive, setUserPassword, setUserRole, signOutUser } from "@/lib/actions/admin";
+import { closeUser, setUserActive, setUserPassword, setUserRole, signOutUser, unmuteUser } from "@/lib/actions/admin";
 import type { ActionResult } from "@/lib/actions/run";
 import { getTitlesOf } from "@/lib/actions/titles";
 import { MEMBER_ROLE } from "@/lib/admin";
@@ -29,11 +30,11 @@ import { cn, SEARCH_MAX } from "@/lib/utils";
 import { GrantForm } from "../bricks/grant-form";
 import { GiveButton } from "../titles/title-forms";
 
-type Person = { id: number; name: string; active: boolean; roles: string[]; boardIds: number[] };
+type Person = { id: number; name: string; active: boolean; muted: boolean; roles: string[]; boardIds: number[] };
 type Named = { id: number; name: string };
 type AwardTitle = Named & BadgeArt;
 type RoleChoice = { id: number; name: string; label: string; note: string; needsBoards: boolean };
-type Rights = { role: boolean; bricks: boolean; titles: boolean; disable: boolean; restore: boolean; signOut: boolean; password: boolean; close: boolean };
+type Rights = { role: boolean; bricks: boolean; titles: boolean; disable: boolean; restore: boolean; signOut: boolean; mute: boolean; password: boolean; close: boolean };
 
 export function UserSearch({ query }: { query: string }) {
   const t = useDictionary();
@@ -49,7 +50,7 @@ export function UserActions({ person, rights, choices, boards, awards }: { perso
   const t = useDictionary();
   const showError = useActionError();
   const [pending, run] = useSubmit();
-  const [open, setOpen] = useState<"role" | "bricks" | "titles" | "password" | "disable" | "close" | null>(null);
+  const [open, setOpen] = useState<"role" | "bricks" | "titles" | "password" | "mute" | "disable" | "close" | null>(null);
   const close = () => setOpen(null);
   const act = (call: Promise<ActionResult>, done: string) => run(async () => {
     const result = await attempt(call);
@@ -58,7 +59,7 @@ export function UserActions({ person, rights, choices, boards, awards }: { perso
     toast.success(done);
   });
   const icon = "size-[18px] text-muted";
-  if (!(person.active ? rights.bricks || rights.titles || rights.role || rights.password || rights.signOut || rights.disable || rights.close : rights.restore)) return null;
+  if (!(person.active ? rights.bricks || rights.titles || rights.role || rights.password || rights.signOut || rights.mute || rights.disable || rights.close : rights.restore)) return null;
   return (
     <>
       <DropdownMenu.Root modal={false}>
@@ -70,6 +71,8 @@ export function UserActions({ person, rights, choices, boards, awards }: { perso
             {rights.role && person.active && <DropdownMenu.Item className={menuItemStyles} onSelect={() => setOpen("role")}><IdCard className={icon} aria-hidden />{t.admin.changeRole}</DropdownMenu.Item>}
             {rights.password && person.active && <DropdownMenu.Item className={menuItemStyles} onSelect={() => setOpen("password")}><KeyRound className={icon} aria-hidden />{t.admin.setPassword}</DropdownMenu.Item>}
             {rights.signOut && person.active && <DropdownMenu.Item className={menuItemStyles} onSelect={() => act(signOutUser(person.id), t.admin.signedOut)}><LogOut className={icon} aria-hidden />{t.admin.signOut}</DropdownMenu.Item>}
+            {rights.mute && person.active && person.muted && <DropdownMenu.Item className={menuItemStyles} onSelect={() => act(unmuteUser(person.id), t.admin.unmuted)}><Mic className={icon} aria-hidden />{t.admin.unmute}</DropdownMenu.Item>}
+            {rights.mute && person.active && <DropdownMenu.Item className={menuItemStyles} onSelect={() => setOpen("mute")}><MicOff className={icon} aria-hidden />{person.muted ? t.admin.muteAgain : t.admin.mute}</DropdownMenu.Item>}
             {rights.disable && person.active && <DropdownMenu.Item className={cn(menuItemStyles, "text-danger")} onSelect={() => setOpen("disable")}><Ban className="size-[18px]" aria-hidden />{t.admin.disable}</DropdownMenu.Item>}
             {rights.close && person.active && <DropdownMenu.Item className={cn(menuItemStyles, "text-danger")} onSelect={() => setOpen("close")}><UserRoundX className="size-[18px]" aria-hidden />{t.admin.close}</DropdownMenu.Item>}
             {rights.restore && !person.active && <DropdownMenu.Item className={menuItemStyles} onSelect={() => act(setUserActive(person.id, true), t.admin.enabledToast)}><RotateCcw className={icon} aria-hidden />{t.admin.enable}</DropdownMenu.Item>}
@@ -80,6 +83,7 @@ export function UserActions({ person, rights, choices, boards, awards }: { perso
       <Modal open={open === "password"} onOpenChange={(next) => !next && close()} title={t.admin.passwordFor(person.name)} icon={KeyRound} tone={4} className="max-w-md"><PasswordForm person={person} onDone={close} /></Modal>
       <Modal open={open === "bricks"} onOpenChange={(next) => !next && close()} title={t.bricks.tipTo(person.name)} icon={BrickIcon} className="max-w-md"><GrantForm userId={person.id} onDone={close} /></Modal>
       <Modal open={open === "titles"} onOpenChange={(next) => !next && close()} title={t.titleAdmin.titlesOf(person.name)} icon={Award} tone={2} className="max-w-md"><PersonTitles person={person} awards={awards} /></Modal>
+      <MuteDialog person={person} open={open === "mute"} onOpenChange={(next) => !next && close()} />
       <ConfirmDialog open={open === "disable"} onOpenChange={(next) => !next && close()} pending={pending} onConfirm={() => act(setUserActive(person.id, false), t.admin.disabledToast)} icon={Ban} title={t.admin.disableTitle(person.name)} body={t.admin.disableBody} action={t.admin.disable} />
       <ConfirmDialog open={open === "close"} onOpenChange={(next) => !next && close()} pending={pending} onConfirm={() => act(closeUser(person.id), t.admin.closedToast)} icon={UserRoundX} title={t.admin.closeTitle(person.name)} body={t.admin.closeBody} action={t.admin.close} />
     </>

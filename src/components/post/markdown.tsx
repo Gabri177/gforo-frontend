@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeSanitize from "rehype-sanitize";
@@ -9,6 +10,7 @@ import type { Briefs, PostBrief } from "@/lib/post-brief";
 import { quotedPost } from "@/lib/quotes";
 import { isOwnFile, mediaKind } from "@/lib/files";
 import { splitMentions } from "@/lib/mentions";
+import { hideSpoilers, markSpoilers, SPOILER_END, SPOILER_START } from "@/lib/spoilers";
 import { splitTopics, topicHref } from "@/lib/topics";
 import { cn } from "@/lib/utils";
 import { videoLink } from "@/lib/video-links";
@@ -16,6 +18,7 @@ import { FileCard } from "./file-card";
 import { OutsideVideo } from "./outside-video";
 import { PostImage } from "./post-image";
 import { PostQuote } from "./post-quote";
+import { Spoiler } from "./spoiler";
 import { VideoPlayer } from "./video-player";
 
 type Node = { type: string; tagName?: string; value?: unknown; properties?: Record<string, unknown>; children?: Node[] };
@@ -59,6 +62,58 @@ function rehypeMarkLinkedImages() {
     node.children?.forEach((child) => walk(child, inLink || node.tagName === "a"));
   };
   return (tree: Node) => walk(tree, false);
+}
+
+const BLOCKS = new Set(["p", "ul", "ol", "li", "blockquote", "table", "thead", "tbody", "tr", "th", "td", "h1", "h2", "h3", "h4", "h5", "h6", "pre", "hr", "div", "section"]);
+const MARKS = new RegExp(`([${SPOILER_START}${SPOILER_END}])`);
+const inAddress = (mark: string) => encodeURIComponent(mark);
+
+/** 两个记号中间的包进 spoiler。加粗、列表只被盖住一半时，里外各包各的，不会漏出来。 */
+function rehypeSpoilers() {
+  return (tree: Node) => {
+    let open = false;
+    /** 光秃秃的网址会把后面的记号也吃进去，在这里切开 */
+    const cutLink = (node: Node): Node[] => {
+      const href = String(node.properties?.href ?? "");
+      const text = textOf(node);
+      const at = text.search(MARKS);
+      if (node.tagName !== "a" || at < 0 || !href.includes(inAddress(text[at]))) return [node];
+      return [{ ...node, properties: { ...node.properties, href: href.split(inAddress(text[at]))[0] }, children: [{ type: "text", value: text.slice(0, at) }] }, { type: "text", value: text.slice(at) }];
+    };
+    const cover = (children: Node[]): Node[] => {
+      const done: Node[] = [];
+      let hidden: Node[] = [];
+      const flush = () => {
+        if (hidden.every((node) => isBlank(node) || isBreak(node))) done.push(...hidden);
+        else done.push({ type: "element", tagName: "spoiler", properties: {}, children: hidden });
+        hidden = [];
+      };
+      for (const node of children.flatMap(cutLink)) {
+        if (node.type === "text" && typeof node.value === "string") {
+          for (const part of node.value.split(MARKS)) {
+            if (part === SPOILER_START || part === SPOILER_END) { flush(); open = part === SPOILER_START; }
+            else if (part) (open ? hidden : done).push({ type: "text", value: part });
+          }
+          continue;
+        }
+        // 缩进出来的代码块里不算剧透，写了什么就显示什么
+        if (["code", "pre"].includes(node.tagName ?? "")) {
+          const restore = (inner: Node) => { if (typeof inner.value === "string") inner.value = inner.value.split(MARKS).map((part) => (MARKS.test(part) ? "||" : part)).join(""); inner.children?.forEach(restore); };
+          restore(node);
+        } else if (node.children && (BLOCKS.has(node.tagName ?? "") || MARKS.test(textOf(node)))) {
+          flush();
+          node.children = cover(node.children);
+          done.push(node);
+          continue;
+        }
+        if (node.properties && typeof node.properties.alt === "string") node.properties.alt = node.properties.alt.split(MARKS).filter((part) => !MARKS.test(part)).join("");
+        (open && node.tagName !== "pre" ? hidden : done).push(node);
+      }
+      flush();
+      return done;
+    };
+    tree.children = cover(tree.children ?? []);
+  };
 }
 
 /** 把 @ 到的人变成链接。代码和已有的链接里不动。 */
@@ -142,7 +197,16 @@ function rehypeQuotes({ quotes, blocked, small, origin }: Required<Pick<Props, "
 /** 只写了 example.com 的链接，补上 https://，否则会被当成站内地址。 */
 const fullLink = (href = "") => (/^(?:[\w-]+\.)+[a-z]{2,}(?:[/?#:]|$)/i.test(href) ? `https://${href}` : href);
 
-const components: Components = {
+/** 里面有图片、视频或者文件，要整块盖住。 */
+const hasMedia = (node?: Node): boolean => {
+  const href = node?.tagName === "a" ? fullLink(String(node.properties?.href ?? "")) : "";
+  return node?.tagName === "img" || (!!href && (isOwnFile(href) || (textOf(node) === href && !!videoLink(href)))) || !!node?.children?.some(hasMedia);
+};
+
+const spoiler = ({ node, children }: { node?: Node; children?: ReactNode }) => <Spoiler media={hasMedia(node)}>{children}</Spoiler>;
+
+const components = {
+  spoiler,
   a: ({ node, href: written, children, ...props }) => {
     if (node?.properties.dataMention) return <Link href={written ?? ""} className="mention">{children}</Link>;
     const href = fullLink(written);
@@ -158,16 +222,17 @@ const components: Components = {
   },
   img: ({ node, src, alt, title }) => <PostImage src={typeof src === "string" ? src : undefined} alt={alt} title={title} linked={!!node?.properties.dataLinked} />,
   table: ({ node: _node, ...props }) => <div className="table-scroll"><table {...props} /></div>,
-};
+} as Components;
 
 /** 直接调用而不是写成 JSX，这样解析时的错误能在这里接住。 */
 function render(text: string, { mentions, quotes, blocked, small = false, origin }: Omit<Props, "children">) {
   if (DEEP_LINE.test(text)) return null;
+  const marked = markSpoilers(text);
   try {
     return ReactMarkdown({
-      children: text, components,
+      children: marked, components,
       remarkPlugins: [remarkGfm, remarkHtmlAsText, remarkBreaks, ...(small ? [remarkKeepIndent] : [])],
-      rehypePlugins: [rehypeSanitize, rehypeLimitDepth, rehypeMarkLinkedImages, rehypeMentions(mentions ?? []), rehypeTopics, rehypeQuotes({ quotes: quotes ?? NO_QUOTES, blocked, small, origin }), rehypeHighlight],
+      rehypePlugins: [rehypeSanitize, rehypeLimitDepth, ...(marked.includes(SPOILER_START) ? [rehypeSpoilers] : []), rehypeMarkLinkedImages, rehypeMentions(mentions ?? []), rehypeTopics, rehypeQuotes({ quotes: quotes ?? NO_QUOTES, blocked, small, origin }), rehypeHighlight],
     });
   } catch {
     return null;
@@ -190,5 +255,5 @@ const NO_QUOTES: Briefs = new Map();
 
 /** 用户内容里的 HTML 只会当成文字显示；先清洗再高亮。排不了版的内容按原文显示。 */
 export function Markdown({ children, ...options }: Props) {
-  return <div className={cn("prose-post", options.small && "is-small")}>{render(children, options) ?? <p className="whitespace-pre-wrap">{children}</p>}</div>;
+  return <div className={cn("prose-post", options.small && "is-small")}>{render(children, options) ?? <p className="whitespace-pre-wrap">{hideSpoilers(children)}</p>}</div>;
 }

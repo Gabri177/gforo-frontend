@@ -1,18 +1,24 @@
 "use client";
 
-import { Award, Bookmark, CircleUserRound, Ellipsis, FolderOpen, Languages, LogOut, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
+import { Award, Bookmark, CircleUserRound, Ellipsis, FolderOpen, Hourglass, Languages, LogOut, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { useRef, useTransition, type ComponentType, type SVGProps } from "react";
 import { toast } from "sonner";
 import { BrickIcon } from "@/components/brick/brick-icon";
+import { ConnectIcon } from "@/components/connect/pictures";
+import { FriendsIcon } from "@/components/friends/icon";
 import { useReadNotice } from "@/components/community/community-here";
 import { Avatar } from "@/components/ui/avatar";
 import { UserName } from "@/components/ui/user-name";
 import { logout } from "@/lib/actions/auth";
 import { clearDrafts } from "@/lib/drafts";
 import { useDictionary, useLang } from "@/lib/i18n/client";
+import { connectWords } from "@/lib/i18n/features/connect";
+import { capsuleWords } from "@/lib/i18n/features/capsules";
+import { friendsWords } from "@/lib/i18n/features/friends";
 import { forgetLikes } from "@/lib/likes";
+import { forgetReactions } from "@/lib/reacted";
 import { disablePush } from "@/lib/push";
 import { clearReading } from "@/lib/reading";
 import { middle } from "@/lib/source";
@@ -37,12 +43,12 @@ export function AccountMenu({ account }: { account: Account | null }) {
     <DropdownMenu.Item key={href} className={menuItemStyles} onSelect={() => router.push(href)}><Icon className="size-[18px] text-muted" aria-hidden />{label}{extra && <span className="ml-auto pl-4 font-semibold text-muted tabular-nums">{extra}</span>}</DropdownMenu.Item>
   );
   const separator = <DropdownMenu.Separator className="ripple-line mx-3 my-0.5" />;
-  const signOut = () => startTransition(async () => { await disablePush(); await logout().then(() => { clearDrafts(); clearReading(); forgetLikes(); router.refresh(); toast.success(t.nav.loggedOut); }, () => toast.error(t.errors.offline)); });
+  const signOut = () => startTransition(async () => { await disablePush(); await logout().then(() => { clearDrafts(); clearReading(); forgetLikes(); forgetReactions(); router.refresh(); toast.success(t.nav.loggedOut); }, () => toast.error(t.errors.offline)); });
 
   return (
     <DropdownMenu.Root modal={false}>
       {account ? (
-        <DropdownMenu.Trigger ref={trigger} aria-label={t.nav.account} disabled={pending}
+        <DropdownMenu.Trigger ref={trigger} aria-label={t.nav.account} disabled={pending} data-purse
           className="pebble shrink-0 disabled:opacity-60">
           <Avatar src={account.avatar} name={account.name} className="size-10" />
         </DropdownMenu.Trigger>
@@ -59,10 +65,13 @@ export function AccountMenu({ account }: { account: Account | null }) {
               </div>
               {separator}
               {link(`/user/${account.id}`, t.nav.profile, CircleUserRound)}
+              {link("/friends", friendsWords[lang].heading, FriendsIcon)}
               {link("/favorites", t.nav.favorites, Bookmark)}
               {link("/bricks", t.nav.bricks, BrickIcon, bricks?.balance.toLocaleString("en-US"))}
               {link("/titles", t.titles.heading, Award)}
+              {link("/capsules", capsuleWords[lang].title, Hourglass)}
               {link("/files", t.nav.files, FolderOpen)}
+              {link("/connect", connectWords[lang].menu, ConnectIcon)}
               {link("/settings", t.nav.settings, Settings)}
               {account.adminHref && link(account.adminHref, t.nav.admin, ShieldCheck)}
               {separator}

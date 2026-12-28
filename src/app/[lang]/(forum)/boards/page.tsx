@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { BoardDirectory } from "@/components/board/board-directory";
 import { toBoardItems } from "@/components/board/items";
 import { ProposalTeaser } from "@/components/brick/proposal-teaser";
+import { TownStrip } from "@/components/town/strip";
 import { Await } from "@/components/ui/await";
 import { Empty } from "@/components/ui/empty";
 import { PageTitle } from "@/components/ui/page-title";
@@ -18,6 +19,7 @@ export default async function BoardsPage() {
   return (
     <main id="main" className="min-w-0">
       <PageTitle icon={LayoutGrid} tone={6}>{t.nav.allBoards}</PageTitle>
+      <Await><TownStrip place="boards" /></Await>
       <Await><ProposalTeaser place="strip" /></Await>
       <Await fallback={<div className="panel h-96 loading [--glow:color-mix(in_srgb,var(--rule)_50%,transparent)]" />}><AllBoards /></Await>
     </main>

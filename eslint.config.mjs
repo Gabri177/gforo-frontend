@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 打包好的命令行工具
+    "cli/dist/**",
   ]),
 ]);
 

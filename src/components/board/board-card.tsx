@@ -5,6 +5,7 @@ import { RemoteImage } from "@/components/ui/remote-image";
 import { ReadyLink } from "@/components/ui/ready-link";
 import { useDictionary } from "@/lib/i18n/client";
 import { boardColor, cn, firstLetter } from "@/lib/utils";
+import { BoardTags } from "./board-tags";
 import { BoardGlyph } from "./board-glyph";
 
 export type BoardItem = {
@@ -16,6 +17,9 @@ export type BoardItem = {
   commentCount: number;
   latest: { id: number; title: string; time: string } | null;
   categoryId?: number;
+  anonymous: boolean;
+  /** 快闪板块还有多久封存，封存了 closed 是 true */
+  ends: string | null; closed: boolean;
 };
 
 /** 板块图标。没有图或图坏了，就按名字配一个图标，配不出来就用首字，底色是板块的颜色。 */
@@ -52,6 +56,7 @@ export function BoardCard({ board }: { board: BoardItem }) {
             <ReadyLink href={`/board/${board.id}`} title={board.name} className="cover after:absolute after:inset-0 after:rounded-panel">{board.name}</ReadyLink>
           </h2>
           {board.description && <p className="mt-0.5 line-clamp-2 text-[15px] leading-snug text-muted wrap-anywhere max-sm:line-clamp-1">{board.description}</p>}
+          <BoardTags anonymous={board.anonymous} ends={board.ends} closed={board.closed} className="mt-1.5" />
           <BoardCounts board={board} className="mt-1.5 text-[13px]" />
         </div>
       </div>

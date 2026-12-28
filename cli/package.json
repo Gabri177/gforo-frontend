@@ -1,0 +1,8 @@
+{
+  "name": "gforo-cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Read, post and chat in a GForo forum from your terminal",
+  "engines": { "node": ">=20.9" }
+}

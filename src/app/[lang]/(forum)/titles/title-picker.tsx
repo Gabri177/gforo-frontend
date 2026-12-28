@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Building2, Check, Lock, Paperclip, Rocket } from "lucide-react";
+import { Award, Building2, Check, Lock, Paperclip, Rocket, Target } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Heading } from "@/components/ui/heading";
 import { Avatar } from "@/components/ui/avatar";
@@ -13,21 +13,25 @@ import { useActionError } from "@/components/use-action-error";
 import { useSubmit } from "@/components/use-submit";
 import { wearTitle } from "@/lib/actions/titles";
 import { attempt } from "@/lib/attempt";
-import { formatSize } from "@/lib/files";
 import { useDictionary, useLang } from "@/lib/i18n/client";
+import { badgeWords, isAuto } from "@/lib/i18n/features/badges";
+import { sizeWords } from "@/lib/i18n/features/uploads";
 import { cn } from "@/lib/utils";
-import { isLevel, WEAR_NOTHING, type OwnTitle } from "@/lib/titles";
+import { isLevel, WEAR_NOTHING, type Goal, type OwnTitle } from "@/lib/titles";
+import { SIZE_KEYS, type UploadSize } from "@/lib/uploads";
 
-type Props = { name: string; avatar: string | null; exp: number; /** 现在戴着哪个，0 是没戴 */ worn: number; /** 从通知点进来时，刚得到的那个 */ fresh?: number; awards: OwnTitle[]; levels: (OwnTitle & { owned: boolean })[] };
+type Props = { name: string; avatar: string | null; exp: number; /** 现在戴着哪个，0 是没戴 */ worn: number; /** 从通知点进来时，刚得到的那个 */ fresh?: number; goals: Goal[]; awards: OwnTitle[]; levels: (OwnTitle & { owned: boolean })[] };
 
 const FIRST = 5;
+const GOALS = 3;
 /** 庆祝时散开的碎砖：往哪飞、转多少、什么颜色 */
 const BITS = [[-104, -34, -160, "#d9604a"], [-82, -78, 120, "#ffcf3a"], [-44, -104, -90, "#7fb35f"], [2, -112, 200, "#d9604a"], [48, -100, 80, "#8f86d6"], [84, -72, -140, "#ffcf3a"], [108, -28, 170, "#5fb3c4"], [102, 22, -80, "#d9604a"], [-106, 18, 90, "#8f86d6"], [-70, 52, -200, "#5fb3c4"], [72, 56, 130, "#7fb35f"], [-22, -84, 220, "#f29b2e"], [26, -78, -170, "#f29b2e"]] as const;
 
 /** 点一下就戴上，不用再按保存。 */
-export function TitlePicker({ name, avatar, exp, worn, fresh, awards, levels }: Props) {
+export function TitlePicker({ name, avatar, exp, worn, fresh, goals, awards, levels }: Props) {
   const t = useDictionary();
   const lang = useLang();
+  const w = badgeWords[lang];
   const showError = useActionError();
   const [, run] = useSubmit();
   const [chosen, setChosen] = useState(worn);
@@ -66,10 +70,11 @@ export function TitlePicker({ name, avatar, exp, worn, fresh, awards, levels }: 
   const percent = next ? Math.floor(((exp - from) / (to - from)) * 100) : 100;
   const number = (n: number) => n.toLocaleString("en-US");
 
-  const size = ({ fileMb }: OwnTitle) => formatSize((fileMb ?? 0) * 1024 * 1024, lang);
-  /** 这个称号比别的都大时，才说能传更大的了 */
-  const grew = won && (won.fileMb ?? 0) > Math.max(50, ...[...awards, ...levels.filter(({ owned }) => owned)].filter(({ id }) => id !== won.id).map(({ fileMb }) => fileMb ?? 0));
-  const carries = (title: OwnTitle) => !!title.fileMb && <span className="mt-0.5 flex items-center gap-1 text-[13px] text-muted"><Paperclip className="size-3.5 shrink-0" aria-hidden />{t.titles.carries(size(title))}</span>;
+  const sizes = (title: UploadSize) => sizeWords(title, lang);
+  /** 有一样比别的称号都大，才说能传更大的了。最低一级是一开始就有的，不算变大 */
+  const rest = [...awards, ...levels.filter(({ owned }) => owned)].filter(({ id }) => id !== won?.id);
+  const grew = won && won.id !== levels[0]?.id && SIZE_KEYS.some((key) => (won[key] ?? 0) > Math.max(...rest.map((title) => title[key] ?? 0)));
+  const carries = (title: OwnTitle) => sizes(title) && <span className="mt-0.5 flex items-start gap-1 text-[13px] text-muted"><Paperclip className="mt-0.5 size-3.5 shrink-0" aria-hidden /><span className="min-w-0 wrap-anywhere">{sizes(title)}</span></span>;
 
   const option = (id: number, label: string, hint: string | null, title?: OwnTitle) => (
     <li key={id}>
@@ -92,7 +97,7 @@ export function TitlePicker({ name, avatar, exp, worn, fresh, awards, levels }: 
           </div>
           <h2 className="mt-4 text-2xl font-extrabold wrap-anywhere">{t.titles.fresh(won.name)}</h2>
           {won.description && <p className="mt-1 max-w-prose text-muted wrap-anywhere">{won.description}</p>}
-          {grew && <p className="mt-3 flex items-center gap-2 font-semibold"><Mark icon={Rocket} tone={2} className="size-8" />{t.titles.unlocked(size(won))}</p>}
+          {grew && <p className="mt-3 flex items-center gap-2.5 text-left leading-snug"><Mark icon={Rocket} tone={2} className="size-9" /><span className="min-w-0"><span className="block font-semibold">{t.titles.unlocked}</span><span className="block text-sm text-muted wrap-anywhere">{sizes(won)}</span></span></p>}
           <div className="mt-4 flex min-h-11 items-center">{chosen === won.id ? <span className="flex items-center gap-1.5 font-medium text-muted"><Check className="size-4.5" strokeWidth={2.5} aria-hidden />{t.titles.worn}</span> : <Button variant="signal" onClick={() => choose(won.id)}>{t.titles.wear}</Button>}</div>
         </section>
       )}
@@ -112,6 +117,26 @@ export function TitlePicker({ name, avatar, exp, worn, fresh, awards, levels }: 
           </>
         )}
       </section>
+      {goals.length > 0 && (
+        <section className="panel p-2">
+          <Heading icon={Target} tone={5} className={heading}>{w.goals}</Heading>
+          <ul>
+            {goals.slice(0, all ? undefined : GOALS).map(({ title, now }) => {
+              const need = title.conditionValue ?? 1;
+              return (
+                <li key={title.id} className="flex items-center gap-3.5 px-3 py-2.5 sm:px-4">
+                  <Badge art={title} level={false} className="size-12 opacity-55 grayscale-75" />
+                  <div className="min-w-0 flex-1 leading-snug">
+                    <p className="flex items-baseline justify-between gap-3"><span className="font-semibold wrap-anywhere">{title.name}</span><span className="shrink-0 text-sm text-muted tabular-nums">{w.progress(number(Math.min(now, need)), number(need))}</span></p>
+                    <div role="progressbar" aria-label={title.name} aria-valuenow={Math.min(now, need)} aria-valuemin={0} aria-valuemax={need} className="tube mt-1.5 h-2.5"><div className="grow-x" style={{ width: `${Math.max(4, Math.min(100, (now / need) * 100))}%` }} /></div>
+                    <p className="mt-1 text-sm text-muted wrap-anywhere">{isAuto(title.conditionType) ? w.kinds[title.conditionType].need(number(need)) : title.description}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <fieldset className="panel p-2">
         <legend className="sr-only">{t.titles.pick}</legend>
         {awards.length > 0 && (

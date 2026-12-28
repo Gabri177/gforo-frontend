@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { RemoteImage } from "@/components/ui/remote-image";
-import { isImageSrc, pictureShape } from "@/lib/files";
+import { isImageSrc, PICTURE_SHAPES, pictureShape } from "@/lib/files";
 import { cn } from "@/lib/utils";
 
 /** wide 铺满一整行；tall 一样高，靠左放；small 是原尺寸；broken 打不开 */
@@ -35,7 +35,7 @@ export function Thumbnails({ images }: { images: string[] }) {
   return (
     <div className={cn("mt-3 flex gap-1.5 sm:gap-2", !small && (shown.length === 1 ? "aspect-video sm:aspect-2/1" : shown.length === 2 ? "aspect-8/3" : "aspect-3/1"))}>
       {shown.map((src, i) => (
-        <span key={src} data-shape={shown.length > 1 ? i % 3 : pictureShape(src)} style={tall ? { aspectRatio: Math.max(only.ratio, 0.75) } : undefined}
+        <span key={src} data-shape={shown.length > 1 ? (pictureShape(shown[0]) + i) % PICTURE_SHAPES : pictureShape(src)} style={tall ? { aspectRatio: Math.max(only.ratio, 0.75) } : undefined}
           className={cn("picture", small ? "max-w-full" : tall ? "h-full [--dip:min(9px,4%)]" : "h-full min-w-0 flex-1 basis-0", !settled[src] && "bg-raised")}>
           {/* 很长的截图只露出最上面一段，不然会缩成一条细缝 */}
           <RemoteImage src={src} minWidth={2} fallback={null} onSettled={(image) => settle(src, image)}

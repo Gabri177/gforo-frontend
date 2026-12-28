@@ -21,7 +21,7 @@ export function AvatarPicker({ src, onChange, children, bare = false }: { src: s
   const value = avatarNumber(src);
   return (
     <div className="flex items-center gap-4">
-      {!bare && <span key={src} className={cn(src !== first && "pop")}><Avatar src={src} name="?" className="size-18" /></span>}
+      {!bare && <span key={src} className={cn("shrink-0", src !== first && "pop")}><Avatar src={src} name="?" className="size-18" /></span>}
       <div className={cn(bare && "flex flex-1 items-center justify-between gap-3")}>
         <p className={cn("text-sm font-semibold", !bare && "mb-1.5")}>{bare ? t.register.avatarAbove : t.register.avatar}</p>
         <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => setOpen(true)}>{t.register.changeAvatar}</Button>{children}</div>

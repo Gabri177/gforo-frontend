@@ -1,0 +1,33 @@
+import { words } from "./words";
+
+export const relayWords = words({
+  name: "故事接龙", hint: "你写开头，每一轮大家各写一段，票最多的接上去",
+  chapters: "一共接几段", chapterCount: (n: number) => `${n} 段`, pace: "多久接一段", paces: { 12: "半天", 24: "一天", 48: "两天" } as Record<number, string>, plan: "正文就是开头。写到一半想收尾，随时可以",
+  badSetting: "选好接几段、多久接一段",
+  progress: (n: number, all: number) => `正在接第 ${n} 段，一共 ${all} 段`, finished: (people: number) => `写完了，${people} 个人接的`, nobody: "还没人接就结束了",
+  story: "接下来的故事", chapter: (n: number) => `第 ${n} 段`, end: "完",
+  ask: (n: number) => (n === 1 ? "开头有了，第一段谁来接？" : `第 ${n} 段谁来接？`), left: (left: string) => `${left}接上票最多的一段`, waiting: (pace: string) => `上一轮没人写。写下一段，${pace}后就接上`, counting: "时间到了，正在接上票最多的一段",
+  paceLong: { 12: "半天", 24: "一天", 48: "两天" } as Record<number, string>,
+  placeholder: "接着往下写……", send: "交上去", limit: "这一段", written: "你写好了，等大家来投", removed: "你这一段被撤下来了，下一轮再来", rewrite: "撤回重写",
+  candidates: (n: string) => `大家写的 ${n} 段`, none: "还没有人写，你来第一个？", noneQuiet: "这一轮还没有人写", vote: "想看这段", voted: "你想看这段", hint2: "一轮投一段，可以换", mine: "你写的", leading: "领先",
+  more: "再看一些", all: (n: string) => `看全部 ${n} 段`, top: "票多的", newest: "刚写的",
+  remove: "撤下这一段", removeTitle: "撤下这一段？", removeBody: "写它的人这一轮不能再写了，下一轮可以。", removeChapter: "从故事里拿掉后，前后两段会直接连起来，找不回来。", removeAction: "撤下",
+  finish: "就写到这里", finishTitle: "现在就完结？", finishBody: "这一轮票最多的一段会接上去，当作结局。完结以后不能再接。", finishBodyEmpty: "这一轮还没人写，故事就停在上一段。完结以后不能再接。", finishAction: "完结",
+  tagOpen: (n: number, all: number) => `接龙 · 第 ${n}/${all} 段`, tagDone: (n: number) => `接龙 · 写完了，${n} 段`,
+  notices: { chosen: (n: number) => `你写的接进了故事，成了第 ${n} 段`, done: (n: number) => `故事写完了，里面有你写的 ${n} 段`, host: (n: number) => `你开头的故事写完了，${n} 个人接过` },
+}, {
+  name: "Story relay", hint: "You write the opening. Each round people add a passage, and the most wanted one goes in",
+  chapters: "How many passages?", chapterCount: (n: number) => `${n}`, pace: "How long is a round?", paces: { 12: "Half a day", 24: "A day", 48: "Two days" } as Record<number, string>, plan: "Your post is the opening. You can end the story early at any time",
+  badSetting: "Choose how many passages and how long a round is",
+  progress: (n: number, all: number) => `Passage ${n} of ${all} is open`, finished: (people: number) => `Finished, told by ${people} ${people === 1 ? "person" : "people"}`, nobody: "It ended before anyone joined in",
+  story: "How it went on", chapter: (n: number) => `Passage ${n}`, end: "The end",
+  ask: (n: number) => (n === 1 ? "That's the opening. What happens next?" : `Who writes passage ${n}?`), left: (left: string) => `Next passage chosen ${left}`, waiting: (pace: string) => `Nobody wrote last round. Add a passage and it goes in after ${pace}`, counting: "Time's up. Adding the most wanted passage",
+  paceLong: { 12: "half a day", 24: "a day", 48: "two days" } as Record<number, string>,
+  placeholder: "And then…", send: "Hand it in", limit: "This passage", written: "Yours is in. Now people choose", removed: "Your passage was taken down. Join again next round", rewrite: "Take back and rewrite",
+  candidates: (n: string) => `${n} so far`, none: "No passages yet. Be the first?", noneQuiet: "No passages in this round yet", vote: "I want this one", voted: "You want this one", hint2: "One pick per round, and you can switch", mine: "Yours", leading: "Leading",
+  more: "Show more", all: (n: string) => `See all ${n}`, top: "Most wanted", newest: "Newest",
+  remove: "Take this down", removeTitle: "Take this passage down?", removeBody: "Its writer can't add another this round, but can in the next.", removeChapter: "The passages around it will join up, and it can't be brought back.", removeAction: "Take down",
+  finish: "End the story here", finishTitle: "End the story now?", finishBody: "The most wanted passage of this round becomes the ending. Nobody can add to it afterwards.", finishBodyEmpty: "Nobody has written in this round, so it stops at the last passage. Nobody can add to it afterwards.", finishAction: "End it",
+  tagOpen: (n: number, all: number) => `Story · ${n}/${all}`, tagDone: (n: number) => `Story · finished, ${n} passages`,
+  notices: { chosen: (n: number) => `Your passage made it into the story as number ${n}`, done: (n: number) => `The story is finished, with ${n} ${n === 1 ? "passage" : "passages"} of yours`, host: (n: number) => `The story you started is finished. ${n} ${n === 1 ? "person" : "people"} wrote it with you` },
+});

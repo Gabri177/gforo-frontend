@@ -59,7 +59,7 @@ export function RoleEditor({ role, grantable, templates, canEdit, canDelete }: P
     for (const key of keys) if (on) next.add(key); else next.delete(key);
     return next;
   });
-  const done = (text: string) => { setLeaving(true); toast.success(text); router.push("/admin/roles"); };
+  const done = (text: string) => { setLeaving(true); toast.success(text); router.replace("/admin/roles"); };
   const save = (event: FormEvent) => {
     event.preventDefault();
     const wanted = name.trim();

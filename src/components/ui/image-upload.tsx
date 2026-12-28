@@ -4,7 +4,8 @@ import { ImageUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useActionError } from "@/components/use-action-error";
-import { fileHref, IMAGE_ACCEPT, NOT_ALLOWED, TOO_LARGE } from "@/lib/files";
+import { useUploadError } from "@/components/use-upload-error";
+import { fileHref, IMAGE_ACCEPT, NOT_ALLOWED } from "@/lib/files";
 import { useDictionary } from "@/lib/i18n/client";
 import { uploadFile } from "@/lib/upload";
 import { Button } from "./button";
@@ -15,6 +16,7 @@ type Props = { label: string; onUploaded: (src: string) => void; /** 裁成这�
 export function ImageUpload({ label, onUploaded, square, onBusy }: Props) {
   const t = useDictionary();
   const showError = useActionError();
+  const explain = useUploadError();
   const input = useRef<HTMLInputElement>(null);
   const [ratio, setRatio] = useState<number | null>(null);
   const pick = async (file?: File) => {
@@ -27,8 +29,7 @@ export function ImageUpload({ label, onUploaded, square, onBusy }: Props) {
     // 这里只收图片，别的文件虽然也能传上来，但是用不了
     if (result.ok && result.data.image) onUploaded(fileHref({ ...result.data, width: null, height: null }));
     else if (result.ok || result.code === NOT_ALLOWED) toast.error(t.files.notImage);
-    else if (result.code === TOO_LARGE) toast.error(t.files.tooLarge(file.name));
-    else showError(result);
+    else if (!explain(file, result)) showError(result);
   };
   return (
     <>

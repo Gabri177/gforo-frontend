@@ -1,11 +1,10 @@
 import { Bookmark } from "lucide-react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Feed, FeedSkeleton } from "@/components/post/feed";
 import { Columns } from "@/components/shell/columns";
 import { Await } from "@/components/ui/await";
 import { PageTitle } from "@/components/ui/page-title";
-import { getCurrentUser, getFavorites } from "@/lib/api/queries";
+import { getCurrentUser, getFavorites, toLogin } from "@/lib/api/queries";
 import { feedHref } from "@/lib/feed";
 import { getDictionary } from "@/lib/i18n/server";
 import { pageNumber } from "@/lib/utils";
@@ -26,7 +25,7 @@ export default async function FavoritesPage({ searchParams }: PageProps<"/[lang]
 
 async function Favorites({ searchParams }: Pick<PageProps<"/[lang]/favorites">, "searchParams">) {
   const [query, user, t] = await Promise.all([searchParams, getCurrentUser(), getDictionary()]);
-  if (!user) redirect("/login?next=/favorites");
+  if (!user) return toLogin("/favorites");
   const page = pageNumber(query.page);
   return <Feed data={await getFavorites(page)} page={page} href={(n) => feedHref("/favorites", null, n)} showBoard showHidden empty={{ text: t.feed.favoritesEmpty, href: null }} />;
 }

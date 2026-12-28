@@ -1,5 +1,5 @@
 import "server-only";
-import type { ManagedTitle, OwnTitle, TitlePerson } from "../titles";
+import type { Goal, ManagedTitle, OwnTitle, TitlePerson } from "../titles";
 import { callBackend } from "./backend";
 import { getSession, PAGE_SIZE } from "./queries";
 
@@ -9,6 +9,9 @@ export const getTitlesOf = async (userId: number): Promise<OwnTitle[]> => callBa
 export const getMyTitles = async (): Promise<OwnTitle[]> => callBackend("/title/my", { session: await getSession() });
 /** 所有等级，经验从低到高。 */
 export const getLevels = async (): Promise<OwnTitle[]> => callBackend("/title/exp-levels", { session: await getSession() });
+
+/** 还差多少就能得到的徽章，快要得到的在前。 */
+export const getGoals = async (): Promise<Goal[]> => callBackend("/title/goals", { session: await getSession() });
 
 /** 奖励在前，然后是从低到高的等级。只有管理员能看。 */
 export const getAllTitles = async (): Promise<ManagedTitle[]> => callBackend("/title/all", { session: await getSession() });

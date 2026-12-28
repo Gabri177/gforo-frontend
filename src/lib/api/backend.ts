@@ -4,6 +4,9 @@ import type { Session } from "../session";
 // 后端地址只在服务器上使用，浏览器不会直接访问 Java 服务。
 export const API_BASE = (process.env.GFORO_API_BASE ?? "http://localhost/api").replace(/\/+$/, "");
 
+/** 后端的 WebSocket 用的是另一个端口，只有本站服务器去连，浏览器不会直接访问。 */
+export const WS_BASE = (process.env.GFORO_WS_BASE ?? `ws://${URL.canParse(API_BASE) ? new URL(API_BASE).hostname : "localhost"}:8081`).replace(/\/+$/, "");
+
 const SUCCESS = 20000;
 export const CODE = {
   unreachable: 0,
@@ -33,6 +36,8 @@ type Options = {
   visitor?: string;
   /** 会发邮件的接口要带上，邮件才会用对方正在看的语言 */
   lang?: Lang;
+  /** 对方正在用的网址（siteOf）。后端要写进答复里的才带上 */
+  site?: string;
   timeoutMs?: number;
   next?: { revalidate?: number; tags?: string[] };
 };
@@ -51,11 +56,12 @@ export async function openStream(path: string, signal: AbortSignal, session?: Se
 export const STREAM_HEADERS = { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" };
 
 export async function callBackend<T>(path: string, options: Options = {}): Promise<T> {
-  const { method = "GET", body, session, visitor, lang, timeoutMs = 10_000, next } = options;
+  const { method = "GET", body, session, visitor, lang, site, timeoutMs = 10_000, next } = options;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (visitor) headers["X-Forwarded-For"] = visitor;
   if (lang) headers["Accept-Language"] = lang;
+  if (site) headers["X-Gforo-Site"] = site;
   if (session) Object.assign(headers, sessionHeaders(session));
 
   let status = 0;

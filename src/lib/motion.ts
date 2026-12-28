@@ -21,7 +21,10 @@ export function glow(element: Element | null | undefined, duration = 1600) {
   const lit = "color-mix(in srgb, var(--signal) 42%, var(--surface))";
   // 卡片的底色画在 --glow 上，别的东西直接用背景
   const name = element?.matches(".panel, .floor") ? "--glow" : "background";
-  play(element, [{ [name]: lit }, { [name]: lit, offset: 0.3 }, {}], { duration, easing: "ease-out" });
+  const fade = (at: string) => [{ [at]: lit }, { [at]: lit, offset: 0.3 }, {}];
+  play(element, fade(name), { duration, easing: "ease-out" });
+  // 连着下一层的那一截画在下一层身上，要一起亮
+  if (element?.parentElement?.matches(".floors")) play(element.nextElementSibling, fade("--joint"), { duration, easing: "ease-out" });
 }
 
 /** Next 会把刚离开的页面藏在后台，同一个编号可能不止一处，只要看得见的那个。 */
@@ -40,6 +43,19 @@ export function welcome(selector: string) {
     glow(element, 2200);
   };
   look();
+}
+
+/** 一排里的一张收走：越来越窄，后面的跟着靠过来。 */
+export function drainAside(element: HTMLElement | null) {
+  if (!element) return;
+  const gap = parseFloat(getComputedStyle(element.parentElement ?? element).columnGap) || 0;
+  // 高度定住，不然变窄时里面的字一行行往下折，会把整排撑高
+  const size = { minWidth: "0px", flexGrow: "0", flexBasis: `${element.offsetWidth}px`, height: `${element.offsetHeight}px`, overflow: "clip" };
+  element.animate([
+    { ...size, opacity: 1 },
+    { ...size, opacity: 0, offset: 0.4 },
+    { ...size, flexBasis: "0px", marginRight: `${-gap}px`, paddingInline: "0px", opacity: 0 },
+  ], { duration: calm() ? 0 : 460, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" });
 }
 
 /** 删掉的东西先在原地收拢，不用等服务器。没删成时调用返回的函数，它会回来。 */

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Award, ChevronRight, Plus, Search, SearchX, Trash2 } from "lucide-react";
+import { Award, ChevronRight, Paperclip, Plus, Search, SearchX, Trash2 } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,8 +21,9 @@ import { useSubmit } from "@/components/use-submit";
 import { deleteTitle, giveTitle, saveTitle } from "@/lib/actions/titles";
 import { attempt } from "@/lib/attempt";
 import { AWARD_BADGES, EFFECTS, LEVEL_BADGES, naturalEffect, spareBadge } from "@/lib/badges";
-import { formatSize } from "@/lib/files";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useLang } from "@/lib/i18n/client";
+import { AUTO_KINDS, badgeWords, isAuto } from "@/lib/i18n/features/badges";
+import { sizeWords } from "@/lib/i18n/features/uploads";
 import { errorText } from "@/lib/i18n/dictionaries";
 import { isLevel, TITLE_LIMITS as MAX, type ManagedTitle } from "@/lib/titles";
 import { cn, hasText, SEARCH_MAX } from "@/lib/utils";
@@ -32,6 +33,8 @@ const FILTER_FROM = 10;
 
 export function TitleList({ titles }: { titles: ManagedTitle[] }) {
   const t = useDictionary();
+  const lang = useLang();
+  const w = badgeWords[lang];
   const [query, setQuery] = useState("");
   const wanted = query.trim().toLowerCase();
   const shown = titles.filter(({ name }) => name.toLowerCase().includes(wanted));
@@ -52,7 +55,8 @@ export function TitleList({ titles }: { titles: ManagedTitle[] }) {
               <Badge art={title} level={isLevel(title)} className="size-12" />
               <div className="min-w-0 flex-1 leading-snug">
                 <h2 className="truncate font-semibold"><Link href={`/admin/titles/${title.id}`} title={title.name} className="cover after:absolute after:inset-0">{title.name}</Link></h2>
-                <p className="truncate text-sm text-muted">{[isLevel(title) && t.titles.needs((title.conditionValue ?? 0).toLocaleString("en-US")), !!title.fileMb && t.titles.carries(formatSize(title.fileMb * 1024 * 1024)), title.description].filter(Boolean).join(" · ")}</p>
+                <p className="truncate text-sm text-muted">{[isAuto(title.conditionType) && w.kinds[title.conditionType].need(String(title.conditionValue)), isLevel(title) && t.titles.needs((title.conditionValue ?? 0).toLocaleString("en-US")), !isAuto(title.conditionType) && title.description].filter(Boolean).join(" · ")}</p>
+                {sizeWords(title, lang) && <p className="mt-0.5 flex items-start gap-1 text-[13px] text-muted tabular-nums"><Paperclip className="mt-0.5 size-3.5 shrink-0" aria-hidden /><span className="min-w-0 wrap-anywhere">{sizeWords(title, lang)}</span></p>}
               </div>
               <span className="shrink-0 text-sm text-muted tabular-nums">{t.titleAdmin.people(title.holders)}</span>
               <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
@@ -108,34 +112,37 @@ export function TitleActions({ title, canEdit, canDelete }: { title: ManagedTitl
 
 function TitleForm({ title, asLevel = false, used = [], onCancel, onDone }: { title: ManagedTitle | null; /** 新建时先选好哪一种 */ asLevel?: boolean; used?: (string | null)[]; onCancel: () => void; onDone: (id: number | null, level: boolean) => void }) {
   const t = useDictionary();
+  const w = badgeWords[useLang()];
   const showError = useActionError();
   const [pending, run] = useSubmit();
   // 最低一级是刚注册的人用的，要求一直是 0
   const lowest = title !== null && isLevel(title) && !title.conditionValue;
+  // 已经建好的自动徽章，条件不能换，数目能改
+  const fixed = title !== null && isAuto(title.conditionType) ? title.conditionType : null;
   const schema = useMemo(() => {
     const range = t.titleAdmin.expRange(MAX.exp.toLocaleString("en-US"));
     return z.object({
       name: z.string().trim().refine(hasText, t.validation.required).max(MAX.name, t.validation.max(MAX.name)),
       description: z.string().trim().max(MAX.description, t.validation.max(MAX.description)),
-      level: z.enum(["no", "yes"]),
+      level: z.enum(["no", "yes", ...AUTO_KINDS]),
       exp: z.string().trim(),
-      fileMb: z.string().trim().refine((value) => value === "" || (/^\d{1,5}$/.test(value) && Number(value) <= MAX.fileMb), t.titleAdmin.fileSizeRange(String(MAX.fileMb))),
       icon: z.string(),
       effect: z.enum(["", ...EFFECTS]),
-    }).refine(({ level, exp }) => level === "no" || lowest || (/^\d{1,7}$/.test(exp) && Number(exp) >= 1 && Number(exp) <= MAX.exp), { path: ["exp"], message: range });
-  }, [t, lowest]);
+    }).refine(({ level, exp }) => (level === "no" && !fixed) || lowest || (/^\d{1,7}$/.test(exp) && Number(exp) >= 1 && Number(exp) <= MAX.exp), { path: ["exp"], message: range });
+  }, [t, lowest, fixed]);
   const { register, control, handleSubmit, setError, setValue, formState: { errors, isDirty } } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { name: title?.name ?? "", description: title?.description ?? "", level: (title ? isLevel(title) : asLevel) ? "yes" as const : "no" as const, exp: String(title?.conditionValue || ""), fileMb: String(title?.fileMb || ""), icon: title?.iconUrl ?? "", effect: EFFECTS.find((effect) => effect === title?.effect) ?? "" as const },
+    defaultValues: { name: title?.name ?? "", description: title?.description ?? "", level: fixed ?? ((title ? isLevel(title) : asLevel) ? "yes" as const : "no" as const), exp: String(title?.conditionValue || ""), icon: title?.iconUrl ?? "", effect: EFFECTS.find((effect) => effect === title?.effect) ?? "" as const },
   });
   const [kind, icon, effect] = useWatch({ control, name: ["level", "icon", "effect"] });
   const level = kind === "yes";
+  const auto = kind === "yes" || kind === "no" ? null : kind;
   // 没挑过图案时，先给一个还没人用的
   const iconUrl = icon || (!title && (level ? LEVEL_BADGES : AWARD_BADGES).find((url) => !used.includes(url))) || spareBadge(level);
   const [busy, setBusy] = useState(false);
   const [plays, setPlays] = useState(0);
   const submit = handleSubmit((values) => run(async () => {
-    const result = await attempt(saveTitle({ id: title?.id, name: values.name, description: values.description, iconUrl, effect: values.effect, fileMb: Number(values.fileMb), exp: level && !lowest ? Number(values.exp) : undefined }));
+    const result = await attempt(saveTitle({ id: title?.id, name: values.name, description: values.description, iconUrl, effect: values.effect, auto: title ? undefined : auto ?? undefined, exp: (level && !lowest) || auto ? Number(values.exp) : undefined }));
     if (result.ok) {
       toast.success(title ? t.settings.saved : t.titleAdmin.added(values.name));
       return onDone(result.data, level);
@@ -154,8 +161,8 @@ function TitleForm({ title, asLevel = false, used = [], onCancel, onDone }: { ti
       {!title && (
         <fieldset>
           <legend className="mb-1.5 text-sm font-semibold">{t.titleAdmin.how}</legend>
-          <div className="space-y-2">
-            {([["no", t.titleAdmin.byHand, t.titleAdmin.byHandHint], ["yes", t.titleAdmin.byExp, t.titleAdmin.byExpHint]] as const).map(([value, label, hint]) => (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {([["no", t.titleAdmin.byHand, t.titleAdmin.byHandHint], ...AUTO_KINDS.map((value) => [value, w.kinds[value].name, `${w.auto} · ${w.kinds[value].hint}`] as const), ["yes", t.titleAdmin.byExp, t.titleAdmin.byExpHint]] as const).map(([value, label, hint]) => (
               <label key={value} className="flex cursor-pointer items-center gap-3 rounded-stream rim px-5 py-3 hover:[--rim:var(--ink)] has-checked:[--rim-w:2.2px] has-checked:[--rim:var(--ink)] has-focus-visible:outline-2">
                 <input type="radio" value={value} {...register("level")} />
                 <span className="leading-snug"><span className="block font-semibold">{label}</span><span className="text-sm text-muted">{hint}</span></span>
@@ -169,9 +176,11 @@ function TitleForm({ title, asLevel = false, used = [], onCancel, onDone }: { ti
           <Input id="title-exp" inputMode="numeric" autoComplete="off" aria-invalid={!!errors.exp} aria-describedby={errors.exp ? "title-exp-error" : "title-exp-hint"} className="max-w-40" {...register("exp")} />
         </Field>
       )}
-      <Field id="title-file" label={t.titleAdmin.fileSize} hint={!errors.fileMb && t.titleAdmin.fileSizeHint(String(MAX.fileMb))} error={errors.fileMb?.message}>
-        <Input id="title-file" inputMode="numeric" autoComplete="off" placeholder="0" aria-invalid={!!errors.fileMb} aria-describedby={errors.fileMb ? "title-file-error" : "title-file-hint"} className="max-w-40" {...register("fileMb")} />
-      </Field>
+      {auto && (
+        <Field id="title-exp" label={w.kinds[auto].count} hint={!errors.exp && w.autoHint} error={errors.exp?.message}>
+          <Input id="title-exp" inputMode="numeric" autoComplete="off" aria-invalid={!!errors.exp} aria-describedby={errors.exp ? "title-exp-error" : "title-exp-hint"} className="max-w-40" {...register("exp")} />
+        </Field>
+      )}
       <div className="flex items-center gap-4">
         <button type="button" aria-label={t.titleAdmin.replay} title={t.titleAdmin.replay} onClick={() => setPlays(plays + 1)} className="shrink-0 pebble bg-raised p-4">
           <Badge key={`${iconUrl} ${effect} ${plays}`} art={{ iconUrl, effect }} level={level} lively className="size-18" />

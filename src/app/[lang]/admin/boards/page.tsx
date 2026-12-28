@@ -1,10 +1,11 @@
 import { LayoutGrid } from "lucide-react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Await } from "@/components/ui/await";
 import { PageTitle } from "@/components/ui/page-title";
-import { getAllBoards, getCategories, getCurrentUser } from "@/lib/api/queries";
-import { getDictionary } from "@/lib/i18n/server";
+import { getAllBoards, getBoards, getCategories, getCurrentUser, requestTime, toLogin } from "@/lib/api/queries";
+import { isClosed } from "@/lib/boards";
+import { getDictionary, getLang } from "@/lib/i18n/server";
+import { timeUntil } from "@/lib/utils";
 import { can } from "@/lib/permissions";
 import { BoardManager } from "./board-manager";
 
@@ -26,8 +27,12 @@ export default async function BoardAdminPage() {
 
 async function BoardPanel() {
   const [t, user] = await Promise.all([getDictionary(), getCurrentUser()]);
-  if (!user) redirect("/login?next=/admin/boards");
+  if (!user) return toLogin("/admin/boards");
   if (!can(user, "board:detail:any")) return <p className="panel p-6 font-semibold">{t.boardAdmin.forbidden}</p>;
-  const [boards, categories] = await Promise.all([getAllBoards(), getCategories()]);
+  const [all, shown, categories, lang, now] = await Promise.all([getAllBoards(), getBoards(), getCategories(), getLang(), requestTime()]);
+  const boards = all.map((board) => {
+    const closed = isClosed(board, now);
+    return { ...board, posts: shown.find(({ id }) => id === board.id)?.postCount ?? null, closed, ends: board.closeTime && !closed ? timeUntil(board.closeTime, lang, now) : null };
+  });
   return <BoardManager boards={boards} categories={categories} canAdd={can(user, "board:add:any")} canEdit={can(user, "board:update:any")} />;
 }

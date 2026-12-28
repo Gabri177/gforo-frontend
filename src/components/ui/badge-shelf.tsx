@@ -23,7 +23,7 @@ export function BadgeShelf({ titles, worn }: { titles: OwnTitle[]; worn: number 
           <Popover.Root>
             <Popover.Trigger className="badge-host group wash flex w-full flex-col items-center gap-1.5 p-2 text-center">
               <Badge art={title} level={isLevel(title)} className="size-14" />
-              <span className={cn("w-full truncate text-[13px]", title.id === worn ? "font-bold" : "font-medium text-muted")}>{title.name}</span>
+              <span className={cn("w-full line-clamp-2 leading-tight text-balance wrap-anywhere hyphens-auto text-[13px]", title.id === worn ? "font-bold" : "font-medium text-muted")}>{title.name}</span>
             </Popover.Trigger>
             <Popover.Portal>
               <Popover.Content sideOffset={4} collisionPadding={12} className="panel sheet z-40 flex w-64 flex-col items-center px-5 pt-6 pb-5 text-center shadow-lift outline-none">

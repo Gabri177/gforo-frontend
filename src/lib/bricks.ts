@@ -1,5 +1,5 @@
 /** 论坛币叫“砖”：发帖、回帖攒砖，给喜欢的内容送砖，也能给想要的新板块添砖。 */
-export type BrickReason = "WELCOME" | "CHECK_IN" | "POST" | "REPLY" | "LIKED" | "UNDO" | "GRANT" | "TIP_OUT" | "TIP_IN" | "BACK" | "REFUND";
+export type BrickReason = "WELCOME" | "CHECK_IN" | "POST" | "REPLY" | "LIKED" | "UNDO" | "RESTORED" | "GRANT" | "TIP_OUT" | "TIP_IN" | "BACK" | "REFUND" | "BOUNTY" | "BOUNTY_WON" | "BOUNTY_BACK" | "TREASURE";
 
 export type MyBricks = {
   balance: number;

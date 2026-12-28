@@ -1,9 +1,7 @@
 import { STREAM_HEADERS } from "@/lib/api/backend";
 import { watchPosts } from "@/lib/api/live";
 import type { NewPost } from "@/lib/api/types";
-
-/** 隔一会儿送一个空消息，中间的代理才不会当成没用的连接断掉。 */
-const BEAT_MS = 25_000;
+import { eventStream } from "@/lib/api/upstream";
 
 /**
  * 有新帖时推给浏览器（SSE）。board：只要这个板块的；after：页面上最新的帖子编号，比它新的一连上就先送来。
@@ -17,29 +15,9 @@ export function GET(request: Request) {
   };
   const [board, after] = [number("board"), number("after")];
   const wanted = (post: NewPost) => board === null || post.boardId === board;
-  const stop = new AbortController();
-  request.signal.addEventListener("abort", () => stop.abort());
-
-  const encoder = new TextEncoder();
-  const body = new ReadableStream<Uint8Array>({
-    start(controller) {
-      const write = (text: string) => {
-        if (!stop.signal.aborted) controller.enqueue(encoder.encode(text));
-      };
-      const send = (event: string, data: unknown) => write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-      const beat = setInterval(() => write(":\n\n"), BEAT_MS);
-      stop.signal.addEventListener("abort", () => {
-        clearInterval(beat);
-        try { controller.close(); } catch { /* 浏览器已经先断开了 */ }
-      }, { once: true });
-      write(":\n\n");
-      void watchPosts({
-        start: (recent) => send("sync", { newest: recent.at(-1)?.id ?? 0, posts: after === null ? [] : recent.filter((post) => post.id > after && wanted(post)) }),
-        created: (post) => { if (wanted(post)) send("created", post); },
-        deleted: (id) => send("deleted", id),
-      }, stop.signal);
-    },
-    cancel: () => stop.abort(),
-  });
-  return new Response(body, { headers: STREAM_HEADERS });
+  return eventStream(request, STREAM_HEADERS, (send, signal) => void watchPosts({
+    start: (recent) => send("sync", { newest: recent.at(-1)?.id ?? 0, posts: after === null ? [] : recent.filter((post) => post.id > after && wanted(post)) }),
+    created: (post) => { if (wanted(post)) send("created", post); },
+    deleted: (id) => send("deleted", id),
+  }, signal));
 }

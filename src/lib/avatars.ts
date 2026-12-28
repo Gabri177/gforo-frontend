@@ -3,7 +3,9 @@ export const AVATAR_COUNT = 48;
 export const avatarUrl = (number: number) => `/avatars/${number}.svg`;
 export const randomAvatar = () => 1 + Math.floor(Math.random() * AVATAR_COUNT);
 
-const OWN = /^\/avatars\/([1-9]\d?)\.svg$/;
+const OWN = /^\/avatars\/([1-9]\d?)\.svg(?:#anon)?$/;
+/** 匿名板块里借用的头像，显示时罩上一层夜色，免得当成真的用这个头像的人 */
+export const isBorrowed = (url: string | null | undefined) => url?.endsWith("#anon") ?? false;
 /** 旧前端给的默认头像。同一个地址总是换成同一张新的，不用改数据库。 */
 const OLD = /^https:\/\/api\.dicebear\.com\/.*[?&]seed=([^&]*)/;
 

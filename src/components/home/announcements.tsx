@@ -11,13 +11,14 @@ import { HereCard } from "@/components/ui/here-card";
 import { Mark } from "@/components/ui/mark";
 import { ReadyLink } from "@/components/ui/ready-link";
 import { RemoteImage } from "@/components/ui/remote-image";
+import { stripCard } from "./strip-card";
 import type { AnnouncementItem } from "@/lib/announcements";
 import { useDictionary, useLang } from "@/lib/i18n/client";
 import type { PostBrief } from "@/lib/post-brief";
 import { middle, type Source } from "@/lib/source";
 import { cn, floorCount } from "@/lib/utils";
 
-type Props = { items: AnnouncementItem[]; /** aside：右侧栏里的一张卡片；strip：窄屏时正文上方可以横着滑的一排 */ place: "aside" | "strip" };
+type Props = { items: AnnouncementItem[]; /** aside：右侧栏里的一张卡片；strip：窄屏时正文上方那一排里的几张 */ place: "aside" | "strip" };
 
 /** 右侧栏里先列这么多条，再多就收起来，不把下面的挤没。 */
 const FIRST = 4;
@@ -39,11 +40,11 @@ export function Announcements({ items, place }: Props) {
   };
   const folded = aside && !all && items.length > FIRST + 1;
   return (
-    <section aria-label={t.home.announcements} className={aside ? "panel p-2 pt-4 max-lg:hidden" : "lg:hidden"}>
+    <section aria-label={t.home.announcements} className={aside ? "panel p-2 pt-4 max-lg:hidden" : "contents"}>
       {aside && <Heading icon={Megaphone} tone={4} className="mb-1.5 px-3">{t.home.announcements}</Heading>}
-      <ul className={aside ? "space-y-1" : "no-scrollbar flex snap-x scroll-px-3 gap-2.5 overflow-x-auto max-md:-mx-3 max-md:px-3"}>
+      <ul className={aside ? "space-y-1" : "contents"}>
         {(folded ? items.slice(0, FIRST) : items).map((item) => (
-          <li key={item.id} className={aside ? undefined : cn("panel shrink-0 snap-start p-1.5", items.length === 1 ? "w-full" : "w-[min(18rem,82%)]")}>
+          <li key={item.id} className={aside ? undefined : cn("panel p-1.5", stripCard)}>
             <Row item={item} small={!aside} onRead={(event) => read(item, event)} />
           </li>
         ))}

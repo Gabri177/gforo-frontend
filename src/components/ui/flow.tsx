@@ -14,12 +14,15 @@ const REMEMBER_MS = 2500;
 const css = ({ x, y, w, h }: Box) => ({ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
 const same = (a: Box, b: Box) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h) < 1;
 
-/** 一行放不下、横着滑的时候，把选中的那个滑到中间。只动这一行，不带着整页跑。 */
+/** 放不下、要滑着看的时候（横的一行或竖的一列），把选中的那个滑到中间。只动这一条，不带着整页跑。 */
 function bringIn(strip: HTMLElement | null, spot: HTMLElement, moving: boolean) {
-  if (!strip || strip.scrollWidth <= strip.clientWidth || !/auto|scroll/.test(getComputedStyle(strip).overflowX)) return;
+  if (!strip) return;
+  const { overflowX, overflowY } = getComputedStyle(strip);
+  const slides = (overflow: string, content: number, room: number) => content > room && /auto|scroll/.test(overflow);
   const [outer, inner] = [strip.getBoundingClientRect(), spot.getBoundingClientRect()];
-  if (inner.left >= outer.left + 24 && inner.right <= outer.right - 24) return;
-  strip.scrollBy({ left: inner.left + inner.width / 2 - outer.left - outer.width / 2, behavior: moving && !calm() ? "smooth" : "instant" });
+  const behavior = moving && !calm() ? "smooth" : "instant";
+  if (slides(overflowX, strip.scrollWidth, strip.clientWidth) && (inner.left < outer.left + 24 || inner.right > outer.right - 24)) strip.scrollBy({ left: inner.left + inner.width / 2 - outer.left - outer.width / 2, behavior });
+  if (slides(overflowY, strip.scrollHeight, strip.clientHeight) && (inner.top < outer.top + 24 || inner.bottom > outer.bottom - 40)) strip.scrollBy({ top: inner.top + inner.height / 2 - outer.top - outer.height / 2, behavior });
 }
 
 type Props = ComponentProps<"div"> & { /** 同一个 id 的换页后接着流 */ id: string; /** 水的颜色 */ color?: string };

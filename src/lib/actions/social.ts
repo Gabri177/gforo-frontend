@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { callBackend } from "../api/backend";
 import type { People, Poll } from "../api/types";
+import { isReaction, type ReactionKind } from "../reactions";
 import { runAsUser, type ActionResult } from "./run";
 
 const INVALID: ActionResult<never> = { ok: false, code: 40018 };
@@ -16,8 +17,9 @@ const turn = async (path: string, on: boolean): Promise<ActionResult> => {
   return result;
 };
 
-export async function setFavorite(postId: number, on: boolean): Promise<ActionResult> {
-  return id.safeParse(postId).success ? turn(`/favorite/${postId}`, on === true) : INVALID;
+/** onlyAuthor：只想知道楼主的更新。 */
+export async function setFavorite(postId: number, on: boolean, onlyAuthor = false): Promise<ActionResult> {
+  return id.safeParse(postId).success ? turn(`/favorite/${postId}${on && onlyAuthor ? "?onlyAuthor=true" : ""}`, on === true) : INVALID;
 }
 
 export async function setFollow(userId: number, on: boolean): Promise<ActionResult> {
@@ -37,6 +39,16 @@ export async function listPeople(input: { userId: number; side: "following" | "f
   const { userId, side, page } = parsed.data;
   const result = await runAsUser((session) => callBackend<People>(`/follow/${userId}/${side}?currentPage=${page}&pageSize=${PEOPLE_PER_PAGE}`, { session }));
   return result.ok ? { ok: true, data: { users: result.data.users, more: page * PEOPLE_PER_PAGE < result.data.totalRows } } : result;
+}
+
+/** 换成这个表情，null 是收回。 */
+export async function setReaction(kind: "post" | "comment", targetId: number, face: ReactionKind | null): Promise<ActionResult> {
+  if (!id.safeParse(targetId).success || !["post", "comment"].includes(kind) || (face !== null && !isReaction(face))) return INVALID;
+  return runAsUser((session) => callBackend<null>(`/reaction/${kind}/${targetId}${face ? `/${face}` : ""}`, { method: face ? "PUT" : "DELETE", session }));
+}
+
+export async function setBoardFollow(boardId: number, on: boolean): Promise<ActionResult> {
+  return id.safeParse(boardId).success ? turn(`/board/follow/${boardId}`, on === true) : INVALID;
 }
 
 /** 投票或者改选。返回最新的票数。 */

@@ -49,9 +49,9 @@ async function BrickPanel() {
             {grants.map(({ id, people, amount, note, createTime, operator, user: to }) => (
               <li key={id} className="wash flex items-center gap-4 px-3 py-2.5 sm:px-4">
                 <div className="min-w-0 flex-1 leading-snug">
-                  <p className="truncate font-medium">{to ? displayName(to, t.thread.deletedUser) : t.admin.everyone(people)}</p>
+                  <p className="truncate font-medium">{to ? displayName(to, t) : t.admin.everyone(people)}</p>
                   <p className="text-sm text-muted wrap-anywhere">{note}</p>
-                  <p className="truncate text-[13px] text-muted">{operator && `${displayName(operator, t.thread.deletedUser)} · `}{timeAgo(createTime, lang, now)}</p>
+                  <p className="truncate text-[13px] text-muted">{operator && `${displayName(operator, t)} · `}{timeAgo(createTime, lang, now)}</p>
                 </div>
                 <p className={cn("shrink-0 font-bold tabular-nums", amount > 0 && "text-ok")}>{amount > 0 ? `+${amount}` : `−${-amount}`}</p>
               </li>

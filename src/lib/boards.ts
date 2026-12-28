@@ -37,3 +37,6 @@ export const BOARD_STATUS = { normal: 1, disabled: 2 };
 export const NO_ICON = "-";
 /** 数据库里板块名不能重复，也不分大小写。 */
 export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** 快闪板块到了时间就封存：还能看，不能再说话。 */
+export const isClosed = (board: { closeTime?: string | null } | undefined, now: number) => !!board?.closeTime && Date.parse(board.closeTime) <= now;

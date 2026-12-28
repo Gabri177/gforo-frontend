@@ -7,6 +7,7 @@ import { EFFECTS } from "../badges";
 import { TITLE_LIMITS as MAX, WEAR_NOTHING, type OwnTitle } from "../titles";
 import { hasText } from "../utils";
 import { imageSrc } from "./inputs";
+import { AUTO_KINDS } from "../i18n/features/badges";
 import { runAsUser, type ActionResult } from "./run";
 
 const INVALID: ActionResult<never> = { ok: false, code: 40018 };
@@ -32,11 +33,11 @@ const titleInput = z.object({
   id: id.optional(),
   name: z.string().trim().max(MAX.name).refine(hasText),
   description: z.string().trim().max(MAX.description),
-  /** 等级才有：要多少经验。修改时不填就是不变 */
+  /** 做到什么就自动得到。只有新建时能选，不填就是等级或者由管理员发 */
+  auto: z.enum(AUTO_KINDS).optional(),
+  /** 要多少：等级是经验，自动徽章是天数这些。修改时不填就是不变 */
   exp: z.number().int().min(1).max(MAX.exp).optional(),
   iconUrl: imageSrc(MAX.iconUrl),
-  /** 单个文件最大能传多少 MB，0 是不加 */
-  fileMb: z.number().int().min(0).max(MAX.fileMb),
   /** 空的就是按图案自动配 */
   effect: z.enum(["", ...EFFECTS]),
 });
@@ -44,8 +45,8 @@ const titleInput = z.object({
 export async function saveTitle(input: z.input<typeof titleInput>): Promise<ActionResult<number | null>> {
   const parsed = titleInput.safeParse(input);
   if (!parsed.success) return INVALID;
-  const { id: titleId, exp: conditionValue, ...rest } = parsed.data;
-  return titleId ? change("/title/update", "PUT", { id: titleId, conditionValue, ...rest }) : change("/title/add", "POST", { conditionValue, ...rest });
+  const { id: titleId, exp: conditionValue, auto: conditionType, ...rest } = parsed.data;
+  return titleId ? change("/title/update", "PUT", { id: titleId, conditionValue, ...rest }) : change("/title/add", "POST", { conditionValue, conditionType, ...rest });
 }
 
 /** 删完要离开这一页，所以不在这里刷新，不然会先闪一下“页面不存在”。 */

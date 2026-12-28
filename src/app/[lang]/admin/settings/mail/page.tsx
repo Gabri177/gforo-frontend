@@ -1,8 +1,7 @@
 import { MailCheck } from "lucide-react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Await } from "@/components/ui/await";
-import { getCurrentUser, getMailSettings, requestTime } from "@/lib/api/queries";
+import { getCurrentUser, getMailSettings, requestTime, toLogin } from "@/lib/api/queries";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { PageTitle } from "@/components/ui/page-title";
 import { can } from "@/lib/permissions";
@@ -27,7 +26,7 @@ export default async function MailSettingsPage() {
 
 async function MailSettingsPanel() {
   const [t, lang, user] = await Promise.all([getDictionary(), getLang(), getCurrentUser()]);
-  if (!user) redirect("/login?next=/admin/settings/mail");
+  if (!user) return toLogin("/admin/settings/mail");
   if (!can(user, "system:mail:any")) return <p className="panel p-6 font-semibold">{t.mail.forbidden}</p>;
   const [settings, now] = await Promise.all([getMailSettings(), requestTime()]);
   const source = { database: t.mail.sourceDatabase, file: t.mail.sourceFile, none: t.mail.sourceNone }[settings.source];

@@ -1,0 +1,152 @@
+/* 小镇页：镇子、画布、明信片。颜色和房子在 art.css。 */
+.town {
+  position: relative; isolation: isolate; overflow: clip; height: 520px; color: var(--word);
+  background: linear-gradient(var(--up), var(--down) 78%); --shrink: 1;
+  clip-path: shape(from 0 34px, curve to 46px 7px with 1px 12px / 16px 8px, curve to 52% 5px with 22% 4px / 36% 15px, curve to calc(100% - 38px) 2px with 70% -6px / 84% 11px, curve to 100% 42px with calc(100% - 10px) 1px / 100% 14px,
+    curve to calc(100% - 3px) calc(100% - 48px) with calc(100% + 0px) 40% / calc(100% - 7px) 66%, curve to calc(100% - 52px) calc(100% - 4px) with 100% calc(100% - 12px) / calc(100% - 20px) calc(100% - 5px), curve to 40% calc(100% - 7px) with 78% calc(100% - 1px) / 58% calc(100% - 15px), curve to 34px 100% with 24% calc(100% + 2px) / 12% calc(100% - 3px), curve to 2px calc(100% - 40px) with 9px 100% / 0 calc(100% - 14px), curve to 0 34px with 6px 62% / 2px 30%);
+}
+@supports not (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) { .town { border-radius: 52px 40px 58px 36px / 40px 48px 44px 52px; } }
+@media (width < 48rem) { .town { height: 470px; margin-inline: -0.75rem; --shrink: 0.82; } }
+.town > * { position: absolute; }
+
+.town-sky { inset: 0; z-index: -1; pointer-events: none; }
+.town-sky > * { position: absolute; }
+.town-stars { inset: 0 0 auto; width: 100%; height: 300px; fill: #fff8dd; opacity: 0; transition: opacity 1.2s; }
+:is([data-hour="night"], [data-sky="METEOR"]) .town-stars { opacity: 0.9; }
+:is([data-sky="RAIN"], [data-sky="FOG"]) .town-stars { opacity: 0.12; }
+.town-sun, .town-moon { width: 150px; right: 9%; top: 26px; transition: translate 1.4s var(--flow), opacity 0.8s; }
+.town-sun { fill: #ffd84d; opacity: var(--shine, 1); } .town-sun .glow { fill: #ffe9a0; opacity: 0.45; transform-origin: 50px 50px; animation: town-breathe 7s ease-in-out infinite alternate; }
+.town-moon { fill: #fff2c4; opacity: 0; translate: 0 60px; } .town-moon .glow { fill: #fff2c4; opacity: 0.1; }
+[data-hour="night"] .town-moon { opacity: var(--shine, 1); translate: 0 0; } [data-hour="night"] .town-sun { opacity: 0; translate: 0 180px; }
+:is([data-hour="dusk"], [data-hour="dawn"]) .town-sun { translate: 0 118px; fill: #ff9a62; }
+html:not([data-hour="night"]) [data-sky="METEOR"] .town-sun { translate: 0 140px; fill: #ffb27a; }
+:is([data-sky="RAIN"], [data-sky="FOG"]) { --shine: 0.22; }
+.town-ridge { left: 0; bottom: 84px; width: 2400px; height: 215px; fill: var(--far); transition: fill 1.2s; }
+.town-cloud { fill: var(--cloud); animation: town-drift linear infinite alternate; transition: fill 1.2s; }
+:is([data-sky="SUNNY"], [data-sky="METEOR"]) .town-cloud:nth-of-type(even) { display: none; }
+[data-sky="BREEZE"] .town-cloud { animation-duration: 34s !important; }
+.town-fog { inset: 0; opacity: 0; transition: opacity 1.4s; }
+[data-sky="FOG"] .town-fog { opacity: 1; }
+.town-fog i { position: absolute; left: -20%; width: 140%; height: 130px; background: radial-gradient(closest-side, color-mix(in srgb, var(--down) 88%, transparent), transparent); animation: town-drift 26s ease-in-out infinite alternate; }
+.town-fog i:nth-child(1) { top: 150px; } .town-fog i:nth-child(2) { top: 230px; animation-duration: 38s; animation-direction: alternate-reverse; } .town-fog i:nth-child(3) { top: 300px; animation-duration: 31s; }
+.town-weather { inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* 雾也要飘到房子前面来 */
+[data-sky="FOG"] .town-weather { background: linear-gradient(transparent 20%, color-mix(in srgb, var(--down) 58%, transparent) 62%, color-mix(in srgb, var(--down) 18%, transparent)); }
+
+.town-scroll { inset: 0; overflow: auto hidden; overscroll-behavior-x: contain; cursor: grab; }
+.town-scroll[data-held] { cursor: grabbing; user-select: none; }
+.town-world { position: absolute; bottom: 0; left: 0; height: 460px; zoom: var(--shrink); }
+.town-ground { position: absolute; inset: 0 auto 0 0; }
+.town-ground path { transition: fill 1.2s; }
+.g-water { fill: var(--water); } .g-glint { fill: none; stroke: var(--glint); stroke-width: 2; stroke-linecap: round; }
+
+/* 房子。--c 是板块自己的颜色，白天掺白，晚上掺夜色 */
+.town-house { position: absolute; display: block; text-align: center; -webkit-touch-callout: none; outline: none; }
+.town-house[data-row="front"] { z-index: 1; }
+.town-house:is(:hover, :focus-visible) { z-index: 2; }
+.town-house > svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; transform-origin: 50% 100%; transition: scale 0.6s var(--spring); }
+@media (hover: hover) { .town-house:hover > svg { scale: 1.05; } }
+.town-house:focus-visible > svg { scale: 1.07; }
+:is(.town-house, .town-lot) :is(.a, .b, .c, .d, .e, .t, .t2, .f1, .f2, .p, .w0, .w1) { transition: fill 1.2s; }
+/* 名字：后排的插在房顶上，前排的立在水边 */
+.town-name { position: absolute; left: 50%; bottom: calc(100% - 34px); translate: -50% 0; max-width: calc(100% + 26px); padding: 2px 10px 3px; font-size: 13px; line-height: 1.35; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); background: color-mix(in srgb, var(--surface) 88%, transparent); transition: background-color 0.2s, color 0.2s; }
+[data-building] > .town-name { bottom: calc(100% - 2px); }
+[data-row="front"] > .town-name, .town-lot > .town-name { bottom: -17px; }
+/* 前排的名字都在同一条线上，挤到隔壁去就叠在一起了 */
+[data-row="front"] > .town-name { max-width: calc(100% - 12px); }
+:is([data-look="lot"], [data-look="wood"], [data-look="tent"]):not([data-row="front"]) > .town-name { bottom: calc(100% - 38px); }
+:is(.town-house, .town-lot):is(:hover, :focus-visible) > .town-name { background: var(--ink); color: var(--bg); max-width: none; }
+.town-lot { position: absolute; width: 140px; text-align: center; outline: none; }
+.town-lot-art { width: 140px; transform-origin: 50% 100%; transition: scale 0.6s var(--spring); }
+.town-lot:is(:hover, :focus-visible) .town-lot-art { scale: 1.06; }
+
+.town-story { inset: 26px 28px auto; pointer-events: none; }
+.town-story h1 { font-family: var(--font-display); font-size: 2.6rem; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+.town-air { text-wrap: pretty; display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 1.05rem; line-height: 1.4; }
+.town-hot { display: inline-flex; align-items: center; gap: 2px; max-width: min(100%, 30rem); margin: 5px 0 0 -8px; padding: 4px 8px; font-size: 0.95rem; font-weight: 600; pointer-events: auto; transition: background-color 0.2s; }
+.town-hot > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.town-hot:hover { background: color-mix(in srgb, var(--word) 12%, transparent); }
+@media (width < 48rem) { .town-hot { margin-top: 9px; } .town-story { inset: 22px 20px auto; } .town-sun, .town-moon { width: 88px; right: 8px; top: -6px; } .town-air { padding-right: 78px; } .town-story h1 { font-size: 2.1rem; } .town-air { font-size: 1rem; align-items: flex-start; } }
+.town-step { top: 52%; z-index: 3; display: grid; place-items: center; width: 46px; height: 46px; color: var(--ink); background: color-mix(in srgb, var(--surface) 90%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.25s, scale 0.4s var(--spring); }
+.town-step[data-on] { opacity: 1; pointer-events: auto; }
+.town-step:hover { scale: 1.1; } .town-step:active { scale: 0.92; }
+@media (hover: none), (width < 48rem) { .town-step { display: none; } }
+
+/* 卡片里的楼 */
+.town-floors { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; width: 84px; min-height: 96px; flex-shrink: 0; }
+.town-floors i { height: 12px; background: color-mix(in oklab, var(--c), var(--surface) 24%); border-radius: 7px 5px 8px 4px / 6px 7px 5px 8px; animation: town-floor 0.5s var(--spring) both; }
+.town-floors i:nth-child(odd) { background: color-mix(in oklab, var(--c), var(--surface) 42%); }
+.town-floors i[data-next] { width: 78%; background: linear-gradient(90deg, var(--signal) calc(var(--level) * 100%), color-mix(in srgb, var(--signal) 20%, var(--surface)) 0); }
+.settle-in { animation: town-floor 0.5s var(--spring) both; }
+
+@keyframes town-breathe { to { transform: scale(1.12); } }
+@keyframes town-floor { from { opacity: 0; translate: 0 -14px; scale: 1.1 0.7; } }
+
+/* —— 大家的画布 —— */
+.canvas-section { display: grid; gap: 1rem; padding: 1.25rem; }
+.canvas-frame { position: relative; align-self: start; padding: 9px; background: color-mix(in srgb, #c99a62 46%, var(--surface)); border-radius: 21px 14px 24px 12px / 15px 23px 13px 22px; }
+.canvas-paper { display: block; width: 100%; aspect-ratio: 1; border-radius: 9px 6px 10px 5px / 7px 10px 6px 9px; background: #fbfaf5; cursor: crosshair; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; outline-offset: 3px; }
+.canvas-paper:is([data-zoomed], [data-wiping]) { touch-action: none; }
+[data-theme="dark"] .canvas-colours { --ring: var(--muted); }
+[data-theme="dark"] .canvas-paper { filter: brightness(0.92); }
+.canvas-row { display: flex; align-items: center; gap: 8px; }
+.canvas-tool { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; background: var(--raised); animation: dip-pop 0.5s var(--spring) backwards; transition: background-color 0.2s, scale 0.45s var(--spring), border-radius 0.7s var(--flow); }
+.canvas-tool:hover { scale: 1.1; background: color-mix(in srgb, var(--signal) 45%, var(--raised)); } .canvas-tool:active { scale: 0.88; }
+.canvas-lost { position: absolute; left: 19px; top: 19px; display: flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 0.875rem; color: var(--bg); background: var(--ink); }
+.canvas-side { display: flex; flex-direction: column; min-width: 0; }
+.canvas-aim { display: flex; flex: 1; align-items: center; min-width: 0; min-height: 48px; padding: 8px 16px; background: var(--raised); }
+.canvas-aim > p { min-width: 0; max-width: 100%; }
+.canvas-colours { --ring: var(--rule); display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.canvas-colour { position: relative; display: block; aspect-ratio: 1; background: color-mix(in srgb, var(--ink-drop) 34%, var(--ring)); transition: scale 0.45s var(--spring), translate 0.45s var(--spring), border-radius 0.7s var(--flow); }
+.canvas-colour > i { position: absolute; inset: 0; overflow: hidden; scale: 0.84; border-radius: inherit; clip-path: inherit; animation: dip-pop 0.5s var(--spring) backwards; }
+.canvas-colour > i::before { content: ""; position: absolute; inset: 0; background: var(--ink-drop); }
+.canvas-colour > i[data-filling] { animation: none; }
+.canvas-colour > i[data-filling]::before { animation: dip-fill linear both; animation-duration: inherit; animation-delay: inherit; }
+.canvas-colour[aria-disabled] { cursor: default; }
+.canvas-colour:not([aria-disabled]):is(:hover, :focus-visible) { scale: 1.16; translate: 0 -3px; z-index: 1; }
+.canvas-colour:not([aria-disabled]):active { scale: 0.88 0.8; }
+.canvas-refill { display: flex; align-items: center; min-height: 2rem; margin-top: 8px; font-size: 0.95rem; font-weight: 600; }
+.canvas-drop { position: fixed; z-index: 60; width: 24px; height: 24px; margin: -12px; border-radius: 58% 42% 52% 48% / 44% 58% 42% 56%; pointer-events: none; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.7); }
+/* 一般马上就问到了，等久一点才说正在找 */
+.canvas-late { animation: canvas-late 0.2s 0.45s backwards; }
+@keyframes canvas-late { from { opacity: 0; } }
+@keyframes dip-pop { from { scale: 0.2; } }
+@keyframes dip-fill { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .canvas-colour > i[data-filling] { opacity: 0.35; } }
+@media (width >= 60rem) {
+  .canvas-section { grid-template: "frame head" auto "frame side" 1fr / minmax(0, 37rem) minmax(0, 1fr); column-gap: 2rem; padding: 1.75rem; }
+  .canvas-frame { grid-area: frame; } .canvas-head { grid-area: head; } .canvas-side { grid-area: side; }
+}
+
+.gallery-wall { margin-top: auto; padding-top: 1.25rem; }
+.gallery { display: flex; gap: 16px; margin: 6px -8px 0; overflow-x: auto; padding: 8px 8px 0; }
+.gallery > li { flex: 0 0 116px; }
+.gallery-frame { display: block; width: 100%; padding: 7px; background: color-mix(in srgb, #8a5a34 62%, var(--surface)); border-radius: 15px 9px 17px 8px / 10px 16px 9px 15px; transition: rotate 0.6s var(--spring), scale 0.6s var(--spring); }
+.gallery-frame[data-shape="1"] { background: color-mix(in srgb, #3a8c35 50%, var(--surface)); border-radius: 9px 16px 8px 14px / 15px 9px 16px 10px; } .gallery-frame[data-shape="2"] { background: color-mix(in srgb, #2f66f0 46%, var(--surface)); border-radius: 13px 8px 11px 17px / 9px 14px 16px 8px; }
+button.gallery-frame:is(:hover, :focus-visible) { rotate: -2deg; scale: 1.05; }
+.gallery-frame img { display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; background: #fbfaf5; border-radius: 5px; }
+.gallery-frame.large { padding: 12px; border-radius: 26px 17px 29px 15px / 18px 27px 16px 25px; }
+
+/* —— 那年今日：一叠寄回来的明信片 —— */
+.postcards { display: grid; grid-auto-flow: column; grid-auto-columns: min(74vw, 280px); gap: 6px; margin-inline: -0.75rem; padding: 18px 1.25rem 22px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1.25rem; }
+.postcards > li { min-width: 0; scroll-snap-align: center; rotate: -1.6deg; } .postcards > li:nth-child(even) { rotate: 1.9deg; translate: 0 5px; } .postcards > li:nth-child(3n) { rotate: 0.7deg; translate: 0 -4px; }
+.postcard { display: flex; flex-direction: column; height: 100%; padding: 10px 10px 14px; background: var(--surface); border-radius: 15px 10px 18px 9px / 11px 17px 9px 15px; box-shadow: 0 1px 2px rgb(25 26 23 / 0.1), 0 8px 22px -12px rgb(25 26 23 / 0.35); transition: rotate 0.6s var(--spring), translate 0.6s var(--spring), box-shadow 0.3s; }
+.postcard[data-shape="1"] { border-radius: 9px 17px 11px 16px / 16px 9px 14px 10px; } .postcard[data-shape="2"] { border-radius: 17px 11px 9px 14px / 9px 15px 17px 11px; }
+.postcard:is(:hover, :focus-visible) { rotate: 1.4deg; translate: 0 -7px; box-shadow: 0 2px 4px rgb(25 26 23 / 0.1), 0 20px 34px -16px rgb(25 26 23 / 0.45); }
+[data-theme="dark"] .postcard { background: var(--raised); }
+.postcard-front { position: relative; display: block; height: 148px; overflow: hidden; border-radius: 8px 6px 10px 5px / 6px 9px 5px 9px; background: color-mix(in srgb, var(--c) 17%, var(--surface)); }
+.postcard-front > img { width: 100%; height: 100%; object-fit: cover; transition: scale 0.9s var(--flow); } .postcard:hover .postcard-front > img { scale: 1.05; }
+.postcard-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 58px 13px 0; font-size: 0.95rem; line-height: 1.55; font-weight: 600; color: color-mix(in srgb, var(--c) 58%, var(--ink)); overflow-wrap: anywhere; }
+.postcard-stamp { position: absolute; right: 9px; top: 8px; width: 39px; padding: 5px; rotate: 4deg; color: var(--c); background: #fffdf5; --hole: radial-gradient(circle at 3px 3px, transparent 1.6px, #000 2px) -3px -3px / 6px 6px, linear-gradient(#000 0 0) 50% / calc(100% - 7px) calc(100% - 7px) no-repeat; -webkit-mask: var(--hole); mask: var(--hole); }
+.postcard-stamp svg { display: block; width: 100%; background: color-mix(in srgb, var(--c) 16%, #fff); }
+/* 邮戳：盖在邮票边上，写着几年前 */
+.postcard-mark { position: absolute; left: 11px; top: 11px; padding: 3px 11px 4px; font-size: 0.84rem; line-height: 1.35; color: #fff; background: color-mix(in srgb, var(--c), #191a17 18%); border-radius: 13px 9px 14px 8px / 9px 14px 8px 13px; }
+.postcard-mark::after { content: ""; position: absolute; left: calc(100% + 5px); top: 5px; width: 46px; height: 17px; opacity: 0.5; background: repeating-linear-gradient(var(--c) 0 1.6px, transparent 1.6px 5px); -webkit-mask: radial-gradient(circle at 0 50%, #000 60%, transparent 100%); mask: radial-gradient(circle at 0 50%, #000 60%, transparent 100%); }
+.postcard-back { display: block; margin-top: auto; padding: 11px 5px 0; }
+@media (width >= 48rem) { .postcards { grid: auto / repeat(var(--across), minmax(0, 19rem)); gap: 16px 12px; margin-inline: 0; padding: 18px 6px 12px; overflow: visible; } }
+@media (48rem <= width < 60rem) { .postcards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* 水上的小船，慢慢开过去 */
+.town-boat { position: absolute; left: 0; bottom: 14px; z-index: 2; width: 46px; pointer-events: none; animation: town-sail 90s linear infinite; }
+.town-boat > svg { display: block; width: 100%; overflow: visible; transform-origin: 50% 90%; animation: town-sway 3.4s ease-in-out infinite alternate; }
+@keyframes town-sail { from { transform: translateX(120px); } 49% { transform: translateX(980px) scaleX(1); } 51% { transform: translateX(980px) scaleX(-1); } 99% { transform: translateX(120px) scaleX(-1); } to { transform: translateX(120px) scaleX(1); } }

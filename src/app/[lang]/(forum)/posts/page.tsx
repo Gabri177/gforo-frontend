@@ -1,12 +1,13 @@
 import { Newspaper } from "lucide-react";
 import type { Metadata } from "next";
-import { Feed, FeedSkeleton, FeedTabs } from "@/components/post/feed";
+import { Feed, FeedSkeleton, FeedTabs, FollowingChoice } from "@/components/post/feed";
 import { Columns } from "@/components/shell/columns";
 import { Await } from "@/components/ui/await";
 import { PageTitle } from "@/components/ui/page-title";
 import { getBlockedIds, getCurrentUser, getFeed } from "@/lib/api/queries";
-import { feedHref, feedOrder } from "@/lib/feed";
-import { getDictionary } from "@/lib/i18n/server";
+import { feedHref, feedOrder, isFollowing } from "@/lib/feed";
+import { friendsWords } from "@/lib/i18n/features/friends";
+import { getDictionary, getLang } from "@/lib/i18n/server";
 import { pageNumber } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,7 +27,7 @@ export default async function PostsPage({ searchParams }: PageProps<"/[lang]/pos
 }
 
 async function AllPosts({ searchParams }: Pick<PageProps<"/[lang]/posts">, "searchParams">) {
-  const [query, t, user] = await Promise.all([searchParams, getDictionary(), getCurrentUser()]);
+  const [query, t, lang, user] = await Promise.all([searchParams, getDictionary(), getLang(), getCurrentUser()]);
   const order = feedOrder(query.sort, !!user);
   const page = pageNumber(query.page);
   const data = await getFeed(page, order);
@@ -34,7 +35,8 @@ async function AllPosts({ searchParams }: Pick<PageProps<"/[lang]/posts">, "sear
   return (
     <div className="space-y-4">
       <FeedTabs base="/posts" order={order} signedIn={!!user} t={t} />
-      <Feed data={data} page={page} href={href} showBoard empty={order === "following" ? { text: t.feed.followingEmpty, href: null } : { href: "/new" }} live={order === "latest" ? { board: null, me: user?.id ?? null, hidden: [...(await getBlockedIds())] } : undefined} />
+      {isFollowing(order) && <FollowingChoice base="/posts" order={order} lang={lang} />}
+      <Feed data={data} page={page} href={href} showBoard empty={order === "friends" ? { text: friendsWords[lang].friendsEmpty, href: null } : order === "following" ? { text: t.feed.followingEmpty, href: null } : { href: "/new" }} live={order === "latest" ? { board: null, me: user?.id ?? null, hidden: [...(await getBlockedIds())] } : undefined} />
     </div>
   );
 }

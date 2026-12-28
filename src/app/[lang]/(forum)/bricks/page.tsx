@@ -1,4 +1,4 @@
-import { Award, Check, Gift, Hammer, Heart, History, LayoutGrid, MessageCircle, PencilLine, RotateCcw, Sparkles, Sprout, Sun, type LucideIcon } from "lucide-react";
+import { Award, Check, Gem, Gift, Hammer, HandCoins, Heart, History, LayoutGrid, MessageCircle, PencilLine, RotateCcw, Sparkles, Sprout, Sun, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,10 +14,12 @@ import { Mark } from "@/components/ui/mark";
 import { PageTitle } from "@/components/ui/page-title";
 import { UserName } from "@/components/ui/user-name";
 import { getBrickLogs, getMyBricks } from "@/lib/api/bricks";
-import { getCurrentUser, PAGE_SIZE, requestTime } from "@/lib/api/queries";
+import { getTreasuresToday } from "@/lib/api/extras";
+import { getCurrentUser, PAGE_SIZE, requestTime, toLogin } from "@/lib/api/queries";
 import { displayName } from "@/lib/api/types";
 import type { BrickLog, BrickReason } from "@/lib/bricks";
 import type { Dictionary, Lang } from "@/lib/i18n/dictionaries";
+import { eggsWords } from "@/lib/i18n/features/eggs";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { cn, pageNumber, timeAgo } from "@/lib/utils";
 
@@ -36,17 +38,17 @@ export default async function BricksPage({ searchParams }: PageProps<"/[lang]/br
 }
 
 const ICONS: Record<BrickReason, LucideIcon> = {
-  WELCOME: Sparkles, CHECK_IN: Sun, POST: PencilLine, REPLY: MessageCircle, LIKED: Heart, UNDO: RotateCcw, GRANT: Award, TIP_OUT: Gift, TIP_IN: Gift, BACK: LayoutGrid, REFUND: RotateCcw,
+  WELCOME: Sparkles, CHECK_IN: Sun, POST: PencilLine, REPLY: MessageCircle, LIKED: Heart, UNDO: RotateCcw, RESTORED: RotateCcw, GRANT: Award, TIP_OUT: Gift, TIP_IN: Gift, BACK: LayoutGrid, REFUND: RotateCcw, BOUNTY: HandCoins, BOUNTY_WON: HandCoins, BOUNTY_BACK: RotateCcw, TREASURE: Gem,
 };
 
 /** 同一类的事用同一种颜色，扫一眼就能分出来 */
-const TONES: Record<BrickReason, number | undefined> = { WELCOME: undefined, CHECK_IN: undefined, POST: 3, REPLY: 7, LIKED: 4, UNDO: 8, GRANT: 2, TIP_OUT: 6, TIP_IN: 6, BACK: 1, REFUND: 1 };
+const TONES: Record<BrickReason, number | undefined> = { WELCOME: undefined, CHECK_IN: undefined, POST: 3, REPLY: 7, LIKED: 4, UNDO: 8, RESTORED: 5, GRANT: 2, TIP_OUT: 6, TIP_IN: 6, BACK: 1, REFUND: 1, BOUNTY: 2, BOUNTY_WON: 2, BOUNTY_BACK: 2, TREASURE: 2 };
 
 async function Bricks({ searchParams }: Pick<PageProps<"/[lang]/bricks">, "searchParams">) {
   const [query, user, t, lang, now] = await Promise.all([searchParams, getCurrentUser(), getDictionary(), getLang(), requestTime()]);
-  if (!user) redirect("/login?next=/bricks");
+  if (!user) return toLogin("/bricks");
   const page = pageNumber(query.page);
-  const [mine, { logs, totalRows }] = await Promise.all([getMyBricks(), getBrickLogs(page)]);
+  const [mine, { logs, totalRows }, gold] = await Promise.all([getMyBricks(), getBrickLogs(page), getTreasuresToday()]);
   const last = Math.max(1, Math.ceil(totalRows / PAGE_SIZE));
   const href = (n: number) => (n > 1 ? `/bricks?page=${n}` : "/bricks");
   if (page > last) redirect(href(last));
@@ -76,6 +78,12 @@ async function Bricks({ searchParams }: Pick<PageProps<"/[lang]/bricks">, "searc
                   </li>
                 );
               })}
+              {gold.hidden > 0 && (
+                <li className="flex items-center gap-3">
+                  <Mark icon={Gem} tone={2} className="size-9" />
+                  <span className="min-w-0 flex-1 font-medium">{eggsWords[lang].treasure} <span className="font-normal text-muted">{eggsWords[lang].leftMine(gold.left)}</span></span>
+                </li>
+              )}
             </ul>
           </section>
         </>
@@ -92,12 +100,12 @@ async function Bricks({ searchParams }: Pick<PageProps<"/[lang]/bricks">, "searc
 function LogRow({ log, t, lang, now }: { log: BrickLog; t: Dictionary; lang: Lang; now: number }) {
   const { reason, refId, note, other, amount, createTime, balanceAfter } = log;
   const Icon = ICONS[reason];
-  const about = reason === "BACK" || reason === "REFUND" ? "/proposals" : ["POST", "REPLY", "LIKED", "TIP_IN", "TIP_OUT"].includes(reason) && refId ? `/post/${refId}` : null;
+  const about = reason === "BACK" || reason === "REFUND" ? "/proposals" : ["POST", "REPLY", "LIKED", "TIP_IN", "TIP_OUT", "BOUNTY", "BOUNTY_WON", "BOUNTY_BACK", "TREASURE"].includes(reason) && refId ? `/post/${refId}` : null;
   return (
     <li className="flex items-center gap-3.5 px-3 py-2.5">
       <Mark icon={Icon} tone={TONES[reason]} />
       <div className="min-w-0 flex-1 leading-snug">
-        <p className="flex min-w-0 gap-1.5 font-medium"><span className="shrink-0">{t.bricks.reasons[reason]}</span>{other && <UserName className="font-normal text-muted">{displayName(other, t.thread.deletedUser)}</UserName>}</p>
+        <p className="flex min-w-0 gap-1.5 font-medium"><span className="shrink-0">{t.bricks.reasons[reason]}</span>{other && <UserName className="font-normal text-muted">{displayName(other, t)}</UserName>}</p>
         <p className="flex min-w-0 gap-2 text-[13px] text-muted">
           <time dateTime={createTime} className="shrink-0">{timeAgo(createTime, lang, now)}</time>
           {note && (about ? <Link href={about} className="truncate hover:text-ink hover:underline">{note}</Link> : <span className="line-clamp-2 wrap-anywhere">{note}</span>)}

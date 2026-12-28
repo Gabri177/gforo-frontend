@@ -9,6 +9,7 @@ import type { Topic } from "@/lib/api/types";
 import type { Dictionary, Lang } from "@/lib/i18n/dictionaries";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { topicHref } from "@/lib/topics";
+import { TopicFollow } from "./topic-follow";
 import { cn, compactNumber } from "@/lib/utils";
 
 const TONE = 6;
@@ -50,7 +51,7 @@ export async function HotTopics() {
 }
 
 /** 一个话题的开头：有多少内容，和“我也来说说”。 */
-export function TopicHead({ topic, t }: { topic: Topic; t: Dictionary }) {
+export function TopicHead({ topic, following, loginHref, t }: { topic: Topic; following: boolean; loginHref: string | null; t: Dictionary }) {
   return (
     <section aria-label={`#${topic.name}`} className="panel flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5">
       <Mark icon={Hash} tone={TONE} className="size-12" />
@@ -58,7 +59,7 @@ export function TopicHead({ topic, t }: { topic: Topic; t: Dictionary }) {
         <h2 className="text-xl leading-snug font-bold wrap-anywhere">{topic.name}</h2>
         <p role="status" className="text-sm text-muted tabular-nums">{t.topic.count(topic.posts, topic.replies)}</p>
       </div>
-      <ReadyLink href={`/new?${new URLSearchParams({ topic: topic.name })}`} className={buttonStyles({ variant: "signal" })}><PencilLine className="size-[18px]" aria-hidden />{t.topic.join}</ReadyLink>
+      <div className="flex flex-wrap gap-2"><TopicFollow name={topic.name} following={following} loginHref={loginHref} /><ReadyLink href={`/new?${new URLSearchParams({ topic: topic.name })}`} className={buttonStyles({ variant: "signal" })}><PencilLine className="size-[18px]" aria-hidden />{t.topic.join}</ReadyLink></div>
     </section>
   );
 }

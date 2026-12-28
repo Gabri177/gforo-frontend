@@ -12,7 +12,10 @@ import { useUnread } from "@/components/shell/unread";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { OnlineDot } from "@/components/friends/online-dot";
+import type { Face } from "@/components/friends/merge";
 import { UserName } from "@/components/ui/user-name";
+import { ViaTag } from "@/components/ui/via-tag";
 import { BlockDialog, UnblockButton } from "@/components/user/block";
 import { useAboveKeyboard } from "@/components/use-above-keyboard";
 import { useActionError } from "@/components/use-action-error";
@@ -20,14 +23,16 @@ import { useLeaveWarning } from "@/components/use-leave-warning";
 import { useSubmit } from "@/components/use-submit";
 import { deleteChat, sendMessage } from "@/lib/actions/chat";
 import { attempt } from "@/lib/attempt";
-import { BLOCKED_BY_ME, BLOCKED_BY_THEM, CHAT_LIMITED, MESSAGE_MAX, TOO_MANY, type ChatUpdate, type Message } from "@/lib/chat";
+import { BLOCKED_BY_ME, BLOCKED_BY_THEM, CHAT_LIMITED, FRIENDS_ONLY, MESSAGE_MAX, MUTED, TOO_MANY, type ChatUpdate, type Message } from "@/lib/chat";
 import { canSaveDrafts, draftKey, useDraft } from "@/lib/drafts";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useLang } from "@/lib/i18n/client";
 import { errorText } from "@/lib/i18n/dictionaries";
+import { friendsWords } from "@/lib/i18n/features/friends";
 import { play } from "@/lib/motion";
 import { copyText } from "@/lib/share";
 import { cn, hasText } from "@/lib/utils";
 import { ChatTime } from "./chat-time";
+import { FriendsGate } from "./friends-gate";
 import { MessageText } from "./message-text";
 
 const POLL_MS = 4000;
@@ -42,8 +47,9 @@ type Person = { id: number; name: string; avatar: string | null; gone: boolean }
 /** 还没确认发出去的消息。 */
 type Outgoing = { key: number; text: string; state: "sending" | "refused"; /** 为什么没发出去 */ reason?: string };
 
-export function Conversation({ me, person, blocked, initial }: { /** 自己的编号 */ me: number; person: Person; /** 我拉黑了对方 */ blocked: boolean; initial: ChatUpdate }) {
+export function Conversation({ me, myFace, friend, gate, online, person, blocked, muted, initial }: { /** 自己的编号 */ me: number; myFace: Face; /** 互相关注，不用等对方先回话 */ friend: boolean; /** 对方只收好友的私信，我还不是：差哪一步 */ gate: { following: boolean; followsMe: boolean } | null; /** 好友在线 */ online: boolean; person: Person; /** 我拉黑了对方 */ blocked: boolean; /** 自己被禁言了，写着还要多久 */ muted: string | null; initial: ChatUpdate }) {
   const t = useDictionary();
+  const w = friendsWords[useLang()];
   const router = useRouter();
   const showError = useActionError();
   const { reload } = useUnread();
@@ -62,7 +68,7 @@ export function Conversation({ me, person, blocked, initial }: { /** 自己的�
   const [loadingEarlier, loadEarlier] = useSubmit();
   const scroller = useRef<HTMLDivElement>(null);
   // 发送和定时查询都是异步的，要拿到当时最新的值，而不是开始时的
-  const live = useRef({ chat: initial.chat, last: initial.messages.at(-1)?.id ?? 0, sending: 0, talkedAt: 0 });
+  const live = useRef({ chat: initial.chat, last: initial.messages.at(-1)?.id ?? 0, sending: 0, talkedAt: 0, stuck: false });
   const queue = useRef(Promise.resolve());
 
   const forget = useCallback(() => {
@@ -151,10 +157,12 @@ export function Conversation({ me, person, blocked, initial }: { /** 自己的�
         return;
       }
       // 这几种不是出错，在那条消息下面说清楚就行
-      const reasons: Record<number, string> = { [CHAT_LIMITED]: t.chat.limited, [TOO_MANY]: errorText(t, result.code, result.detail), [BLOCKED_BY_THEM]: t.chat.blockedByThem, [BLOCKED_BY_ME]: t.chat.blockedByMe };
+      const reasons: Record<number, string> = { [CHAT_LIMITED]: t.chat.limited, [TOO_MANY]: errorText(t, result.code, result.detail), [MUTED]: errorText(t, result.code, result.detail), [BLOCKED_BY_THEM]: t.chat.blockedByThem, [FRIENDS_ONLY]: w.closed(person.name), [BLOCKED_BY_ME]: t.chat.blockedByMe };
       const reason = reasons[result.code];
       setOutbox((current) => current.map((item) => (item.key === key ? { ...item, state: "refused", reason: reason ?? t.chat.failed } : item)));
       if (!reason) showError(result);
+      // 对方刚改成只收好友的，写字的地方换成说明
+      if (result.code === FRIENDS_ONLY) router.refresh();
     });
   };
 
@@ -165,7 +173,10 @@ export function Conversation({ me, person, blocked, initial }: { /** 自己的�
       const page = (await response.json()) as ChatUpdate;
       setMessages((current) => [...page.messages.filter((message) => message.id < current[0]?.id), ...current]);
       setMore(page.more);
+      live.current.stuck = false;
     } catch {
+      // 没拿到就不再自己去拿，等人点按钮，不然每滑一下都弹一次
+      live.current.stuck = true;
       toast.error(t.errors.generic);
     }
   });
@@ -181,7 +192,7 @@ export function Conversation({ me, person, blocked, initial }: { /** 自己的�
     router.refresh();
   });
 
-  const name = <><Avatar src={person.avatar} name={person.name} className="size-9" /><UserName className="text-lg font-bold">{person.name}</UserName></>;
+  const name = <><span className="relative shrink-0"><Avatar src={person.avatar} name={person.name} className="size-9" />{online && <OnlineDot label={w.online} className="-right-0.5 -bottom-0.5 size-3" />}</span><UserName className="text-lg font-bold">{person.name}</UserName></>;
   return (
     <section aria-label={person.name} className="relative isolate flex h-[calc(100dvh-3.75rem)] flex-col max-md:-mx-3 max-md:bg-surface max-md:-mt-3 max-md:-mb-24 max-md:sm:-mx-4 md:max-lg:-mb-6 md:max-lg:h-[calc(100dvh-6.5rem)] lg:h-full">
       <div aria-hidden className="panel absolute inset-0 -z-1 max-md:hidden" />
@@ -206,13 +217,17 @@ export function Conversation({ me, person, blocked, initial }: { /** 自己的�
 
       <div className="relative min-h-0 flex-1">
         {/* 反向排列，这样一打开就停在最新的消息，往上加载更早的也不会跳动 */}
-        <div ref={scroller} tabIndex={0} role="log" aria-label={person.name} onScroll={() => { if (fresh && (scroller.current?.scrollTop ?? 0) > -40) setFresh(false); }}
+        <div ref={scroller} tabIndex={0} role="log" aria-label={person.name} onScroll={({ currentTarget: box }) => {
+          if (fresh && box.scrollTop > -40) setFresh(false);
+          // 快翻到头时先把更早的拿来，不用停下来点
+          if (more && !loadingEarlier && !live.current.stuck && box.scrollHeight - box.clientHeight + box.scrollTop < 600 && box.scrollTop < -40) showEarlier();
+        }}
           className="relative flex h-full flex-col-reverse overflow-y-auto overscroll-contain px-3 [scrollbar-width:thin] focus-visible:outline-offset-[-2px] md:px-5">
           {messages.length || outbox.length ? (
             <ol className="flex flex-col gap-1.5 py-4">
               {/* overflow-anchor：不然浏览器会盯住这个按钮，加载后画面跳到最上面 */}
               {more && <li className="text-center [overflow-anchor:none]"><Button variant="ghost" size="sm" pending={loadingEarlier} onClick={showEarlier}>{t.chat.earlier}</Button></li>}
-              {messages.map((message, index) => <Bubble key={message.id} message={message} previous={messages[index - 1]} fresh={message.id > opened} onReport={setReporting} />)}
+              {messages.map((message, index) => <Bubble key={message.id} message={message} previous={messages[index - 1]} next={messages[index + 1]} fresh={message.id > opened} onReport={setReporting} />)}
               {!outbox.length && messages.at(-1)?.mine && messages[messages.length - 1].id > opened && <li key="sent" className="flex items-center justify-end gap-1 pr-1 text-[13px] text-muted"><Check className="pop size-3.5" strokeWidth={3} aria-hidden />{t.chat.sent}</li>}
               {outbox.map((item) => (
                 <li key={item.key} className="flex flex-col items-end">
@@ -231,7 +246,7 @@ export function Conversation({ me, person, blocked, initial }: { /** 自己的�
           ) : (
             <div className="m-auto flex flex-col items-center gap-1 px-6 text-center text-muted">
               <Avatar src={person.avatar} name={person.name} className="mb-2 size-16 text-2xl" />
-              {!person.gone && <><p className="font-semibold text-ink wrap-anywhere">{t.chat.hello(person.name)}</p><p className="text-sm">{t.chat.limit}</p></>}
+              {!person.gone && !gate && <><p className="font-semibold text-ink wrap-anywhere">{t.chat.hello(person.name)}</p>{!friend && <p className="text-sm">{t.chat.limit}</p>}</>}
             </div>
           )}
         </div>
@@ -241,6 +256,8 @@ export function Conversation({ me, person, blocked, initial }: { /** 自己的�
       {person.gone
         ? <p className="ripple-over px-4 py-4 text-center text-muted max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]">{t.chat.gone}</p>
         : blocked ? <div className="ripple-over flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-4 py-3.5 text-muted max-md:pb-[calc(0.875rem+env(safe-area-inset-bottom))]"><p>{t.chat.blockedByMe}</p><UnblockButton person={person} /></div>
+        : muted ? <p className="ripple-over px-4 py-4 text-center text-muted wrap-anywhere max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]">{muted}</p>
+        : gate ? <FriendsGate person={person} state={gate} me={myFace} />
         : <Composer onSend={(text) => send(text, Date.now() + Math.random())} unsent={outbox.length > 0} draft={draftKey(me, `chat-${person.id}`)} />}
       <ConfirmDialog open={confirming} onOpenChange={setConfirming} title={t.chat.delete} body={t.chat.deleteBody} action={t.chat.delete} pending={deleting} onConfirm={remove} />
       <BlockDialog person={person} open={blocking} onOpenChange={setBlocking} />
@@ -254,7 +271,7 @@ const theirStyles = "theirs [--fill:var(--raised)]";
 const bubbleStyles = "bubble w-fit max-w-[min(82%,34rem)] px-4 py-2.5 leading-relaxed whitespace-pre-wrap wrap-anywhere";
 
 /** 电脑上点旁边的“…”或者右键，手机上长按，可以复制，对方发的还能举报。 */
-function Bubble({ message, previous, fresh, onReport }: { message: Message; previous?: Message; fresh: boolean; onReport: (id: number) => void }) {
+function Bubble({ message, previous, next, fresh, onReport }: { message: Message; previous?: Message; next?: Message; fresh: boolean; onReport: (id: number) => void }) {
   const t = useDictionary();
   const copy = async () => { if (await copyText(message.text)) toast.success(t.chat.copied); else toast.error(t.thread.copyFailed); };
   const openMenu = ({ currentTarget }: MouseEvent<HTMLElement>) => {
@@ -271,6 +288,8 @@ function Bubble({ message, previous, fresh, onReport }: { message: Message; prev
           <span className={cn(bubbleStyles, "block pointer-coarse:select-none", message.mine ? mineStyles : cn(theirStyles, fresh && "bubble-theirs"))}><MessageText>{message.text}</MessageText></span>
           <button type="button" aria-label={t.chat.more} onClick={openMenu} className="pebble grid size-8 shrink-0 place-items-center text-muted opacity-0 transition-opacity group-hover/line:opacity-100 hover:bg-raised hover:text-ink focus-visible:opacity-100 pointer-coarse:hidden"><Ellipsis className="size-4" aria-hidden /></button>
         </ContextMenu.Trigger>
+        {/* 连着说的几句，只在最后一句下面写一次 */}
+        {message.via !== null && message.via !== undefined && !(next && next.mine === message.mine && next.via === message.via) && <span className={cn("flex px-1 pt-0.5", message.mine && "justify-end")}><ViaTag via={message.via} /></span>}
         <ContextMenu.Portal>
           <ContextMenu.Content collisionPadding={12} className={cn(menuStyles, "min-w-32")}>
             <ContextMenu.Item className={menuItemStyles} onSelect={() => void copy()}><Copy className="size-4 text-muted" aria-hidden />{t.chat.copy}</ContextMenu.Item>

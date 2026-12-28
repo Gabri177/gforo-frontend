@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, MessageCircle, PencilLine } from "lucide-react";
+import { ChevronDown, MessageCircle, PencilLine, VenetianMask } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -19,10 +19,13 @@ import { replyToPost } from "@/lib/actions/forum";
 import { attempt } from "@/lib/attempt";
 import { canSaveDrafts, draftKey, useDraft } from "@/lib/drafts";
 import { floorHref, type Building } from "@/lib/floors";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useLang } from "@/lib/i18n/client";
+import { readingWords } from "@/lib/i18n/features/reading";
+import { Mark } from "@/components/ui/mark";
 import { welcome } from "@/lib/motion";
 import { forgetIntent, rememberIntent } from "@/lib/intent";
 import { cn, hasText, toPlainText, withNext } from "@/lib/utils";
+import { WRITING_IN_FLOOR } from "./floor-client";
 
 const MAX = 2000;
 
@@ -44,11 +47,12 @@ function Dock({ expanded = false, children }: { expanded?: boolean; children: Re
   );
 }
 
-type Props = { building: Building; postAuthorId: number | null; me: { id: number; name: string; avatar: string | null }; children: ReactNode };
+type Props = { building: Building; /** 匿名板块：不放自己的头像，提醒这里是匿名的 */ anonymous?: boolean; /** 现在一共几层。只看楼主时不知道，是 null */ total: number | null; /** 玩法想说的一句话，比如“你站在正方” */ hint?: ReactNode; me: { id: number; name: string; avatar: string | null }; children: ReactNode };
 
 /** 平时是一条“写一条回复”，点了就地展开成编辑框。收起时草稿还在。 */
-export function ReplyDock({ building, postAuthorId, me, children }: Props) {
+export function ReplyDock({ building, anonymous = false, total: known, hint, me, children }: Props) {
   const t = useDictionary();
+  const w = readingWords[useLang()];
   const router = useRouter();
   const showError = useActionError();
   const [open, setOpen] = useState(false);
@@ -63,14 +67,21 @@ export function ReplyDock({ building, postAuthorId, me, children }: Props) {
   // 没登录时点的“登录后就能回复”，登录回来后直接打开输入框
   useIntent(`dock-${building.postId}`, true, () => setOpen(true));
 
+  // 草稿还在，点开就能接着写
+  useEffect(() => {
+    const close = () => setOpen(false);
+    addEventListener(WRITING_IN_FLOOR, close);
+    return () => removeEventListener(WRITING_IN_FLOOR, close);
+  }, []);
+
   const send = () => {
     if (!valid) return;
     submit(async () => {
-      const result = await attempt(replyToPost({ postId: building.postId, postAuthorId, content: content.trim() }));
+      const result = await attempt(replyToPost({ postId: building.postId, content: content.trim() }));
       if (!result.ok) return showError(result, send);
       setContent("");
       setOpen(false);
-      const total = result.data ?? building.total + 1;
+      const total = result.data ?? (known ?? 0) + 1;
       const href = floorHref({ ...building, total }, total);
       // 新的一层就在这一页时滚过去；不在的话留在原处，看到一半的人不会丢了位置
       if (href.split("#")[0] === location.pathname + location.search) {
@@ -91,10 +102,10 @@ export function ReplyDock({ building, postAuthorId, me, children }: Props) {
     return (
       <Dock>
         <div className="flex items-center gap-1.5 p-2">
-          <Avatar src={me.avatar} name={me.name} className="size-10 max-sm:hidden" />
+          {anonymous ? <Mark icon={VenetianMask} tone={6} className="size-10 max-sm:hidden" /> : <Avatar src={me.avatar} name={me.name} className="size-10 max-sm:hidden" />}
           <button type="button" onClick={() => setOpen(true)} className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-stream bg-raised px-4 text-left text-muted transition-colors hover:text-ink">
             <PencilLine className="size-[18px] shrink-0 sm:hidden" aria-hidden />
-            <span className="truncate">{drafted ? t.thread.draft(toPlainText(content) || t.files.attached) : t.thread.writeReply}</span>
+            <span className="truncate">{drafted ? t.thread.draft(toPlainText(content) || t.files.attached) : anonymous ? w.anonymousReply : t.thread.writeReply}</span>
           </button>
           {children}
         </div>
@@ -108,6 +119,7 @@ export function ReplyDock({ building, postAuthorId, me, children }: Props) {
           <Heading icon={MessageCircle} tone={3}>{t.thread.replyTitle}</Heading>
           <button type="button" onClick={() => setOpen(false)} aria-label={t.thread.collapse} title={t.thread.collapse} className={iconButtonStyles}><ChevronDown className="size-5" aria-hidden /></button>
         </div>
+        {hint}
         <LazyMarkdownEditor id="reply-post" label={t.thread.writeReply} value={content} onChange={setContent} onSubmit={send} maxLength={MAX} placeholder={t.editor.replyHint} autoFocus onBusy={setUploading}
           action={<Button type="submit" variant="signal" disabled={!valid} pending={pending}>{t.thread.postReply}</Button>} />
       </form>
@@ -133,7 +145,6 @@ export function GuestDock({ postId, page, children }: { postId: number; page: st
 }
 
 /** 账号没有回复权限时，只留点赞和选楼层。 */
-export function QuietDock({ children }: { children: ReactNode }) {
-  const t = useDictionary();
-  return <Dock><div className="flex items-center gap-1.5 p-2"><p className="min-w-0 flex-1 truncate px-3 text-sm text-muted">{t.thread.noPermission}</p>{children}</div></Dock>;
+export function QuietDock({ why, children }: { /** 为什么不能回复 */ why: string; children: ReactNode }) {
+  return <Dock><div className="flex items-center gap-1.5 p-2"><p className="min-w-0 flex-1 line-clamp-3 px-3 text-sm leading-snug text-muted wrap-anywhere">{why}</p>{children}</div></Dock>;
 }

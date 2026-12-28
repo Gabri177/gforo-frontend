@@ -24,7 +24,7 @@ export default function PeekList({ data, tab, now, onRead, onOpened }: Props) {
       <ul>
         {data.chats.map((chat) => (
           <ChatRow key={chat.sessionId} id={chat.otherUserId} current={false} avatar={chat.otherAvatar} text={chat.lastMessage} time={timeAgo(chat.lastActiveTime, lang, now)} unread={chat.hasUnread} unreadLabel={t.notifications.isNew} replace
-            name={displayName(chat.otherUsername === null ? null : { id: chat.otherUserId, username: chat.otherUsername, nickname: chat.otherNickname }, t.thread.deletedUser)} />
+            name={displayName(chat.otherUsername === null ? null : { id: chat.otherUserId, username: chat.otherUsername, nickname: chat.otherNickname }, t)} />
         ))}
       </ul>
     );

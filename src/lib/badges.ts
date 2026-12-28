@@ -7,6 +7,9 @@ const LEVELS = { sprout: "rise", bricks: "rise", cottage: "rise", townhouse: "ri
 const AWARDS = {
   star: "twinkle", heart: "beat", trophy: "shine", camera: "flash", flame: "flicker", bulb: "flash", pen: "swing", ladybug: "swing", chat: "bounce",
   sun: "twinkle", moon: "swing", gift: "bounce", shield: "shine", bolt: "flash", crown: "shine", book: "bounce", music: "swing", paw: "bounce",
+  // 盖到第 100、666、1000 层
+  roof: "rise", sixes: "shine", clouds: "twinkle",
+  orb: "shine", comet: "flash", flag: "swing", summit: "rise",
 } satisfies Record<string, Effect>;
 const NATURAL: Record<string, Effect> = { ...LEVELS, ...AWARDS };
 

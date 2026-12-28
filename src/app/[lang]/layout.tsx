@@ -8,6 +8,7 @@ import { PressFeedback } from "@/components/ui/press";
 import { LangProvider } from "@/lib/i18n/client";
 import { LANGS } from "@/lib/i18n/dictionaries";
 import { getDictionary, getLang } from "@/lib/i18n/server";
+import { HOUR_SCRIPT } from "@/lib/town/hour";
 import "../globals.css";
 
 // Onest 写正文，Gabarito 圆润厚实，用来写标志、大标题和楼层号。
@@ -51,7 +52,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   return (
     <html lang={t.htmlLang} suppressHydrationWarning className={`${onest.variable} ${gabarito.variable} ${overpassMono.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + HOUR_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col antialiased">
         <LiquidFilters />
@@ -60,6 +61,9 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
         <PageCurrent />
         <Toaster
           position="top-center"
+          // 落在顶栏下面，不挡住搜索、消息和发帖
+          offset={{ top: 76 }}
+          mobileOffset={{ top: 66, left: 12, right: 12 }}
           icons={{ success: <ResultDrop />, error: <ResultDrop failed /> }}
           toastOptions={{ style: { background: "transparent", color: "var(--bg)", border: "0", gap: "12px", fontFamily: "var(--font-sans)", fontSize: "15px" }, actionButtonStyle: { background: "var(--signal)", color: "var(--on-signal)", fontWeight: 700, height: "30px", paddingInline: "12px" } }}
         />

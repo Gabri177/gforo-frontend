@@ -1,0 +1,33 @@
+import { words } from "./words";
+
+export const challengeWords = words({
+  name: "组队打卡", hint: "定一个目标，几个人一队，每天互相盯着",
+  goal: "每天要做到什么", optional: "不写就用标题", example: "比如：十二点前放下手机", days: "坚持多少天", dayCount: (n: number) => `${n} 天`, size: "一队几个人", sizeCount: (n: number) => `${n} 人`,
+  plan: (days: number, needed: number) => `${days} 天里打满 ${needed} 天就算坚持下来，得徽章`, badSetting: "选好天数和人数",
+  rule: (days: number, size: number, needed: number) => `${days} 天，每队最多 ${size} 人，打满 ${needed} 天算坚持下来`, people: (n: string) => `${n} 人正在打卡`, finished: (n: string) => `${n} 人坚持下来了`,
+  join: "加入一队", joinHint: "有空位就进，没有就新开一队，今天就能打卡", fresh: "自己开一队", again: "再来一次", joinThis: "加入", joinTeam: (n: number) => `加入 ${n} 号队`,
+  team: (n: number) => `${n} 号队`, day: (n: number, all: number) => `第 ${n}/${all} 天`, seats: (n: number) => `还能进 ${n} 人`, waiting: (n: number) => `还有 ${n} 个空位，有人加入就会来这一队`,
+  total: (n: number, all: number) => `全队打了 ${n}/${all} 次`, checkIn: "今天打卡", checkedIn: "今天打过了", allIn: "今天全队都到了", me: "你",
+  row: (name: string, done: number, missed: number) => `${name}：打了 ${done} 天，缺 ${missed} 天`, note: "今天怎么样？可以不写", saveNote: "留下", addNote: "留一句话",
+  nudge: "提醒一下", nudged: "提醒过了", nudgeName: (name: string) => `提醒${name}今天打卡`, sent: "已经轻轻提醒了",
+  leave: "退出这一队", leaveTitle: "退出这一队？", leaveBody: "你打过的卡会一起清掉。以后还可以再加入。", leaveAction: "退出",
+  done: "坚持下来了", undone: "这次没打满", doneText: (n: number, all: number) => `${all} 天里打了 ${n} 天`,
+  others: "别的队", teams: "正在打卡的队", ended: "已结束", todayIn: (n: number, all: number) => `今天 ${n}/${all}`, more: "再看几队",
+  tag: (days: number, people: string) => `${days} 天打卡 · ${people} 人`, tagNew: (days: number) => `${days} 天打卡 · 等你开队`,
+  notices: { nudge: "队友提醒你：今天还没打卡", done: (n: number, all: number) => `你坚持下来了，${all} 天里打了 ${n} 天` },
+}, {
+  name: "Team challenge", hint: "Set a goal, team up, and keep each other going every day",
+  goal: "What to do each day", optional: "Defaults to the title", example: "For example: phone down before midnight", days: "How many days?", dayCount: (n: number) => `${n} days`, size: "People per team", sizeCount: (n: number) => `${n}`,
+  plan: (days: number, needed: number) => `Check in on ${needed} of ${days} days to finish and get a badge`, badSetting: "Choose the days and the team size",
+  rule: (days: number, size: number, needed: number) => `${days} days, up to ${size} per team. Check in on ${needed} to finish`, people: (n: string) => `${n} taking part`, finished: (n: string) => `${n} finished`,
+  join: "Join a team", joinHint: "You take a free seat, or start a new team. You can check in today", fresh: "Start my own team", again: "Go again", joinThis: "Join", joinTeam: (n: number) => `Join team ${n}`,
+  team: (n: number) => `Team ${n}`, day: (n: number, all: number) => `Day ${n} of ${all}`, seats: (n: number) => `${n} ${n === 1 ? "seat" : "seats"} left`, waiting: (n: number) => `${n} ${n === 1 ? "seat" : "seats"} left. The next to join will land here`,
+  total: (n: number, all: number) => `${n} of ${all} team check-ins`, checkIn: "Check in today", checkedIn: "Checked in today", allIn: "Everyone's in today", me: "You",
+  row: (name: string, done: number, missed: number) => `${name}: checked in on ${done} days, missed ${missed}`, note: "How did it go? Optional", saveNote: "Add", addNote: "Add a note",
+  nudge: "Nudge", nudged: "Nudged", nudgeName: (name: string) => `Nudge ${name} to check in`, sent: "A gentle nudge is on its way",
+  leave: "Leave this team", leaveTitle: "Leave this team?", leaveBody: "Your check-ins here will be cleared. You can join again later.", leaveAction: "Leave",
+  done: "You did it", undone: "Not this time", doneText: (n: number, all: number) => `${n} of ${all} days`,
+  others: "Other teams", teams: "Teams at it", ended: "Ended", todayIn: (n: number, all: number) => `Today ${n}/${all}`, more: "Show more teams",
+  tag: (days: number, people: string) => `${days}-day challenge · ${people} in`, tagNew: (days: number) => `${days}-day challenge · start a team`,
+  notices: { nudge: "A teammate nudged you: you haven't checked in today", done: (n: number, all: number) => `You did it: ${n} of ${all} days` },
+});

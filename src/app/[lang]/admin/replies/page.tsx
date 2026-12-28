@@ -11,8 +11,9 @@ import { displayName } from "@/lib/api/types";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { can, ownership } from "@/lib/permissions";
 import { imagesIn, pageNumber, timeAgo, toPlainText } from "@/lib/utils";
+import { BoardFilter } from "../board-filter";
 import { allowed } from "../guard";
-import { BoardFilter, ReplyRow } from "./reply-rows";
+import { ReplyRow } from "./reply-rows";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getDictionary()).moderate.heading, robots: { index: false } };
@@ -46,14 +47,14 @@ async function Replies({ searchParams }: Pick<PageProps<"/[lang]/admin/replies">
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        {boards.length > 1 && <BoardFilter value={board ? String(board.id) : ""} boards={boards.map(({ id, name }) => ({ id, name }))} />}
+        {boards.length > 1 && <BoardFilter value={board ? String(board.id) : ""} boards={boards.map(({ id, name }) => ({ id, name }))} path="/admin/replies" />}
         <p role="status" className="px-1 text-sm text-muted">{t.feed.comments(totalRows)}</p>
       </div>
       {hits.length ? (
         <ul className="space-y-3">
           {hits.map(({ id, author, content, createTime, postId, postTitle, boardId }) => (
             <ReplyRow key={id} reply={{
-              id, author, name: displayName(author, t.thread.deletedUser), text: toPlainText(content, 400), pictures: imagesIn(content).length, time: timeAgo(createTime, lang, now), postId, postTitle,
+              id, author, name: displayName(author, t), text: toPlainText(content, 400, true), pictures: imagesIn(content, 3, true).length, time: timeAgo(createTime, lang, now), postId, postTitle,
               board: board ? null : all.find((item) => item.id === boardId)?.name ?? null,
             }} canDelete={ownership(user, "comment", author?.id ?? null, boardId).canDelete} own={author?.id === user.id} />
           ))}

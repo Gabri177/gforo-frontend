@@ -1,21 +1,24 @@
-import { ChartNoAxesColumn, Clock, Flame, Heart, MessageCircle, MessagesSquare, PencilLine, UserRoundCheck } from "lucide-react";
+import { ChartNoAxesColumn, Clock, Flame, Heart, Lock, MessageCircle, MessagesSquare, PencilLine, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BoardChip } from "@/components/board/board-chip";
 import { AuthorLink } from "@/components/ui/author-link";
 import { Avatar } from "@/components/ui/avatar";
+import { ViaTag } from "@/components/ui/via-tag";
 import { UserName } from "@/components/ui/user-name";
 import { buttonStyles } from "@/components/ui/button";
 import { Flow } from "@/components/ui/flow";
 import { Swap } from "@/components/ui/page-flow";
 import { ReadyLink } from "@/components/ui/ready-link";
 import { getBlockedIds, getBoards, PAGE_SIZE, requestTime } from "@/lib/api/queries";
-import { feedHref, type FeedOrder } from "@/lib/feed";
+import { feedHref, isFollowing, type FeedOrder } from "@/lib/feed";
 import { videoIn } from "@/lib/files";
 import { displayName, isFeatured, isPinned, knownId, type PostPage, type PostSummary } from "@/lib/api/types";
 import { dictionaries, type Dictionary, type Lang } from "@/lib/i18n/dictionaries";
+import { friendsWords } from "@/lib/i18n/features/friends";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { cn, floorCount, imagesIn, timeAgo, toPlainText } from "@/lib/utils";
+import { playParts } from "@/components/play/parts";
 import { LiveList, type Live } from "./live-list";
 import { Empty } from "@/components/ui/empty";
 import type { Icon } from "@/components/ui/mark";
@@ -24,12 +27,13 @@ import { VideoPlayer } from "./video-player";
 import { Thumbnails } from "./thumbnails";
 import { TopicText } from "./topic-text";
 
-export function PostBadges({ type, t }: { type: number | null; t: Dictionary }) {
+export function PostBadges({ type, locked, t }: { type: number | null; locked?: boolean | null; t: Dictionary }) {
   const badge = "shrink-0 rounded-drop px-2 py-0.5 text-xs font-semibold";
   return (
     <>
       {isPinned(type) && <span className={cn(badge, "bg-ink/8 text-ink")}>{t.feed.pinned}</span>}
       {isFeatured(type) && <span className={cn(badge, "tint-signal")}>{t.feed.featured}</span>}
+      {locked && <span className={cn(badge, "flex items-center gap-1 bg-ink/8 text-muted")}><Lock className="size-3" strokeWidth={2.8} aria-hidden />{t.feed.locked}</span>}
     </>
   );
 }
@@ -80,11 +84,12 @@ export async function Feed({ data, page, href, live, ...list }: FeedProps) {
 type CardProps = { entry: PostSummary; boardName?: string; heading: "h2" | "h3"; t: Dictionary; lang: Lang; now: number };
 
 function PostCard({ entry, boardName, heading: Heading, t, lang, now }: CardProps) {
-  const { discussPosts: post, user, likeCount, commentCount, lastReplyUser, poll } = entry;
+  const { discussPosts: post, user, likeCount, commentCount, lastReplyUser, poll, play } = entry;
+  const { Tag } = playParts(play);
   const video = videoIn(post.content);
   // 视频已经放出来了，文字里就不用再写一遍文件名
   const excerpt = toPlainText(video ? post.content.replace(video.markdown, "") : post.content, 220);
-  const name = displayName(user, t.thread.deletedUser);
+  const name = displayName(user, t);
   const images = imagesIn(post.content);
   return (
     <li className="panel relative p-4 transition-shadow hover:shadow-lift sm:p-5">
@@ -92,7 +97,7 @@ function PostCard({ entry, boardName, heading: Heading, t, lang, now }: CardProp
         <Avatar src={user?.headerUrl} name={name} className="size-10" />
         <div className="min-w-0 flex-1 leading-tight">
           <p className="flex"><AuthorLink user={user} name={name} className="font-semibold" /></p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1"><time dateTime={post.createTime} className="text-[13px] text-muted">{timeAgo(post.createTime, lang, now)}</time><PostBadges type={post.type} t={t} />{poll && <span className="flex shrink-0 items-center gap-1 rounded-drop bg-link/10 px-2 py-0.5 text-xs font-semibold text-link"><ChartNoAxesColumn className="size-3" strokeWidth={3} aria-hidden />{t.feed.poll}</span>}</div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1"><time dateTime={post.createTime} className="text-[13px] text-muted">{timeAgo(post.createTime, lang, now)}</time><PostBadges type={post.type} locked={post.locked} t={t} />{poll && <span className="flex shrink-0 items-center gap-1 rounded-drop bg-link/10 px-2 py-0.5 text-xs font-semibold text-link"><ChartNoAxesColumn className="size-3" strokeWidth={3} aria-hidden />{t.feed.poll}</span>}{Tag && <Tag card={play?.data} t={t} lang={lang} now={now} />}<ViaTag via={post.via} /></div>
         </div>
         {boardName && <BoardChip id={post.boardId} name={boardName} className="max-w-[45%] shrink-0" />}
       </div>
@@ -106,8 +111,8 @@ function PostCard({ entry, boardName, heading: Heading, t, lang, now }: CardProp
         <span className="flex items-center gap-1.5"><Heart className="size-[18px]" aria-hidden />{floorCount(likeCount, lang)}<span className="sr-only"> {t.feed.likes}</span></span>
         {lastReplyUser && post.lastReplyTime && (
           <span className="ml-auto flex min-w-0 items-center gap-1.5 text-[13px] font-normal">
-            <Avatar src={lastReplyUser.headerUrl} name={displayName(lastReplyUser, t.thread.deletedUser)} className="size-5 text-[10px]" />
-            <UserName className="max-w-28">{displayName(lastReplyUser, t.thread.deletedUser)}</UserName>
+            <Avatar src={lastReplyUser.headerUrl} name={displayName(lastReplyUser, t)} className="size-5 text-[10px]" />
+            <UserName className="max-w-28">{displayName(lastReplyUser, t)}</UserName>
             <time dateTime={post.lastReplyTime} className="shrink-0">{t.feed.lastReply(timeAgo(post.lastReplyTime, lang, now))}</time>
           </span>
         )}
@@ -129,12 +134,25 @@ export function FeedSkeleton({ rows = 5 }: { rows?: number }) {
   );
 }
 
+/** “关注”里再选一次：关注的都看，还是只看好友。 */
+export function FollowingChoice({ base, order, lang }: { base: string; order: FeedOrder; lang: Lang }) {
+  const w = friendsWords[lang];
+  return (
+    <nav aria-label={w.following}><Flow id="following" className="flex w-max gap-1">
+      {([["following", w.everyone], ["friends", w.onlyFriends]] as const).map(([key, label]) => (
+        <ReadyLink key={key} href={feedHref(base, key)} scroll={false} aria-current={key === order ? "true" : undefined}
+          className="flex h-9 items-center rounded-drop px-3.5 text-[15px] font-semibold text-muted transition-colors hover:text-ink aria-[current=true]:bg-surface aria-[current=true]:text-ink">{label}</ReadyLink>
+      ))}
+    </Flow></nav>
+  );
+}
+
 type Tab = { href: string; label: string; active: boolean; icon?: Icon };
 
 /** 帖子列表上面的几种排法。“关注”要登录才有。 */
 export function FeedTabs({ base, order, signedIn, t }: { base: string; order: FeedOrder; signedIn: boolean; t: Dictionary }) {
   const tabs: [FeedOrder, string, Icon][] = [["latest", t.feed.latest, Clock], ["active", t.feed.active, MessagesSquare], ["liked", t.feed.liked, Flame], ["following", t.feed.following, UserRoundCheck]];
-  return <SortTabs items={tabs.filter(([key]) => key !== "following" || signedIn).map(([key, label, icon]) => ({ href: feedHref(base, key === "latest" ? null : key), label, icon, active: key === order }))} />;
+  return <SortTabs items={tabs.filter(([key]) => key !== "following" || signedIn).map(([key, label, icon]) => ({ href: feedHref(base, key === "latest" ? null : key), label, icon, active: key === order || (key === "following" && isFollowing(order)) }))} />;
 }
 
 /** 窄屏上排不下时横着滑。 */

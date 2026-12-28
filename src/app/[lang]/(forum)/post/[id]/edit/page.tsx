@@ -1,11 +1,13 @@
-import { PencilLine } from "lucide-react";
+import { MicOff, PencilLine } from "lucide-react";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { PostForm } from "@/components/post/post-form";
 import { Await } from "@/components/ui/await";
+import { Empty } from "@/components/ui/empty";
 import { PageTitle } from "@/components/ui/page-title";
-import { getCurrentUser, getThread } from "@/lib/api/queries";
-import { knownId } from "@/lib/api/types";
+import { getCurrentUser, getThread, requestTime, toLogin } from "@/lib/api/queries";
+import { ownerId } from "@/lib/api/types";
+import { muteDetail } from "@/lib/i18n/dictionaries";
 import { getDictionary } from "@/lib/i18n/server";
 import { ownership } from "@/lib/permissions";
 
@@ -30,8 +32,9 @@ async function EditPost({ params }: Pick<PageProps<"/[lang]/post/[id]/edit">, "p
   if (!/^[1-9]\d{0,17}$/.test(id)) notFound();
   const [user, thread, t] = await Promise.all([getCurrentUser(), getThread(Number(id), 1, true), getDictionary()]);
   if (!thread) notFound();
-  if (!user) redirect(`/login?next=${encodeURIComponent(`/post/${id}/edit`)}`);
+  if (!user) return toLogin(`/post/${id}/edit`);
   const post = thread.originalPost;
-  if (!ownership(user, "post", knownId(post.author), post.boardId).canEdit) return <p className="panel p-6">{t.editor.notYours}</p>;
+  if (user.mute) return <Empty pet="asleep" icon={MicOff} tone={8} title={t.notifications.muted}><span className="whitespace-pre-line">{muteDetail(t, user.mute, await requestTime())}</span></Empty>;
+  if (!ownership(user, "post", ownerId(post.author, user), post.boardId).canEdit) return <p className="panel p-6">{t.editor.notYours}</p>;
   return <PostForm userId={user.id} post={{ id: post.id, boardId: post.boardId, title: post.title ?? "", content: post.content }} />;
 }

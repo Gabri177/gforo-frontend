@@ -7,7 +7,7 @@ import type { CSSProperties, Ref } from "react";
 import { useDictionary } from "@/lib/i18n/client";
 import { boardColor, boardTint, cn } from "@/lib/utils";
 
-export type BoardChoice = { id: number; name: string };
+export type BoardChoice = { id: number; name: string; /** 不显示是谁写的 */ anonymous?: boolean };
 
 type Props = {
   id: string; value: string; onChange: (value: string) => void; invalid: boolean; describedBy?: string;

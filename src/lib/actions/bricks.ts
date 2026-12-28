@@ -3,9 +3,12 @@
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { callBackend } from "../api/backend";
+import { peekTreasure } from "../api/extras";
 import { BOARDS_TAG, PROPOSALS_TAG } from "../api/queries";
+import { getVisitorLang } from "../api/visitor";
 import { GRANT_LIMITS, PROPOSAL_LIMITS as MAX, type Proposal } from "../bricks";
 import { FILE_KEY } from "../files";
+import { dictionaries } from "../i18n/dictionaries";
 import { hasText } from "../utils";
 import { runAsUser, type ActionResult } from "./run";
 
@@ -88,6 +91,16 @@ export async function grantBricks(input: z.input<typeof grantInput>): Promise<Ac
   const parsed = grantInput.safeParse(input);
   if (!parsed.success) return INVALID;
   return refreshed(await runAsUser((session) => callBackend<number>("/admin/brick/grant", { method: "POST", body: parsed.data, session, timeoutMs: 60_000 })));
+}
+
+/** 挖这个帖子里的金砖。先到的人得，一人一天一块。 */
+export async function claimTreasure(postId: number): Promise<ActionResult<{ amount: number }>> {
+  return id.safeParse(postId).success ? runAsUser((session) => callBackend(`/treasure/${postId}`, { method: "POST", session })) : INVALID;
+}
+
+/** 金砖还在不在，被谁挖走了。 */
+export async function lookForTreasure(postId: number) {
+  return id.safeParse(postId).success ? peekTreasure(postId, dictionaries[await getVisitorLang()]) : null;
 }
 
 export async function deleteFile(key: string): Promise<ActionResult> {

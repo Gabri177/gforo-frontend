@@ -1,10 +1,13 @@
 "use client";
 
-import { Ban, Check, Ellipsis, Plus, UserRoundCheck, UsersRound } from "lucide-react";
+import { Ban, Check, Ellipsis, Plus, UserPlus, UserRoundCheck, UsersRound } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import { toast } from "sonner";
+import { FriendsIcon } from "@/components/friends/icon";
+import { Merge, type Face } from "@/components/friends/merge";
 import { menuItemStyles, menuStyles } from "@/components/shell/styles";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -16,34 +19,53 @@ import { listPeople, setFollow } from "@/lib/actions/social";
 import { displayName, type Author } from "@/lib/api/types";
 import { attempt } from "@/lib/attempt";
 import { useDictionary, useLang } from "@/lib/i18n/client";
+import { friendsWords } from "@/lib/i18n/features/friends";
 import { switchLike, useLiked } from "@/lib/likes";
 import { cn, compactNumber } from "@/lib/utils";
 import { BlockDialog, type Person } from "./block";
 
 const keyOf = (id: number) => `follow-${id}`;
 
-/** 关注和取消关注是同一个按钮，点了马上变。 */
-export function FollowButton({ person, following }: { person: Person; following: boolean }) {
+type FollowProps = {
+  person: Person & { avatar?: string | null }; following: boolean;
+  /** 对方也关注了我：点一下就成为好友 */
+  followsMe?: boolean;
+  /** 我自己的头像，成为好友时两个头像流到一起 */
+  me?: Face; size?: "sm" | "md";
+  /** 刚成为好友时另外要做的事。给了就不弹提示 */
+  onFriends?: () => void;
+};
+
+/** 关注和取消关注是同一个按钮，点了马上变。互相关注就是好友。 */
+export function FollowButton({ person, following, followsMe = false, me, size = "md", onFriends }: FollowProps) {
   const t = useDictionary();
+  const w = friendsWords[useLang()];
+  const router = useRouter();
   const showError = useActionError();
-  const shown = useLiked(keyOf(person.id), following);
+  const key = keyOf(person.id);
+  const shown = useLiked(key, following);
   const [splashes, setSplashes] = useState(0);
-  const toggle = () => {
-    if (!shown) setSplashes((times) => times + 1);
-    void switchLike(keyOf(person.id), shown, async (next) => {
+  const turn = (from: boolean) => {
+    if (!from) setSplashes((times) => times + 1);
+    void switchLike(key, from, async (next) => {
       const result = await attempt(setFollow(person.id, next));
-      if (!result.ok) showError(result, toggle);
-      else toast.success(next ? t.social.followed(person.name) : t.social.unfollowed(person.name), { id: keyOf(person.id) });
+      if (!result.ok) showError(result, () => turn(from));
+      else if (!followsMe) toast.success(next ? t.social.followed(person.name) : t.social.unfollowed(person.name), { id: key });
+      else if (!next) toast.success(w.ended(person.name), { id: key, duration: 6000, action: { label: w.undo, onClick: () => turn(false) } });
+      else if (onFriends) onFriends();
+      else toast.success(w.became(person.name), { id: key, duration: 7000, className: "is-merge", icon: <Merge one={{ name: person.name, avatar: person.avatar ?? null }} other={me ?? { name: "?", avatar: null }} size={30} />, action: { label: w.hello, onClick: () => router.push(`/messages/${person.id}`) } });
       return result.ok;
     });
   };
+  const friends = shown && followsMe;
+  const Icon = friends ? FriendsIcon : shown ? Check : followsMe ? UserPlus : Plus;
   return (
-    <button type="button" onClick={toggle} aria-pressed={shown} title={shown ? t.social.unfollow : undefined} className={buttonStyles({ variant: shown ? "outline" : "signal" })}>
+    <button type="button" onClick={() => turn(shown)} aria-pressed={shown} title={friends ? w.unfollow : shown ? t.social.unfollow : undefined} className={buttonStyles({ variant: shown ? "outline" : "signal", size })}>
       <span key={splashes} aria-hidden className={cn("relative grid size-4.5 place-items-center", shown && splashes > 0 && "plump")}>
-        {shown ? <Check className="size-4.5" strokeWidth={2.75} /> : <Plus className="size-4.5" strokeWidth={2.75} />}
+        <Icon className={friends ? "size-5" : "size-4.5"} strokeWidth={friends ? 2.2 : 2.75} />
         {shown && splashes > 0 && <Splash />}
       </span>
-      {shown ? t.social.following : t.social.follow}
+      {friends ? w.friend : shown ? t.social.following : followsMe ? w.add : t.social.follow}
     </button>
   );
 }
@@ -113,7 +135,7 @@ function PeopleList({ id, side, empty, onLeave }: { id: number; side: Side; empt
       {page > 0 && !people.length && <p className="py-6 text-center text-muted">{empty}</p>}
       <ul className="-mx-2">
         {people.map((person) => {
-          const name = displayName(person, t.thread.deletedUser);
+          const name = displayName(person, t);
           return (
             <li key={person.id}><Link href={`/user/${person.id}`} onClick={onLeave} className="wash flex items-center gap-3 px-2 py-2">
               <Avatar src={person.headerUrl} name={name} className="size-10" />

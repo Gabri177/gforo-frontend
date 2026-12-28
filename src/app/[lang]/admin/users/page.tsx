@@ -1,4 +1,4 @@
-import { UsersRound } from "lucide-react";
+import { MicOff, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Pagination } from "@/components/post/pagination";
@@ -12,6 +12,7 @@ import { getRoles, getUsers } from "@/lib/api/admin";
 import { getBoards, PAGE_SIZE, requestTime } from "@/lib/api/queries";
 import { getAllTitles } from "@/lib/api/titles";
 import { displayName } from "@/lib/api/types";
+import { waitText } from "@/lib/i18n/dictionaries";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { can } from "@/lib/permissions";
 import { isLevel } from "@/lib/titles";
@@ -52,7 +53,7 @@ async function Users({ searchParams }: Pick<PageProps<"/[lang]/admin/users">, "s
   const rights = {
     role: canAssign, bricks: can(user, "brick:grant:any"), titles: canGive,
     disable: can(user, "user:disable:any"), restore: can(user, "user:activate:any"), signOut: can(user, "user:logout:any"),
-    password: can(user, "user:password:change:any"), close: can(user, "user:delete:any"),
+    mute: can(user, "user:mute:any"), password: can(user, "user:password:change:any"), close: can(user, "user:delete:any"),
   };
   return (
     <>
@@ -62,7 +63,7 @@ async function Users({ searchParams }: Pick<PageProps<"/[lang]/admin/users">, "s
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
           {users.map((person) => {
             const roles = person.accessControl?.roles ?? [];
-            const name = displayName(person, t.thread.deletedUser);
+            const name = displayName(person, t);
             const special = roles.filter((role) => role !== MEMBER_ROLE);
             return (
               <li key={person.id} className={cn("panel flex items-center gap-3.5 p-4", person.status !== USER_STATUS.normal && "text-muted")}>
@@ -72,12 +73,13 @@ async function Users({ searchParams }: Pick<PageProps<"/[lang]/admin/users">, "s
                     <AuthorLink user={person} name={name} className="font-semibold" />
                     {special.map((role) => <span key={role} className="tint-signal rounded-drop px-2 text-xs leading-5 font-semibold">{roleName(t, role)}</span>)}
                     {person.status !== USER_STATUS.normal && <span className="rounded-drop bg-danger/10 px-2 text-xs leading-5 font-semibold text-danger">{person.status === USER_STATUS.disabled ? t.admin.disabled : t.admin.closed}</span>}
+                    {person.mute && person.status === USER_STATUS.normal && <span title={person.mute.reason || undefined} className="flex items-center gap-1 rounded-drop bg-danger/10 px-2 text-xs leading-5 font-semibold text-danger"><MicOff className="size-3 shrink-0" strokeWidth={2.6} aria-hidden />{t.admin.mutedUntil(waitText(t, person.mute.until, now))}</span>}
                   </p>
                   <p className="truncate text-sm text-muted">@{person.username} · {person.email}</p>
                   <p className="truncate text-[13px] text-muted tabular-nums">{t.user.joined(timeAgo(person.createTime, lang, now))} · {t.feed.posts(person.postCount ?? 0)} · {t.feed.comments(person.commentCount ?? 0)}</p>
                 </div>
                 {person.id !== user.id && (
-                  <UserActions person={{ id: person.id, name, active: person.status === USER_STATUS.normal, roles, boardIds: person.accessControl?.boardIds ?? [] }} rights={rights} choices={choices} boards={boards.map(({ id, name: board }) => ({ id, name: board }))} awards={awards} />
+                  <UserActions person={{ id: person.id, name, active: person.status === USER_STATUS.normal, muted: !!person.mute, roles, boardIds: person.accessControl?.boardIds ?? [] }} rights={rights} choices={choices} boards={boards.map(({ id, name: board }) => ({ id, name: board }))} awards={awards} />
                 )}
               </li>
             );

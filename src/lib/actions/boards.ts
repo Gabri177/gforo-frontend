@@ -17,14 +17,17 @@ const boardInput = z.object({
   iconUrl: z.union([z.literal(""), imageSrc(BOARD_LIMITS.iconUrl)]),
   visible: z.boolean(),
   categoryId: z.number().int().min(0),
+  anonymous: z.boolean(),
+  /** 什么时候封存，空就是一直开着 */
+  closeTime: z.iso.datetime().nullable(),
 });
 
 /** 有 id 是修改，没有是新建。 */
 export async function saveBoard(input: z.input<typeof boardInput>): Promise<ActionResult> {
   const parsed = boardInput.safeParse(input);
   if (!parsed.success) return { ok: false, code: 40018 };
-  const { id, name, description, visible, categoryId } = parsed.data;
-  const board = { name, description, categoryId, iconUrl: parsed.data.iconUrl || NO_ICON };
+  const { id, name, description, visible, categoryId, anonymous, closeTime } = parsed.data;
+  const board = { name, description, categoryId, anonymous, closeTime, iconUrl: parsed.data.iconUrl || NO_ICON };
   const result = await runAsUser((session) => id
     ? callBackend<null>("/board/update", { method: "PUT", body: { ...board, id, status: visible ? BOARD_STATUS.normal : BOARD_STATUS.disabled }, session })
     : callBackend<null>("/board/add", { method: "POST", body: board, session }));

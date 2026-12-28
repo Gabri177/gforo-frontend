@@ -5,6 +5,7 @@ import { ReadyLink } from "@/components/ui/ready-link";
 import { ApiError } from "@/lib/api/backend";
 import { getBlockedIds, getHotPosts, getStatistics } from "@/lib/api/queries";
 import { knownId } from "@/lib/api/types";
+import { connectWords } from "@/lib/i18n/features/connect";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { compactNumber } from "@/lib/utils";
 
@@ -49,7 +50,7 @@ async function SmallPrint() {
   const t = await getDictionary();
   return (
     <p className="!mt-1 flex gap-x-1 px-2.5 text-[13px] text-muted">
-      {([["/rules", t.nav.rules], ["/privacy", t.nav.privacy]] as const).map(([href, label]) => <a key={href} href={href} className="rounded-drop px-1.5 py-1 hover:text-ink hover:underline">{label}</a>)}
+      {([["/rules", t.nav.rules], ["/privacy", t.nav.privacy], ["/connect", connectWords[t.lang].menu]] as const).map(([href, label]) => <a key={href} href={href} className="rounded-drop px-1.5 py-1 hover:text-ink hover:underline">{label}</a>)}
     </p>
   );
 }

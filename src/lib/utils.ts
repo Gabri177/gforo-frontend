@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 import type { Lang } from "./i18n/dictionaries";
+import { hideSpoilers } from "./spoilers";
 
 /** 自己加的几种圆角（见 globals.css），后写的要能盖住前面的。 */
 const twMerge = extendTailwindMerge({ extend: { theme: { radius: ["drop", "stream", "pond"] } } });
@@ -9,7 +10,7 @@ export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [["day", 86400], ["hour", 3600], ["minute", 60]];
 
 /** 按字符截断，不会把表情切成半个。 */
-const cut = (text: string, max: number) => text.slice(0, max).replace(/[\ud800-\udbff]$/, "");
+export const cut = (text: string, max: number) => text.slice(0, max).replace(/[\ud800-\udbff]$/, "");
 export const firstLetter = (text: string) => (Array.from(text)[0] ?? "").toUpperCase();
 
 /** 去掉空白和看不见的字符后还有没有内容。 */
@@ -19,7 +20,8 @@ export const hasText = (text: string) => /[^\s\p{Z}\p{Cc}\p{Cf}\u115f\u1160\u280
 export function timeAgo(iso: string, lang: Lang, now: number): string {
   const locale = lang === "zh" ? "zh-CN" : "en";
   if (Number.isNaN(Date.parse(iso))) return "";
-  const seconds = Math.round((Date.parse(iso) - now) / 1000);
+  // 页面的时间是稍早取的，刚写下的内容可能比它晚几秒，不能写成“1 分钟后”
+  const seconds = Math.min(0, Math.round((Date.parse(iso) - now) / 1000));
   if (Math.abs(seconds) > 30 * 86400) {
     return new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" }).format(new Date(iso));
   }
@@ -51,6 +53,10 @@ export function clockTime(iso: string, lang: Lang): string {
   return `${new Intl.DateTimeFormat(locale, { year, month: "short", day: "numeric" }).format(date)} ${time}`;
 }
 
+/** 2026-11 → 2026年11月 / November 2026。 */
+export const monthName = (month: string, lang: Lang) =>
+  new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : "en", { year: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+
 /** 大数字写短一点：12.8万、1.3M。 */
 export const compactNumber = (n: number, lang: Lang) =>
   new Intl.NumberFormat(lang === "zh" ? "zh-CN" : "en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
@@ -58,17 +64,18 @@ export const compactNumber = (n: number, lang: Lang) =>
 /** 盖楼数。上万才缩写，免得把 1234 写成 1.2K。 */
 export const floorCount = (n: number, lang: Lang) => (n < 10_000 ? String(n) : compactNumber(n, lang));
 
-/** 把 Markdown 压成一段纯文字，用在列表摘要和页面描述里。 */
-export function toPlainText(markdown: string | null, max = 160): string {
-  const text = (markdown ?? "")
+/** 把 Markdown 压成一段纯文字，用在列表摘要和页面描述里。剧透换成方块；reveal 是照样显示，只给要审内容的管理员用。 */
+export function toPlainText(markdown: string | null, max = 160, reveal = false): string {
+  const text = (reveal ? markdown ?? "" : hideSpoilers(markdown ?? ""))
     .replace(/```[\s\S]*?(```|$)/g, " ")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]+)\]\(\/file\/[^)]*\)/g, (_, name) => ` ${/\.(mp4|webm|mov|m4v)$/i.test(name) ? "🎬" : "📎"} ${name} `)
-    .replace(/\[([^\]]+)\]\(\/post\/\d[^)]*\)/g, "「$1」")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/!\[[^\]]{0,400}\]\([^)]{0,2000}\)/g, " ")
+    .replace(/\[([^\]]{1,400})\]\(\/file\/[^)]*\)/g, (_, name) => ` ${/\.(mp4|webm|mov|m4v)$/i.test(name) ? "🎬" : "📎"} ${name} `)
+    .replace(/\[([^\]]{1,400})\]\(\/post\/\d[^)]*\)/g, "「$1」")
+    .replace(/\[([^\]]{1,400})\]\([^)]{0,2000}\)/g, "$1")
     // 光秃秃的长网址只留网站名
     .replace(/https?:\/\/(?:www\.|m\.)?([^\s/?#)]+)[^\s)]*/gi, (_, host) => `🔗 ${host}`)
-    .replace(/^\s*\|?[\s:|-]+\|?\s*$/gm, " ")
+    // 表格里的横线。写成先看这一行有没有横线，很长的一串空格也只走一遍
+    .replace(/^(?=[^\n]*[|-])[ \t:|-]+$/gm, " ")
     .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
     .replace(/[*~`|]+|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])/g, "")
     .replace(/\s+/g, " ")
@@ -78,9 +85,9 @@ export function toPlainText(markdown: string | null, max = 160): string {
   return text.length > max ? `${cut(text, max).trimEnd()}…` : text;
 }
 
-/** 正文里前几张图的地址，用来做缩略图。代码块里的不算。 */
-export function imagesIn(markdown: string | null, max = 3): string[] {
-  const text = (markdown ?? "").replace(/```[\s\S]*?(```|$)/g, " ").replace(/`[^`\n]*`/g, " ");
+/** 正文里前几张图的地址，用来做缩略图。代码块里的不算，剧透里的也不算（reveal 时才算）。 */
+export function imagesIn(markdown: string | null, max = 3, reveal = false): string[] {
+  const text = (reveal ? markdown ?? "" : hideSpoilers(markdown ?? "")).replace(/```[\s\S]*?(```|$)/g, " ").replace(/`[^`\n]*`/g, " ");
   return [...new Set(Array.from(text.matchAll(/!\[[^\]]*\]\(\s*<?((?:https?:\/\/|\/file\/)[^)\s>]+)/gi), (match) => match[1]))].slice(0, max);
 }
 

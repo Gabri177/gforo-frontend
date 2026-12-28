@@ -3,6 +3,7 @@ import type { AnnouncementItem } from "../announcements";
 import type { Dictionary } from "../i18n/dictionaries";
 import { toBrief, type Briefs, type PostBrief } from "../post-brief";
 import { quotedIds } from "../quotes";
+import { siteOrigin } from "../site";
 import { ApiError } from "./backend";
 import { getBoards, getPostsByIds, MAX_CARDS } from "./queries";
 import type { Announcement, PostSummary } from "./types";
@@ -15,10 +16,7 @@ export async function toBriefs(posts: PostSummary[], t: Dictionary): Promise<Pos
   return posts.map((post) => toBrief(post, known));
 }
 
-/** 网站自己的网址，正式环境在 SITE_URL 里。正文里写了完整网址的，也认得出是站内的帖子。 */
-export const siteOrigin = process.env.SITE_URL ? new URL(process.env.SITE_URL).origin : undefined;
-
-/** 这些正文里引用到的帖子。取不到时，页面照常打开，引用显示成普通链接。 */
+/** 这些正文里引用到的帖子，写了完整网址的也认得出。取不到时，页面照常打开，引用显示成普通链接。 */
 export async function getQuotes(texts: (string | null | undefined)[], t: Dictionary): Promise<Briefs> {
   const ids = quotedIds(texts, siteOrigin).slice(0, MAX_CARDS);
   if (!ids.length) return new Map();

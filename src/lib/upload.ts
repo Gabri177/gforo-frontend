@@ -2,30 +2,38 @@
 
 import type { ActionResult } from "./actions/run";
 import { OFFLINE } from "./attempt";
-import { IMAGE_MAX, mediaKind, NO_SPACE, NOT_ALLOWED, PIECE, TOO_LARGE, type FileLimits, type StoredFile } from "./files";
+import { mediaKind, NEVER_TOO_LARGE, NO_SPACE, NOT_ALLOWED, PIECE, TOO_LARGE, type FileLimits, type StoredFile } from "./files";
 
 /** 短边超过这么多就缩小。按短边算，长截图才不会缩得看不清字。 */
 const SHORT_SIDE = 1600;
 /** 苹果手机的浏览器能画的最大面积。 */
 const MAX_AREA = 16_000_000;
-/** 尺寸不大，但是文件这么大的图，也重新存一遍。 */
-const HEAVY = 3 * 1024 * 1024;
+/** 尺寸不用缩小，但是文件这么大的，也重新存一遍，不然要传很久。PNG 多半是截图，尽量原样传，后端能把它压小又不糊。 */
+const HEAVY = { photo: 3 * 1024 * 1024, png: 6 * 1024 * 1024 };
+/** 后端收到以后还会压一次。这里留得清楚一点，压两次才不会糊；WebP 比 JPEG 省一半流量，Safari 存不了 WebP。 */
+const QUALITY = 0.92;
 
 const isHeic = (file: File) => /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
 
-async function hasExif(file: File) {
-  const head = new Uint8Array(await file.slice(0, 65_536).arrayBuffer());
-  for (let i = 0; i < head.length - 4; i++) if (head[i] === 0x45 && head[i + 1] === 0x78 && head[i + 2] === 0x69 && head[i + 3] === 0x66) return true;
-  return false;
+let webp: boolean | undefined;
+function canSaveWebp() {
+  if (webp === undefined) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    webp = canvas.toDataURL("image/webp").startsWith("data:image/webp");
+  }
+  return webp;
 }
 
 /**
- * 手机拍的照片先缩小再传，传得快，也顺便去掉照片里记着的拍摄地点。
+ * 手机拍的照片先缩小再传，传得快。真正压到最小、去掉拍摄地点，是后端的事。
  * square：裁成正方形，头像用。动图不处理，不然就不动了。
  */
 async function prepareImage(file: File, square?: number): Promise<File> {
-  const jpeg = file.type === "image/jpeg";
-  if (!square && !jpeg && file.type !== "image/png" && !isHeic(file)) return file;
+  const png = file.type === "image/png";
+  const heic = isHeic(file);
+  if (!square && !heic && !png && file.type !== "image/jpeg") return file;
+  if (!square && png && file.size < HEAVY.png) return file;
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -36,7 +44,7 @@ async function prepareImage(file: File, square?: number): Promise<File> {
     const { width, height } = bitmap;
     const short = Math.min(width, height);
     const scale = square ? Math.min(1, square / short) : Math.min(1, SHORT_SIDE / short, Math.sqrt(MAX_AREA / (width * height)));
-    if (!square && scale === 1 && file.size < HEAVY && !isHeic(file) && !(jpeg && (await hasExif(file)))) return file;
+    if (!square && scale === 1 && !heic && !png && file.size < HEAVY.photo) return file;
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round((square ? short : width) * scale));
     canvas.height = Math.max(1, Math.round((square ? short : height) * scale));
@@ -45,10 +53,10 @@ async function prepareImage(file: File, square?: number): Promise<File> {
     context.imageSmoothingQuality = "high";
     if (square) context.drawImage(bitmap, (width - short) / 2, (height - short) / 2, short, short, 0, 0, canvas.width, canvas.height);
     else context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const type = jpeg || isHeic(file) ? "image/jpeg" : "image/webp";
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.88));
-    // 照片哪怕变大一点也用新的，因为原图里可能有拍摄地点
-    if (!blob || (!square && !jpeg && !isHeic(file) && blob.size >= file.size)) return file;
+    // PNG 可能有透明的地方，JPEG 存不了
+    const type = canSaveWebp() ? "image/webp" : png ? "image/png" : "image/jpeg";
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, QUALITY));
+    if (!blob || (!square && !heic && blob.size >= file.size)) return file;
     return new File([blob], `${file.name.replace(/\.[^.]*$/, "") || "image"}.${blob.type.split("/")[1]}`, { type: blob.type });
   } finally {
     bitmap.close();
@@ -139,25 +147,34 @@ async function sendPieces(file: File, { onProgress, onWaiting, signal }: Options
 
 type Options = Sending & { square?: number; /** 断网了，在等着接上 */ onWaiting?: (waiting: boolean) => void };
 /** 太大或者空间满了时，limits 是这个人现在的上限，好告诉对方怎么办 */
-export type UploadResult = ActionResult<StoredFile> & { limits?: FileLimits; size?: number };
+export type UploadResult = ActionResult<StoredFile> & { limits?: FileLimits; size?: number; image?: boolean };
+
+const askLimits = (signal?: AbortSignal) => send<FileLimits>("GET", "/file/limits", null, { signal });
+
+/** 一块一块传的，后端先看名字才知道是不是图片。粘贴来的图有时没有后缀 */
+const named = (file: File) => (/\.(png|jpe?g|gif|webp)$/i.test(file.name) ? file : new File([file], `${file.name || "image"}.${file.type.split("/")[1]?.replace(/\W.*/, "") || "png"}`, { type: file.type }));
 
 /** 传一个文件。 */
 export async function uploadFile(original: File, { square, ...options }: Options = {}): Promise<UploadResult> {
+  const { signal } = options;
   const image = original.type.startsWith("image/") || isHeic(original);
+  // 大的传到一半才说太大，就白等了。缩小图片也要一会儿，趁这时候问，不用多等
+  const asking = original.size > NEVER_TOO_LARGE ? askLimits(signal) : null;
   const file = image ? await prepareImage(original, square) : original;
   if (file.size === 0) return { ok: false, code: NOT_ALLOWED };
-  if (image && file.size > IMAGE_MAX) return { ok: false, code: TOO_LARGE, size: file.size };
   const known = image ? null : mediaKind(file.name) === "video" ? await videoSize(file) : null;
-  const small = image || file.size <= PIECE;
-  if (!small) {
-    // 大文件传到一半才说太大，就白等了
-    const limits = await send<FileLimits>("GET", "/file/limits", null, options);
+  if (asking && file.size > NEVER_TOO_LARGE) {
+    const limits = await asking;
     if (!limits.ok) return limits;
-    const code = file.size > limits.data.file ? TOO_LARGE : limits.data.used + file.size > limits.data.quota ? NO_SPACE : 0;
-    if (code) return { ok: false, code, limits: limits.data, size: file.size };
+    const code = file.size > (image ? limits.data.image : limits.data.file) ? TOO_LARGE : limits.data.used + file.size > limits.data.quota ? NO_SPACE : 0;
+    if (code) return { ok: false, code, limits: limits.data, size: file.size, image };
   }
   const form = new FormData();
   form.append("file", file);
-  const result = await (small ? send<StoredFile>("POST", "/file", form, options) : sendPieces(file, options));
-  return result.ok && known ? { ok: true, data: { ...result.data, ...known } } : result;
+  const result = await (file.size <= PIECE ? send<StoredFile>("POST", "/file", form, options) : sendPieces(image ? named(file) : file, options));
+  if (result.ok) return known ? { ok: true, data: { ...result.data, ...known } } : result;
+  if (result.code !== TOO_LARGE && result.code !== NO_SPACE) return result;
+  // 刚才还够，传的时候上限改小了，或者同时传的把空间用完了
+  const limits = await askLimits(signal);
+  return limits.ok ? { ...result, limits: limits.data, size: file.size, image } : result;
 }

@@ -1,11 +1,11 @@
-import { Bell, CircleUserRound, House, LayoutGrid, Plus, Search, type LucideIcon } from "lucide-react";
+import { Bell, Building2, CircleUserRound, House, LayoutGrid, Plus, Search, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GuestMark } from "@/components/auth/login-here";
 import { InboxLink } from "@/components/inbox/inbox-link";
 import { buttonStyles } from "@/components/ui/button";
 import { ADMIN_SECTIONS } from "@/lib/admin";
-import { getCurrentUser } from "@/lib/api/queries";
+import { cannotTellWho, getCurrentUser } from "@/lib/api/queries";
 import { displayName } from "@/lib/api/types";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getDictionary } from "@/lib/i18n/server";
@@ -18,6 +18,7 @@ import { Logo } from "./logo";
 import { GoingStream } from "./going-stream";
 import { HeaderInbox } from "./header-inbox";
 import { GuestLink, NavLink, NewPostLink } from "./nav-link";
+import { Reconnecting } from "./reconnecting";
 import { TopSearch } from "./search-box";
 import { iconButtonStyles, shellWidth } from "./styles";
 import { TabBarFrame } from "./tab-bar-frame";
@@ -42,7 +43,7 @@ export async function Header() {
         <Logo />
         <nav aria-label={t.nav.main} className="max-md:hidden md:ml-3">
           <Suspense><Flow id="main" className="flex">
-            {([{ href: "/", label: t.nav.home, icon: House }, { href: "/boards", label: t.nav.boards, icon: LayoutGrid, within: "/board/" }] satisfies Destination[]).map(({ icon: Icon, ...item }: Destination) => (
+            {([{ href: "/", label: t.nav.home, icon: House }, { href: "/boards", label: t.nav.boards, icon: LayoutGrid, within: "/board/" }, { href: "/town", label: t.nav.town, icon: Building2 }] satisfies Destination[]).map(({ icon: Icon, ...item }: Destination) => (
               <NavLink key={item.href} href={item.href} within={item.within}
                 className="group flex h-10 items-center gap-2 rounded-drop px-4 font-medium text-muted transition-colors hover:bg-surface/70 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink">
                 <Icon className="size-[18px] shrink-0 group-aria-[current=page]:text-award" strokeWidth={2.2} aria-hidden />{item.label}
@@ -59,6 +60,7 @@ export async function Header() {
 
 async function HeaderAccount() {
   const [t, account] = await Promise.all([getDictionary(), getAccount()]);
+  if (!account && (await cannotTellWho())) return <Reconnecting />;
   return (
     <>
       {account ? (
@@ -91,6 +93,7 @@ type Destination = { href: string; label: string; icon: LucideIcon; within?: str
 
 async function TabItems({ t }: { t: Dictionary }) {
   const account = await getAccount();
+  const waiting = !account && (await cannotTellWho());
   const face = (Icon: LucideIcon, label: string) => (
     <>
       {/* 选中和悬停的那滴水，图标和文字都盖住 */}
@@ -108,7 +111,7 @@ async function TabItems({ t }: { t: Dictionary }) {
       {tab({ href: "/boards", label: t.nav.boards, icon: LayoutGrid, within: "/board/" })}
       <NewPostLink aria-label={t.nav.newPost} className="grid place-items-center"><span className="pebble -mt-5 grid size-13 place-items-center bg-signal text-on-signal"><Plus className="size-6" strokeWidth={2.8} aria-hidden /></span></NewPostLink>
       {account ? <InboxLink side="top" className={tabStyles}>{face(Bell, t.nav.inbox)}<UnreadBadge className="top-1 left-1/2 ml-1" /></InboxLink> : tab({ href: "/search", label: t.nav.search, icon: Search })}
-      {account ? tab({ href: `/user/${account.id}`, label: t.nav.me, icon: CircleUserRound }) : <GuestLink className={tabStyles}>{face(CircleUserRound, t.nav.login)}</GuestLink>}
+      {account ? tab({ href: `/user/${account.id}`, label: t.nav.me, icon: CircleUserRound }) : waiting ? <Reconnecting tab /> : <GuestLink className={tabStyles}>{face(CircleUserRound, t.nav.login)}</GuestLink>}
     </>
   );
 }

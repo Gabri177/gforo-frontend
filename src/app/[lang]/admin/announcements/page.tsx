@@ -1,10 +1,9 @@
 import { Megaphone } from "lucide-react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Await } from "@/components/ui/await";
 import { PageTitle } from "@/components/ui/page-title";
 import { toAnnouncementItems } from "@/lib/api/briefs";
-import { getAnnouncements, getCurrentUser } from "@/lib/api/queries";
+import { getAnnouncements, getCurrentUser, toLogin } from "@/lib/api/queries";
 import { getDictionary } from "@/lib/i18n/server";
 import { can } from "@/lib/permissions";
 import { AnnouncementManager } from "./announcement-manager";
@@ -25,7 +24,7 @@ export default async function AnnouncementAdminPage() {
 
 async function AnnouncementPanel() {
   const [t, user] = await Promise.all([getDictionary(), getCurrentUser()]);
-  if (!user) redirect("/login?next=/admin/announcements");
+  if (!user) return toLogin("/admin/announcements");
   if (!can(user, "carousel:update:any")) return <p className="panel p-6 font-medium">{t.announcementAdmin.forbidden}</p>;
   return <AnnouncementManager items={await toAnnouncementItems(await getAnnouncements(), t)} />;
 }

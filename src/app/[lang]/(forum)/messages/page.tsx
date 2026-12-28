@@ -17,7 +17,7 @@ export default function MessagesPage(props: PageProps<"/[lang]/messages">) {
 async function Messages({ searchParams }: PageProps<"/[lang]/messages">) {
   const [query, t] = await Promise.all([searchParams, getDictionary()]);
   return (
-    <ChatFrame keyword={[query.q].flat()[0]?.trim().slice(0, SEARCH_MAX) ?? ""}>
+    <ChatFrame all={query.all === "1"} keyword={[query.q].flat()[0]?.trim().slice(0, SEARCH_MAX) ?? ""}>
       <Empty pet="waiting" icon={MessagesSquare} tone={4} className="h-full justify-center">{t.chat.pick}</Empty>
     </ChatFrame>
   );

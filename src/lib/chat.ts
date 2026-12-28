@@ -9,7 +9,10 @@ export const TOO_MANY = 70036;
 /** 对方拉黑了我；我拉黑了对方。 */
 export const BLOCKED_BY_THEM = 70039;
 export const BLOCKED_BY_ME = 70040;
+export const MUTED = 70057;
+/** 对方只收好友的私信。 */
+export const FRIENDS_ONLY = 70190;
 
-export type Message = { id: number; mine: boolean; text: string; time: string };
+export type Message = { id: number; mine: boolean; text: string; time: string; /** 是哪个令牌代发的 */ via?: string | null };
 /** chat 是会话编号，两个人还没聊过，或者聊天被删除时是 null。more：前面还有更早的。 */
 export type ChatUpdate = { chat: number | null; messages: Message[]; more: boolean };

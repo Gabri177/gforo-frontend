@@ -2,33 +2,19 @@
 
 import { CornerDownRight, LayoutGrid, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { iconButtonStyles } from "@/components/shell/styles";
 import { AuthorLink } from "@/components/ui/author-link";
 import { Avatar } from "@/components/ui/avatar";
-import { Choose } from "@/components/ui/choose";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useActionError } from "@/components/use-action-error";
 import { useSubmit } from "@/components/use-submit";
 import { deleteComment } from "@/lib/actions/forum";
 import type { Author } from "@/lib/api/types";
 import { attempt } from "@/lib/attempt";
-import { useGoing } from "@/lib/going";
 import { useDictionary } from "@/lib/i18n/client";
 import { drain } from "@/lib/motion";
-
-export function BoardFilter({ value, boards }: { value: string; boards: { id: number; name: string }[] }) {
-  const t = useDictionary();
-  const router = useRouter();
-  const [going, go] = useTransition();
-  useGoing(going);
-  return (
-    <Choose value={value} label={t.moderate.board} className="w-full sm:w-64" options={[{ value: "", label: t.moderate.everyBoard }, ...boards.map(({ id, name }) => ({ value: String(id), label: name }))]}
-      onChange={(next) => go(() => router.push(next ? `/admin/replies?board=${next}` : "/admin/replies"))} />
-  );
-}
 
 type Reply = { id: number; author: Author | null; name: string; text: string; pictures: number; time: string; postId: number; postTitle: string; /** 看所有板块时才写 */ board: string | null };
 

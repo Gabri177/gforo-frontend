@@ -25,7 +25,7 @@ function Highlight({ text, keyword }: { text: string; keyword: string }) {
 
 /** 搜到的一条回复。点了直接到帖子里的那一层。 */
 export function ReplyHitCard({ hit, keyword, t, lang, now }: { hit: ReplyHit; keyword: string; t: Dictionary; lang: Lang; now: number }) {
-  const name = displayName(hit.author, t.thread.deletedUser);
+  const name = displayName(hit.author, t);
   return (
     <li className="panel relative p-4 transition-shadow hover:shadow-lift sm:p-5">
       <p className="flex items-center gap-2 text-sm">

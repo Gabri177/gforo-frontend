@@ -12,11 +12,15 @@ export const ABILITIES = [
   { key: "report", group: "daily", codes: ["report:submit:own"] },
   { key: "profile", group: "daily", codes: ["user:update-info:own", "user:username-change:own", "user:password:change:own", "title:update:own"] },
   { key: "featureHere", group: "board", codes: ["post:change-type:board"] },
+  { key: "lockHere", group: "board", codes: ["post:lock:board"] },
   { key: "removeHere", group: "board", codes: ["post:delete:board", "comment:delete:board", "comment:info:board"] },
   { key: "featureAny", group: "site", codes: ["post:change-type:any"] },
+  { key: "lockAny", group: "site", codes: ["post:lock:any"] },
   { key: "removeAny", group: "site", codes: ["post:delete:any", "comment:delete:any", "comment:info:any"] },
   { key: "reports", group: "site", codes: ["report:info:any", "report:handle:any", "post:delete:any", "comment:delete:any"] },
+  { key: "canvas", group: "site", codes: ["town:canvas:wipe:any"] },
   { key: "files", group: "site", codes: ["file:delete:any"] },
+  { key: "mute", group: "site", codes: ["user:info:any", "user:mute:any"] },
   { key: "people", group: "site", codes: ["user:info:any", "user:disable:any", "user:activate:any", "user:logout:any"] },
   { key: "accounts", group: "site", codes: ["user:info:any", "user:password:change:any", "user:delete:any", "user:activate:any"] },
   { key: "assign", group: "site", codes: ["user:info:any", "permission:role-detail:any", "permission:update-user-role:any"] },
@@ -28,6 +32,7 @@ export const ABILITIES = [
   { key: "broadcast", group: "site", codes: ["sys-notification:info:any", "sys-notification:publish:any", "sys-notification:modify:any", "sys-notification:delete:any"] },
   { key: "community", group: "site", codes: ["community:manage:any"] },
   { key: "statistics", group: "site", codes: ["statistics:weekly-activity", "statistics:monthly-registration"] },
+  { key: "log", group: "site", codes: ["log:info:any"] },
 ] as const satisfies readonly { key: string; group: "daily" | "board" | "site"; codes: readonly string[] }[];
 
 export type Ability = (typeof ABILITIES)[number]["key"];

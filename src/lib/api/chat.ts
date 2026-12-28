@@ -1,13 +1,10 @@
 import "server-only";
 import { cache } from "react";
-import { BLOCKED_BY_THEM, MESSAGES_PER_PAGE, TOO_MANY, type ChatUpdate, type Message } from "../chat";
+import { BLOCKED_BY_THEM, FRIENDS_ONLY, MESSAGES_PER_PAGE, MUTED, TOO_MANY, type ChatUpdate, type Message } from "../chat";
 import type { Session } from "../session";
-import { API_BASE, ApiError, callBackend, CODE } from "./backend";
+import { ApiError, callBackend, CODE, WS_BASE } from "./backend";
 import { getSession } from "./queries";
 import type { Author, Chat } from "./types";
-
-/** 后端收发私信用的是另一个端口，只有本站服务器去连，浏览器不会直接访问。 */
-const WS_BASE = (process.env.GFORO_WS_BASE ?? `ws://${URL.canParse(API_BASE) ? new URL(API_BASE).hostname : "localhost"}:8081`).replace(/\/+$/, "");
 
 const loadChats = (session: Session | null) => callBackend<Chat[] | null>("/chat/sessions", { session });
 const newestFirst = (a: Chat, b: Chat) => Date.parse(b.lastActiveTime) - Date.parse(a.lastActiveTime);
@@ -23,13 +20,16 @@ export const searchPeople = async (keyword: string): Promise<Author[]> =>
 
 const findChat = async (session: Session | null, person: number) => (await loadChats(session))?.find((chat) => chat.otherUserId === person)?.sessionId ?? null;
 
-type BackendMessage = { messageId: number; content: string; isMe: boolean; createTime: string };
+type BackendMessage = { messageId: number; content: string; isMe: boolean; createTime: string; via: string | null };
 
-/** 读取一段聊天的全部消息，后端会同时把它们标为已读。聊天不存在时是 null。 */
-async function loadMessages(session: Session | null, chat: number): Promise<Message[] | null> {
+/** 后端一次最多给这么多条 */
+const MOST = 200;
+
+/** 读一段聊天里的一页，后端会同时把这段聊天标为已读。聊天不存在时是 null。 */
+async function loadMessages(session: Session | null, chat: number, { after, before, limit }: { after?: number; before?: number; limit: number }): Promise<Message[] | null> {
   try {
-    const messages = await callBackend<BackendMessage[]>(`/chat/session/${chat}`, { session });
-    return messages.map(({ messageId, content, isMe, createTime }) => ({ id: messageId, mine: isMe, text: content, time: createTime }));
+    const messages = await callBackend<BackendMessage[]>(`/chat/session/${chat}?${new URLSearchParams({ limit: String(limit), ...(after !== undefined && { after: String(after) }), ...(before !== undefined && { before: String(before) }) })}`, { session });
+    return messages.map(({ messageId, content, isMe, createTime, via }) => ({ id: messageId, mine: isMe, text: content, time: createTime, via }));
   } catch (error) {
     if (error instanceof ApiError && error.code === CODE.noPermission) return null;
     throw error;
@@ -42,11 +42,11 @@ type Range = { chat: number | null; after?: number; before?: number };
 export async function getMessages(person: number, { chat, after, before }: Range): Promise<ChatUpdate> {
   const session = await getSession();
   const id = chat ?? (await findChat(session, person));
-  const all = id === null ? null : await loadMessages(session, id);
-  if (!all) return { chat: null, messages: [], more: false };
-  if (after !== undefined) return { chat: id, messages: all.filter((message) => message.id > after), more: false };
-  const earlier = before === undefined ? all : all.filter((message) => message.id < before);
-  return { chat: id, messages: earlier.slice(-MESSAGES_PER_PAGE), more: earlier.length > MESSAGES_PER_PAGE };
+  const fresh = after !== undefined;
+  // 多要一条，就知道前面还有没有
+  const page = id === null ? null : await loadMessages(session, id, fresh ? { after, limit: MOST } : { before, limit: MESSAGES_PER_PAGE + 1 });
+  if (!page) return { chat: null, messages: [], more: false };
+  return fresh ? { chat: id, messages: page, more: false } : { chat: id, messages: page.slice(-MESSAGES_PER_PAGE), more: page.length > MESSAGES_PER_PAGE };
 }
 
 const undelivered = () => new ApiError(CODE.unreachable, "Message not delivered");
@@ -54,6 +54,8 @@ const undelivered = () => new ApiError(CODE.unreachable, "Message not delivered"
 function refusal(type: string, content: unknown): "limited" | ApiError | undefined {
   if (type === "CHAT_LIMIT") return "limited";
   if (type === "CHAT_BLOCKED") return new ApiError(BLOCKED_BY_THEM, "Blocked");
+  if (type === "CHAT_FRIENDS_ONLY") return new ApiError(FRIENDS_ONLY, "Friends only");
+  if (type === "CHAT_MUTED") return new ApiError(MUTED, "Muted", 0, JSON.parse(String(content)));
   if (type === "CHAT_TOO_FAST") return new ApiError(TOO_MANY, "Too many messages", 0, JSON.parse(String(content)));
 }
 
@@ -91,6 +93,6 @@ export async function postMessage(session: Session, { to, after, content }: { to
   const chat = await deliver(session, to, content);
   if (chat === "limited") return chat;
   // 已经存好了。这时查不出来也不能说没发出去，不然会再发一遍；页面过几秒会自己再查
-  const messages = await loadMessages(session, chat).catch(() => null);
-  return { chat, messages: (messages ?? []).filter((message) => message.id > after), more: false };
+  const messages = await loadMessages(session, chat, { after, limit: MOST }).catch(() => null);
+  return { chat, messages: messages ?? [], more: false };
 }

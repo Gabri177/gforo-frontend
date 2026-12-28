@@ -8,16 +8,19 @@ import { BadgeShelf } from "@/components/ui/badge-shelf";
 import { Empty } from "@/components/ui/empty";
 import { Pagination } from "@/components/post/pagination";
 import { Columns } from "@/components/shell/columns";
+import { OnlineDot } from "@/components/friends/online-dot";
 import { Avatar } from "@/components/ui/avatar";
 import { Await } from "@/components/ui/await";
 import { buttonStyles } from "@/components/ui/button";
 import { TitleTag } from "@/components/ui/title-tag";
 import { UnblockButton } from "@/components/user/block";
 import { FollowButton, FollowCounts, PersonMenu } from "@/components/user/follow";
-import { getCurrentUser, getFollowState, getMyReplies, getProfile, getUserPosts, PAGE_SIZE, requestTime } from "@/lib/api/queries";
+import { YearLink } from "@/components/year/invite";
+import { getCurrentUser, getFollowState, getMyReplies, getProfile, getUserPosts, PAGE_SIZE, requestTime, toLogin } from "@/lib/api/queries";
 import { displayName, hasTitle, type Profile } from "@/lib/api/types";
 import { getTitlesOf } from "@/lib/api/titles";
 import { getDictionary, getLang } from "@/lib/i18n/server";
+import { friendsWords } from "@/lib/i18n/features/friends";
 import { isLevel, type OwnTitle } from "@/lib/titles";
 import { compactNumber, pageNumber, timeAgo, toPlainText } from "@/lib/utils";
 
@@ -26,7 +29,7 @@ type Props = PageProps<"/[lang]/user/[id]">;
 async function loadProfile(params: Props["params"]) {
   const { id } = await params;
   if (!/^[1-9]\d{0,15}$/.test(id)) notFound();
-  if (!(await getCurrentUser())) redirect(`/login?next=${encodeURIComponent(`/user/${id}`)}`);
+  if (!(await getCurrentUser())) return toLogin(`/user/${id}`);
   return (await getProfile(Number(id))) ?? notFound();
 }
 
@@ -56,7 +59,7 @@ async function UserView({ params, searchParams }: Props) {
   };
   return (
     <div className="space-y-4">
-      <ProfileCard profile={profile} own={own} />
+      <ProfileCard profile={profile} own={own} me={me && { name: displayName(me, ""), avatar: me.headerUrl }} />
       {own
         ? <SortTabs items={[{ href: base, label: t.user.posts, active: !replies, icon: FileText }, { href: `${base}?tab=replies`, label: t.user.replies, active: replies, icon: MessageCircle }]} />
         : <Heading icon={FileText} tone={3} className="px-1 pt-1">{t.user.posts}</Heading>}
@@ -67,10 +70,10 @@ async function UserView({ params, searchParams }: Props) {
   );
 }
 
-async function ProfileCard({ profile, own }: { profile: Profile; own: boolean }) {
+async function ProfileCard({ profile, own, me }: { profile: Profile; own: boolean; me: { name: string; avatar: string | null } | null }) {
   const [t, lang, titles, social] = await Promise.all([getDictionary(), getLang(), getTitlesOf(profile.id), getFollowState(profile.id)]);
   const name = displayName(profile, "");
-  const person = { id: profile.id, name };
+  const person = { id: profile.id, name, avatar: profile.headerUrl };
   // 奖励放前面；等级一级一级涨上来的，只摆最高的那个
   const highest = titles.filter(isLevel).reduce<OwnTitle | undefined>((top, level) => ((level.conditionValue ?? 0) >= (top?.conditionValue ?? 0) ? level : top), undefined);
   const badges = [...(highest ? [highest] : []), ...titles.filter((title) => !isLevel(title)).reverse()];
@@ -79,14 +82,14 @@ async function ProfileCard({ profile, own }: { profile: Profile; own: boolean })
   const numbers = [[profile.postCount, t.user.posts, FileText], [profile.commentCount, t.user.comments, MessageCircle], [profile.getLikeCount, t.user.likes, Heart]] as const;
   return (
     <section aria-labelledby="profile-name" className="panel p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <Avatar src={profile.headerUrl} name={name} className="face size-20 text-3xl sm:size-24" />
+      <div className="flex items-start justify-between gap-2.5 sm:gap-4">
+        <span className="relative shrink-0"><Avatar src={profile.headerUrl} name={name} className="face size-20 text-3xl sm:size-24" />{social.online && <OnlineDot label={friendsWords[lang].online} className="right-1 bottom-1 size-4.5" />}</span>
         {own
           ? <Link href="/settings" className={buttonStyles()}>{t.user.edit}</Link>
           : social.blocked ? <UnblockButton person={person} />
           : (
-            <div className="-mr-1.5 flex min-w-0 flex-wrap items-center justify-end gap-2">
-              <FollowButton person={person} following={social.following} />
+            <div className="-mr-1.5 flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2">
+              <FollowButton person={person} following={social.following} followsMe={social.followsMe} me={me ?? undefined} />
               <Link href={`/messages/${profile.id}`} prefetch={false} aria-label={t.user.message} title={t.user.message} className={buttonStyles({ className: "max-sm:w-11 max-sm:px-0" })}><MessagesSquare className="size-[18px]" aria-hidden /><span className="max-sm:sr-only">{t.user.message}</span></Link>
               <PersonMenu person={person} />
             </div>
@@ -108,6 +111,7 @@ async function ProfileCard({ profile, own }: { profile: Profile; own: boolean })
         <div className="flex items-center gap-5"><FollowCounts id={profile.id} following={social.following} counts={{ following: social.followingCount, followers: social.followerCount }} /></div>
         {joined && <div className="flex items-center gap-1.5 text-muted"><CalendarDays className="size-4" aria-hidden />{t.user.joined(joined)}</div>}
       </dl>
+      {own && <Await><YearLink /></Await>}
       {badges.length > 0 && (
         <div className="mt-5">
           <hr className="ripple-line mb-3" />

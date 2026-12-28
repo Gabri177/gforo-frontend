@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 命令行工具打包好的，npm run dev / build 之前自动做
+/cli/dist/

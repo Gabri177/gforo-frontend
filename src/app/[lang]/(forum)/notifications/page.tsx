@@ -10,7 +10,7 @@ import { Empty } from "@/components/ui/empty";
 import { Pagination } from "@/components/post/pagination";
 import { Columns } from "@/components/shell/columns";
 import { Await } from "@/components/ui/await";
-import { getCurrentUser, getNotices, PAGE_SIZE, requestTime } from "@/lib/api/queries";
+import { getCurrentUser, getNotices, PAGE_SIZE, requestTime, toLogin } from "@/lib/api/queries";
 import { getMyTitles } from "@/lib/api/titles";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { pageNumber } from "@/lib/utils";
@@ -31,7 +31,7 @@ export default function NotificationsPage({ searchParams }: PageProps<"/[lang]/n
 
 async function Notices({ searchParams }: Pick<PageProps<"/[lang]/notifications">, "searchParams">) {
   const [query, user, t, lang, now] = await Promise.all([searchParams, getCurrentUser(), getDictionary(), getLang(), requestTime()]);
-  if (!user) redirect("/login?next=/notifications");
+  if (!user) return toLogin("/notifications");
   const unreadOnly = query.tab === "unread";
   const page = pageNumber(query.page);
   const { notificationList: notices, totalRows } = await getNotices(page, unreadOnly);

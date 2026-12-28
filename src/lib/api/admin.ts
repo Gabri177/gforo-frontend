@@ -1,7 +1,9 @@
 import "server-only";
 import { callBackend } from "./backend";
 import { getSession, PAGE_SIZE } from "./queries";
-import type { Broadcast, DayStats, ManagedUser, MonthStats, Permission, ReplyHits, ReportItem, Role, Statistics } from "./types";
+import type { MediaStatus } from "../media";
+import type { UploadSettings } from "../uploads";
+import type { Author, Broadcast, DayStats, DeletedItem, LogEntry, ManagedUser, MonthStats, Permission, ReplyHits, ReportItem, Role, Statistics } from "./types";
 
 const get = async <T>(path: string): Promise<T> => callBackend<T>(path, { session: await getSession() });
 
@@ -29,3 +31,12 @@ export const getBroadcasts = (page: number) => get<{ totalRows: number; notifica
 export const getFullStatistics = () => get<Statistics>("/statistics");
 export const getWeek = () => get<DayStats[]>("/statistics/weekly-activity");
 export const getYear = () => get<MonthStats[]>("/statistics/monthly-registration");
+
+export const getLog = (page: number, kind?: string, person?: number) =>
+  get<{ totalRows: number; logs: LogEntry[]; /** 做过事的人，用来筛选 */ people: Author[] }>(`/admin/log?${new URLSearchParams({ currentPage: String(page), pageSize: String(PAGE_SIZE), ...(kind && { kind }), ...(person && { actorId: String(person) }) })}`);
+
+export const getUploadSettings = () => get<UploadSettings>("/admin/settings/uploads");
+export const getMediaStatus = () => get<MediaStatus>("/admin/media");
+
+/** boardId 是 0 时，看自己能管的所有板块。 */
+export const getDeleted = (kind: "posts" | "comments", boardId: number, page: number) => get<{ totalRows: number; items: DeletedItem[] }>(`/admin/deleted/${kind}?boardId=${boardId}&currentPage=${page}&pageSize=${PAGE_SIZE}`);

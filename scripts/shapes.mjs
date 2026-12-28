@@ -13,6 +13,17 @@ const CARDS = [
   { tl: [42, 36], tr: [58, 50], br: [46, 38], bl: [60, 44], top: [0.3, 0, 0.9], bottom: [0, 1, 0.2], left: [0.8, 0.1], right: [0, 0.7], at: [46, 62] },
 ];
 
+/* 图片和视频。每条边都不在正中间弯，也不和对面那条边对着弯，不然看着像苹果或者鱼。
+   四个角 [宽, 高] 大小要悬殊；top、right、bottom 是 [起点的深浅, [在两个角之间的百分之几, 深浅]…, 终点的深浅]，1 就是 --dip 那么多，只往里收。
+   左边那条边不用写：和前一种的右边正好互补，几张并排时中间那条缝就像一股水 */
+const PICTURES = [
+  { tl: [128, 88], tr: [34, 44], br: [92, 66], bl: [40, 30], top: [0.95, [30, 0.35], [62, 0.55], 0], right: [0, [66, 1], 0.6], bottom: [0, [32, 0.6], [70, 0.3], 1] },
+  { tl: [36, 40], tr: [112, 74], br: [42, 36], bl: [84, 92], top: [0.1, [27, 0.5], [68, 0.15], 1], right: [0.9, [30, 0.25], 0], bottom: [0.9, [44, 0.05], [78, 0.45], 0.2] },
+  { tl: [72, 52], tr: [46, 38], br: [138, 96], bl: [34, 42], top: [0.7, [36, 0], [78, 0.6], 0.35], right: [0, [62, 0.35], 1], bottom: [0, [40, 0.4], 1] },
+  { tl: [44, 34], tr: [78, 98], br: [36, 40], bl: [122, 72], top: [0, [57, 1], 0.55], right: [0.9, [70, 0], 0.25], bottom: [1, [35, 0.55], [80, 0], 0.35] },
+  { tl: [104, 60], tr: [40, 34], br: [66, 48], bl: [52, 78], top: [0.9, [28, 0.25], [66, 0.5], 0], right: [0.1, [28, 0.75], 0.9], bottom: [0.6, [25, 0], [72, 0.8], 0.45] },
+];
+
 const n1 = (value) => Number(value.toFixed(1));
 
 function pebble([a2, p2, a3, p3, a4, p4], steps = 8) {
@@ -65,6 +76,69 @@ function foot(shape) {
   return `shape(from ${calc(lean(shape.left[1]))} 0px, hline to ${far(lean(shape.right[1]))},\n    vline to ${far(`${shape.br[1]}px * var(--k)`)},\n    ${[lowRight, first, second, lowLeft].join(",\n    ").replace(/\)$/, ")")}, close)`;
 }
 
+/** 一条边：[起点, …中间的点, 终点]，每个点是 [在两个角之间的百分之几, 深浅]。中间的点顺着前后两点的方向走，两头是平的，好和角接上 */
+function edge(side, start, end, place) {
+  const points = side.map((value, i) => (Array.isArray(value) ? value : [i ? 100 : 0, value]));
+  const slope = (i) => (i === 0 || i === points.length - 1 ? 0 : (points[i + 1][1] - points[i - 1][1]) / (points[i + 1][0] - points[i - 1][0]));
+  const at = ([where, deep]) => place(where <= 0 ? start : where >= 100 ? end : mix(end, start, Number((where / 100).toFixed(2))), deep);
+  return points.slice(1).map((to, i) => {
+    const from = points[i], reach = (to[0] - from[0]) * 0.42;
+    return { from: at(from), to: at(to), first: at([from[0] + reach, from[1] + slope(i) * reach]), second: at([to[0] - reach, to[1] - slope(i + 1) * reach]) };
+  });
+}
+
+function picture({ tl, tr, br, bl, top, right, bottom }, i, all) {
+  const left = all[(i + all.length - 1) % all.length].right.map((value) => (Array.isArray(value) ? [value[0], 1 - value[1]] : 1 - value));
+  const W = ([w]) => `min(${w}px * var(--bend, 1), 30%)`;
+  const H = ([, h]) => `min(${h}px * var(--bend, 1), 30%)`;
+  const deep = (value) => `var(--dip, min(16px, 3.4%)) * ${Number(Math.max(0, value).toFixed(3))}`;
+  // 每条边都从左到右、从上到下写，下边和左边再倒过来
+  const back = (parts) => parts.reverse().map(({ to, from, first, second }) => ({ to: from, from: to, first: second, second: first }));
+  const north = edge(top, calc(W(tl)), far(W(tr)), (x, d) => [x, calc(deep(d))]);
+  // 两侧短，起伏要比上下浅，不然像邮票的齿
+  const east = edge(right, calc(H(tr)), far(H(br)), (y, d) => [far(deep(d * 0.8)), y]);
+  const south = back(edge(bottom, calc(W(bl)), far(W(br)), (x, d) => [x, far(deep(d))]));
+  const west = back(edge(left, calc(H(tl)), far(H(bl)), (y, d) => [calc(deep(d * 0.8)), y]));
+  const curve = ({ to, first, second }) => `curve to ${to.join(" ")} with ${first.join(" ")} / ${second.join(" ")}`;
+  const corner = (before, after, x, y, wide) => {
+    const from = before.at(-1).to, to = after[0].from;
+    return curve({ to, first: wide ? [x, from[1]] : [from[0], y], second: wide ? [to[0], y] : [x, to[1]] });
+  };
+  const pull = 0.4;
+  return `shape(from ${north[0].from.join(" ")},\n    ${[
+    ...north.map(curve), corner(north, east, far(`${W(tr)} * ${pull}`), calc(`${H(tr)} * ${pull}`), true),
+    ...east.map(curve), corner(east, south, far(`${W(br)} * ${pull}`), far(`${H(br)} * ${pull}`), false),
+    ...south.map(curve), corner(south, west, calc(`${W(bl)} * ${pull}`), far(`${H(bl)} * ${pull}`), true),
+    ...west.map(curve), corner(west, north, calc(`${W(tl)} * ${pull}`), calc(`${H(tl)} * ${pull}`), false),
+  ].join(",\n    ")})`;
+}
+
+/** 不认识 shape() 的浏览器用的蒙版：同一个形状，按一张 720×400 的图算好，再跟着图片拉伸 */
+function pictureMask(text) {
+  const [w, h] = [720, 400];
+  const value = (source, size) => {
+    const plain = source.replace(/var\(--bend, 1\)/g, "1").replace(/var\(--dip, min\(16px, 3\.4%\)\)/g, "16").replace(/([\d.]+)%/g, (_, share) => `${(share * size) / 100}`).replace(/([\d.]+)px/g, "$1")
+      .replace(/calc\(/g, "(").replace(/min\(/g, "Math.min(");
+    return Function(`return ${plain}`)();
+  };
+  // 一个坐标是两个用空格隔开的值，空格要在括号外面
+  const split = (source) => {
+    const parts = [""]; let depth = 0;
+    for (const char of source.trim()) { if (char === "(") depth++; if (char === ")") depth--; if (char === " " && !depth) parts.push(""); else parts[parts.length - 1] += char; }
+    return parts.filter(Boolean);
+  };
+  const point = (source) => { const [x, y] = split(source); return `${Math.round((value(x, w) / w) * 1000) / 10} ${Math.round((value(y, h) / h) * 1000) / 10}`; };
+  const [start, ...curves] = text.slice("shape(from ".length, -1).split(/,\n\s+/);
+  const path = curves.map((curve) => {
+    const [to, handles] = curve.slice("curve to ".length).split(" with ");
+    const [first, second] = handles.split(" / ");
+    return `C${point(first)} ${point(second)} ${point(to)}`;
+  }).join("");
+  return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M${point(start)}${path}z'/%3E%3C/svg%3E")`;
+}
+
+const pictures = PICTURES.map(picture);
+
 writeFileSync(new URL("../src/app/shapes.css", import.meta.url), `/* 由 scripts/shapes.mjs 生成，不要直接改这里：改脚本里的数字，再跑 node scripts/shapes.mjs */
 :root {
 ${PEBBLES.map((numbers, i) => `  --pebble-${i}: ${pebble(numbers)};`).join("\n")}
@@ -75,5 +149,11 @@ ${PEBBLES.map((numbers, i) => `  --pebble-${i}: ${pebble(numbers)};`).join("\n")
   --a: min(9px, 8%); --s: 4.5px; --k: 1;
 ${CARDS.map((shape, i) => `  --card-${i}: ${card(shape)};`).join("\n")}
   --card-foot: ${foot(CARDS[0])};
+}
+
+/* 图片和视频：每张都是一摊不规则的水，data-shape 是第几种。--bend 是角的大小，--dip 是边上起伏的深浅，都只往里收，不会露出图片原来的直边 */
+${pictures.map((shape, i) => `.picture${i ? `[data-shape="${i}"]` : ""} { clip-path: ${shape}; }`).join("\n")}
+@supports not (clip-path: shape(from 0 0, curve to 1px 1px with 0 1px)) {
+${pictures.map((shape, i) => `  .picture${i ? `[data-shape="${i}"]` : ""} { mask: ${pictureMask(shape)} 0 0 / 100% 100% no-repeat; }`).join("\n")}
 }
 `);

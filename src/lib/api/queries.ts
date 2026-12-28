@@ -1,21 +1,25 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { BOARD_STATUS, byActivity, NO_ICON } from "../boards";
+import type { Capsule } from "../capsule";
+import type { Reaction } from "../reactions";
 import type { ProposalPage } from "../bricks";
 import type { BoardOrder, FeedOrder } from "../feed";
 import { FLOORS_PER_PAGE } from "../floors";
 import { COOKIE, type Session } from "../session";
 import { ApiError, callBackend, CODE } from "./backend";
 import { getVisitor } from "./visitor";
-import type { Announcement, Author, Board, Category, CommunitySettings, CurrentUser, FollowState, GoogleSettings, MailSettings, ManagedBoard, MyReplyPage, NoticePage, PostPage, PostSummary, Profile, ReplyHits, Statistics, Thread, Topic } from "./types";
+import type { Announcement, Author, Board, Category, CommunitySettings, CurrentUser, FollowState, AiSettings, GoogleSettings, SummaryView, MailSettings, ManagedBoard, MyReplyPage, NoticePage, PostPage, PostSummary, Profile, ReplyHits, Statistics, Thread, Topic } from "./types";
 
 export const FEED_TAG = "feed";
 export const BOARDS_TAG = "boards";
 export const LAYOUT_TAG = "layout";
 export const PROPOSALS_TAG = "proposals";
 export const GOOGLE_TAG = "google";
+export const summaryTag = (postId: number) => `summary-${postId}`;
 export const PAGE_SIZE = 20;
 
 export async function getSession(): Promise<Session | null> {
@@ -67,7 +71,7 @@ async function sharedOutcome<T>(path: string, next: Cached, visitor?: string): P
   "use cache: private";
   return settle(callBackend<T>(path, { next, visitor }));
 }
-const shared = async <T>(path: string, next: Cached, visitor?: string): Promise<T> => open(await sharedOutcome<T>(path, next, visitor));
+export const shared = async <T>(path: string, next: Cached, visitor?: string): Promise<T> => open(await sharedOutcome<T>(path, next, visitor));
 
 /** 全部板块，热闹的排前面。 */
 export const getBoards = cache(async (): Promise<Board[]> => {
@@ -78,8 +82,8 @@ export const getBoards = cache(async (): Promise<Board[]> => {
 const FEED_MODE = { latest: 0, liked: 1, active: 2 };
 const BOARD_MODE = { time: 0, heat: 1, active: 2 };
 
-export const getFeed = async (page: number, order: FeedOrder): Promise<PostPage> => order === "following"
-  ? callBackend(`/post/following?currentPage=${page}&pageSize=${PAGE_SIZE}`, { session: await getSession() })
+export const getFeed = async (page: number, order: FeedOrder): Promise<PostPage> => order === "following" || order === "friends"
+  ? callBackend(`/post/following?currentPage=${page}&pageSize=${PAGE_SIZE}&onlyFriends=${order === "friends"}`, { session: await getSession() })
   : shared(`/post/feed?currentPage=${page}&pageSize=${PAGE_SIZE}&orderMode=${FEED_MODE[order]}`, { revalidate: 20, tags: [FEED_TAG] });
 
 export const getBoardPosts = (boardId: number, page: number, order: BoardOrder): Promise<PostPage> =>
@@ -131,12 +135,12 @@ export const getOpenProposals = (): Promise<ProposalPage> => shared("/board-prop
 
 export const getStatistics = (): Promise<Statistics> => shared("/statistics", { revalidate: 60 });
 
-const fetchThread = async (id: number, page: number, ascending: boolean) =>
-  callBackend<Thread>(`/post/detail/${id}?currentPage=${page}&pageSize=${FLOORS_PER_PAGE}&isAsc=${ascending}`, { session: await getSession() });
+const fetchThread = async (id: number, page: number, ascending: boolean, onlyAuthor = false) =>
+  callBackend<Thread>(`/post/detail/${id}?currentPage=${page}&pageSize=${FLOORS_PER_PAGE}&isAsc=${ascending}${onlyAuthor ? "&onlyAuthor=true" : ""}`, { session: await getSession() });
 
-async function threadOutcome(id: number, page: number, ascending: boolean) {
+async function threadOutcome(id: number, page: number, ascending: boolean, onlyAuthor: boolean) {
   "use cache: private";
-  return settle(fetchThread(id, page, ascending));
+  return settle(fetchThread(id, page, ascending, onlyAuthor));
 }
 
 async function blockedOutcome(): Promise<Outcome<number[]> | null> {
@@ -157,10 +161,28 @@ export const getBlockedIds = cache(async (): Promise<Set<number>> => {
 export const getBlockedPeople = async (): Promise<Author[]> => callBackend("/block", { session: await getSession() });
 
 /** 带上登录信息读取，这样 isLike 才是对的。帖子不存在时返回 null。 */
-export const getThread = cache(async (id: number, page: number, ascending: boolean): Promise<Thread | null> => {
-  const outcome = await threadOutcome(id, page, ascending);
+export const getThread = cache(async (id: number, page: number, ascending: boolean, onlyAuthor = false): Promise<Thread | null> => {
+  const outcome = await threadOutcome(id, page, ascending, onlyAuthor);
   return !outcome.ok && outcome.code === CODE.postNotFound ? null : open(outcome);
 });
+
+/** 帖子里各层收到的表情，按回复编号，主楼是 0。取不到时当作没有，不影响看帖。 */
+export async function getReactions(postId: number): Promise<Map<number, Reaction[]>> {
+  try {
+    const found = await callBackend<Reaction[]>(`/reaction/${postId}`, { session: await getSession() });
+    return Map.groupBy(found, ({ commentId }) => commentId);
+  } catch (error) {
+    if (error instanceof ApiError) return new Map();
+    throw error;
+  }
+}
+
+/** 我有没有关注这个板块，和一共几个人关注。 */
+export const getBoardFollow = async (boardId: number): Promise<{ following: boolean; followers: number } | null> =>
+  callBackend<{ following: boolean; followers: number }>(`/board/follow/${boardId}`, { session: await getSession() }).catch((error) => { if (error instanceof ApiError) return null; throw error; });
+
+/** 我埋的时间胶囊。 */
+export const getCapsules = async (): Promise<Capsule[]> => callBackend("/capsule", { session: await getSession() });
 
 type UserInfo = Omit<CurrentUser, "permissions" | "boardIds"> & {
   accessControl: { permissions: string[] | null; boardIds: number[] | null } | null;
@@ -188,13 +210,27 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     headerUrl: info.headerUrl,
     permissions: info.accessControl?.permissions ?? [],
     boardIds: info.accessControl?.boardIds ?? [],
+    mute: info.mute ?? null,
   };
 });
 
+/** 有登录凭证，只是后端连不上，或者点得太快被挡了一下，问不到是谁。这时不能当成没登录。 */
+export async function cannotTellWho(): Promise<boolean> {
+  const outcome = await currentUserOutcome();
+  return outcome !== null && !outcome.ok && (outcome.status === 0 || outcome.status === 429 || outcome.status >= 500);
+}
+
+/** 要登录才能看的页面，没登录时用：去登录，完成后回到这里。后端连不上时不赶人，显示“重试”那一页。 */
+export async function toLogin(next: string): Promise<never> {
+  const outcome = await currentUserOutcome();
+  if (outcome && (await cannotTellWho())) open(outcome);
+  redirect(`/login?next=${encodeURIComponent(next)}`);
+}
+
 /** 包括已隐藏的板块，最近建的在前。只有管理员能看。 */
 export async function getAllBoards(): Promise<ManagedBoard[]> {
-  const boards = await callBackend<(Omit<ManagedBoard, "visible" | "categoryId"> & { status: number; categoryId: number | null })[]>("/board/detail", { session: await getSession() });
-  return boards.map(({ id, name, description, iconUrl, status, categoryId }) => ({ id, name, description, iconUrl: iconUrl === NO_ICON ? null : iconUrl, visible: status === BOARD_STATUS.normal, categoryId: categoryId ?? 0 }));
+  const boards = await callBackend<(Omit<ManagedBoard, "visible" | "categoryId" | "anonymous" | "closeTime"> & { status: number; categoryId: number | null; anonymous: boolean | null; closeTime: string | null })[]>("/board/detail", { session: await getSession() });
+  return boards.map(({ id, name, description, iconUrl, status, categoryId, anonymous, closeTime }) => ({ id, name, description, iconUrl: iconUrl === NO_ICON ? null : iconUrl, visible: status === BOARD_STATUS.normal, categoryId: categoryId ?? 0, anonymous: anonymous === true, closeTime }));
 }
 
 export async function getMailSettings(): Promise<MailSettings> {
@@ -202,6 +238,12 @@ export async function getMailSettings(): Promise<MailSettings> {
 }
 
 export const getGoogleSettings = async (): Promise<GoogleSettings> => callBackend("/admin/settings/google", { session: await getSession() });
+
+export const getAiSettings = async (): Promise<AiSettings> => callBackend("/admin/settings/ai", { session: await getSession() });
+
+/** 省流总结。没打开、帖子太短或者问不到，都当成没有。 */
+export const getSummary = async (postId: number): Promise<SummaryView | null> =>
+  shared<SummaryView | null>(`/post/summary/${postId}`, { revalidate: 60, tags: [summaryTag(postId), FEED_TAG] }).catch((error) => { if (error instanceof ApiError) return null; throw error; });
 
 /** 能不能用谷歌登录。问不到时当成不能，登录卡片照样能用密码。 */
 export const canUseGoogle = async (): Promise<boolean> =>
