@@ -1,33 +1,115 @@
-# Gforo 网站 | Gforo site
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.webp"><img src="docs/cover.webp" width="100%" alt="Gforo：一层一层，把话聊开 | A friendly forum, built floor by floor"></picture></p>
 
-Gforo 论坛的前端，用 Next.js、React、TypeScript 和 Tailwind 写成。以前的 Vue 版已经停用，代码在[历史版本](https://github.com/Gabri177/gforo-frontend/tree/4fb1a07)里。业务逻辑、数据库和权限都在 [gforo-backend](https://github.com/Gabri177/gforo-backend)，这里只负责取数据、渲染页面和转发登录后的请求。
+<p align="center">
+  Gforo 论坛的网站，用 Next.js、React、TypeScript 和 Tailwind 写成。<br>
+  The Gforo forum site, built with Next.js, React, TypeScript and Tailwind.
+</p>
 
-The Gforo forum site, built with Next.js, React, TypeScript and Tailwind. The earlier Vue version is retired and kept in the [history](https://github.com/Gabri177/gforo-frontend/tree/4fb1a07). It fetches data, renders pages and forwards signed-in requests; everything else is in [gforo-backend](https://github.com/Gabri177/gforo-backend).
+<p align="center">
+  <a href="#tour">看看样子 Tour</a> ·
+  <a href="#run">运行 Get started</a> ·
+  <a href="#settings">设置 Settings</a> ·
+  <a href="#conventions">开发约定 Conventions</a> ·
+  <a href="https://github.com/Gabri177/gforo-backend">后端 Backend</a>
+</p>
 
-![帖子和投票](docs/desktop-post.jpg)
+<a id="tour"></a>
+## 🏢 一个帖子就是一栋楼 | Every post is a building
 
-<details>
-<summary>更多截图 | More screenshots</summary>
+点楼层号就到那一层，回复框一直在手边，发完直接看到自己盖的那层。<br>
+Pick a floor and you are there. The reply box is always within reach, and your new floor appears as you send it.
 
-![板块](docs/desktop-boards.jpg)
-![手机](docs/phone.jpg)
+<p align="center"><img src="docs/demo-post.webp" width="100%" alt="跳到 6 楼，再到最新一层，写回复，盖出 35 楼 | Jump to floor 6, then the newest, reply, and floor 35 appears"></p>
 
-</details>
+## ✨ 能做什么 | What it does
 
-## 功能 | Features
+<table>
+<tr>
+<td width="50%" valign="top">
 
-| 中文 | English |
-|---|---|
-| **看帖**：首页、板块、最新和最热、搜索、#话题，新帖实时提醒 | **Reading**: home, boards, latest and popular, search, topics, live notice of new posts |
-| **发帖和回复**：Markdown、图片、视频、附件、投票、@人、引用帖子，写了一半会留着 | **Writing**: Markdown, pictures, video, files, polls, mentions, quoted posts, saved drafts |
-| **账号**：注册、登录、找回密码、个人主页、收藏、设置；登录不用离开当前页面 | **Account**: sign-up, sign-in without leaving the page, password reset, profile, favourites, settings |
-| **来往**：私信、关注、拉黑、通知、网页推送、砖和称号 | **People**: messages, following, blocking, notifications, web push, bricks and titles |
-| **后台**：板块、公告、举报、用户、砖、称号、群发通知、社区设置、发件邮箱 | **Admin**: boards, announcements, reports, users, bricks, titles, broadcasts, community settings, outgoing mail |
-| **外观**：中英文、浅色和深色、手机和电脑 | **Look**: Chinese and English, light and dark, phone and desktop |
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/floors-dark.webp"><img src="docs/floors.webp" width="100%" alt="楼层和电梯 | Floors and a lift"></picture>
 
-## 运行 | Getting started
+**楼层和电梯** · Floors and a lift<br>回复一层一层往上盖，楼里还能接着聊。右边的电梯随时跳层。<br><sub>Replies stack up as floors, each with its own thread. The lift on the right takes you anywhere.</sub>
 
-需要 Node 20.9 以上。后端先启动，步骤在后端的 README 里，默认地址是 `http://localhost/api`。
+</td>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/editor-dark.webp"><img src="docs/editor.webp" width="100%" alt="写东西 | Writing"></picture>
+
+**写东西** · Writing<br>Markdown、图片、视频、附件、@人、#话题、引用帖子。写了一半会自动留着。<br><sub>Markdown, pictures, video, files, mentions, topics and quoted posts. Drafts are kept for you.</sub>
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/poll-dark.webp"><img src="docs/poll.webp" width="100%" alt="投票 | Polls"></picture>
+
+**投票** · Polls<br>单选或多选，投完马上看到结果，还能改选。<br><sub>One choice or several. See the result at once, and change your mind.</sub>
+
+</td>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/login-dark.webp"><img src="docs/login.webp" width="100%" alt="登录不换页 | Sign in without leaving"></picture>
+
+**登录不换页** · Sign in without leaving<br>点赞要登录？卡片就在原地弹出来，登录完赞已经点上了。<br><sub>Need to sign in to like something? The card opens in place, and the like lands once you are in.</sub>
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/messages-dark.webp"><img src="docs/messages.webp" width="100%" alt="私信和通知 | Messages and notices"></picture>
+
+**私信和通知** · Messages and notices<br>私信、关注、拉黑，新消息实时到，也能推送到手机。<br><sub>Private messages, following and blocking, delivered live and pushed to your phone.</sub>
+
+</td>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/titles-dark.webp"><img src="docs/titles.webp" width="100%" alt="称号和徽章 | Titles and badges"></picture>
+
+**称号和徽章** · Titles and badges<br>说话攒经验，从新邻居一路升上去。特别的徽章由管理员发。<br><sub>Take part to level up from new neighbour. Special badges come from the admins.</sub>
+
+</td>
+</tr>
+</table>
+
+还有：搜帖子、回复和话题，收藏，分享，个人主页，新帖实时提醒，按最新、最热或只看关注的人。<br>
+Also: search in posts, replies and topics, favourites, sharing, profiles, live notice of new posts, and feeds by newest, most liked or people you follow.
+
+## 🧱 想要的板块，大家一起盖 | Build a new board together
+
+发帖、回复、被赞都能攒砖。喜欢谁的内容就送几块，想要新板块就一起添砖，凑满 200 块自动建好。<br>
+Posting, replying and being liked earn bricks. Tip the people you enjoy, or pool bricks for a new board: at 200 it opens by itself.
+
+<p align="center"><img src="docs/demo-bricks.webp" width="100%" alt="给露营板块添砖，凑满后自动建好 | Adding bricks to the camping board until it opens"></p>
+
+## 🌗 白天黑夜，电脑手机 | Day or night, desk or pocket
+
+浅色和深色、中文和英文，跟着你的设备走，也可以自己选。<br>
+Light and dark, Chinese and English. It follows your device, or you choose.
+
+<p align="center"><img src="docs/themes.webp" width="100%" alt="同一个页面，左边浅色，右边深色 | One page, light on the left and dark on the right"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/phones-dark.webp"><img src="docs/phones.webp" width="100%" alt="手机上的首页、板块、帖子、投票和个人主页 | Home, boards, a post, a poll and a profile on a phone"></picture></p>
+
+## 🎨 48 个头像，28 枚徽章 | 48 avatars, 28 badges
+
+都是自己画的，不用素材库。称号用哪枚、怎么动，都在后台选，也能传自己的图。<br>
+All drawn for Gforo, no stock art. Admins pick each title's badge and motion, or upload their own.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/artwork-dark.webp"><img src="docs/artwork.webp" width="100%" alt="全部头像和徽章 | Every avatar and badge"></picture></p>
+
+## 🛠 管理后台 | Admin
+
+板块、公告、举报、用户、砖、称号、群发通知、发言限制、屏蔽词和发件邮箱都在网页上改，保存就生效。<br>
+Boards, announcements, reports, users, bricks, titles, broadcasts, limits, blocked words and outgoing mail, all changed on the page and live at once.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/admin-dark.webp"><img src="docs/admin.webp" width="100%" alt="后台概览和防刷屏设置 | The admin overview and rate limits"></picture></p>
+
+<a id="run"></a>
+## 🚀 运行 | Getting started
+
+需要 Node 20.9 以上。后端先启动，步骤在后端的 README 里，默认地址是 `http://localhost/api`。<br>
 Needs Node 20.9 or later, with the backend already running at `http://localhost/api`.
 
 ```bash
@@ -43,7 +125,7 @@ GFORO_WS_BASE=ws://localhost/ws npm run dev
 
 正式环境用 `npm run build` 再 `npm start`，带上同样的环境变量，前面要有 HTTPS，不然推送用不了。构建时不需要后端在线。
 
-## 目录 | Code layout
+## 📁 目录 | Code layout
 
 ```text
 src/app/[lang]/(auth)    登录、注册、找回密码
@@ -58,7 +140,8 @@ public                   头像、徽章、图标和推送脚本
 scripts                  生成形状曲线的脚本
 ```
 
-## 设置 | Settings
+<a id="settings"></a>
+## ⚙️ 设置 | Settings
 
 都有默认值，按需要改。
 
@@ -74,7 +157,7 @@ scripts                  生成形状曲线的脚本
 
 邮件的样子在后端 `EmailBuilder.java`，中文还是英文看请求里的 `Accept-Language`，网站会带上访客正在用的语言（`getVisitorLang`）。
 
-## 检查 | Checks
+## 🔬 检查 | Checks
 
 ```bash
 npx next typegen   # 刚下载时先跑一次，不然下一步会报错 | needed once on a fresh clone
@@ -83,7 +166,14 @@ npm run lint
 npm run build
 ```
 
-## 几个约定
+<a id="conventions"></a>
+## 📐 开发约定 | Conventions
+
+改代码前先看对应的那几条。<br>
+Read the ones that apply before changing the code (in Chinese).
+
+<details>
+<summary><b>展开全部约定 | Show all</b></summary>
 
 - 登录状态放在 httpOnly cookie 里，浏览器脚本读不到。`src/proxy.ts` 会在快过期时自动续期。
 - 网址不带语言。`src/proxy.ts` 按 cookie 或浏览器语言，在内部改写到 `/zh` 或 `/en`。
@@ -113,3 +203,9 @@ npm run build
 - 颜色和字体在 `src/app/globals.css`，浅色和深色共用一套变量名。
 - 形状都是不规则的，不要写正圆（`rounded-full`）和四角一样的圆角。卡片用 `.panel` 或 `.pool`，头像和图标底用 `.pebble`（加 `data-shape` 换一种），标签和按钮用 `rounded-drop`，长条用 `rounded-stream`，图片用 `.picture`。卡片和鹅卵石的曲线由 `scripts/shapes.mjs` 生成到 `src/app/shapes.css`：改脚本里的数字，再跑 `node scripts/shapes.mjs`，不要直接改生成的文件。
 - 输入框里能左右滑的一排加 `.strip`，两头会淡出，不会压到弯边。
+
+</details>
+
+---
+
+<p align="center"><sub>业务逻辑、数据库和权限在 <a href="https://github.com/Gabri177/gforo-backend">gforo-backend</a>。以前的 Vue 版已经停用，代码留在<a href="https://github.com/Gabri177/gforo-frontend/tree/4fb1a07">历史版本</a>里。<br>Data and business logic live in <a href="https://github.com/Gabri177/gforo-backend">gforo-backend</a>. The retired Vue version is kept in the <a href="https://github.com/Gabri177/gforo-frontend/tree/4fb1a07">history</a>.</sub></p>
