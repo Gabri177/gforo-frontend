@@ -101,16 +101,35 @@ All drawn for Gforo, no stock art. Admins pick each title's badge and motion, or
 
 ## 🛠 管理后台 | Admin
 
-板块、公告、举报、用户、砖、称号、群发通知、发言限制、屏蔽词和发件邮箱都在网页上改，保存就生效。<br>
-Boards, announcements, reports, users, bricks, titles, broadcasts, limits, blocked words and outgoing mail, all changed on the page and live at once.
+板块、公告、举报、最新回复、用户、身份和权限、砖、称号、群发通知、发言限制、屏蔽词、发件邮箱和谷歌登录都在网页上改，保存就生效。<br>
+Boards, announcements, reports, latest replies, users, roles, bricks, titles, broadcasts, limits, blocked words, outgoing mail and Google sign-in, all changed on the page and live at once.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/admin-dark.webp"><img src="docs/admin.webp" width="100%" alt="后台概览和防刷屏设置 | The admin overview and rate limits"></picture></p>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/admin-roles-dark.webp"><img src="docs/admin-roles.webp" width="100%" alt="身份和权限 | Roles and permissions"></picture>
+
+**身份和权限** · Roles<br>想要几种身份就建几种，勾上能做的事，再给到人。<br><sub>Make as many roles as you like, tick what each can do, and hand them out.</sub>
+
+</td>
+<td width="50%" valign="top">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/google-dark.webp"><img src="docs/google.webp" width="100%" alt="谷歌登录 | Google sign-in"></picture>
+
+**谷歌登录** · Google sign-in<br>在后台填两样东西就能打开，保存时会先问谷歌填得对不对。<br><sub>Fill in two fields to turn it on. They are checked with Google as you save.</sub>
+
+</td>
+</tr>
+</table>
 
 <a id="run"></a>
 ## 🚀 运行 | Getting started
 
-需要 Node 20.9 以上。后端先启动，步骤在后端的 README 里，默认地址是 `http://localhost/api`。<br>
-Needs Node 20.9 or later, with the backend already running at `http://localhost/api`.
+需要 Node 20.9 以上。后端先启动，步骤在后端的 README 里，默认地址是 `http://localhost/api`。两边要一起更新，新网站配旧后端会有功能用不了。<br>
+Needs Node 20.9 or later, with the backend already running at `http://localhost/api`. Update both together: a new site with an old backend will be missing features.
 
 ```bash
 git clone https://github.com/Gabri177/gforo-frontend.git
@@ -151,7 +170,9 @@ scripts                  生成形状曲线的脚本
 | `GFORO_WS_BASE` | `GFORO_API_BASE` 的主机加端口 8081，如 `ws://localhost:8081`。经过 nginx 时写 `ws://localhost/ws` | Next 服务端替用户发私信时连的后端端口，浏览器不直接连 |
 | `SITE_URL` | `http://localhost:3000` | 网站正式网址，用在分享卡片和 canonical 链接里 |
 
-发邮件的账号不在这里配，用超级管理员登录后到 `/admin/settings/mail` 设置。
+发邮件的账号和谷歌登录都不在这里配，用站长账号登录后到 `/admin/settings/mail` 和 `/admin/settings/google` 设置。
+
+谷歌登录的回调地址是 `网站网址/auth/google/callback`，网站按请求里的 `X-Forwarded-Host`（没有就用 `Host`）和 `X-Forwarded-Proto` 拼出来。前面的代理要带上这两样，不然和谷歌那边登记的对不上；后台页面上显示的就是拼好的地址，可以直接核对。
 
 激活邮件里的链接由后端拼成 `<frontend.url>/register/<邮箱>/<验证码>`，默认指向旧前端的 `http://localhost:5173`。换成这个前端时，给后端设置环境变量 `FRONTEND_URL`，值和 `SITE_URL` 相同。
 
@@ -181,6 +202,8 @@ Read the ones that apply before changing the code (in Chinese).
 - 通知和私信的未读数也是推的：后端 `/api/notification/stream`（要登录，只说“有变化”，不带内容）→ `/unread/live` 原样转给浏览器 → `use-live-notices.ts` 去查一次 `/unread`。同一个浏览器开几页都只连一条，用 Web Locks 排队，再用 BroadcastChannel 告诉别的页。推不过来时，每分钟查一次。
 - 谁会收到提醒：被回复的、被 @ 的、被引用的帖子的作者、收藏了帖子的，同一条内容每人只收一次；@ 和引用一共最多 10 个人。编辑时只提醒新加上的。规则在后端 `ReplyNotifier`。
 - 登录不换页：`src/components/auth/login-here.tsx` 在外面统一拦下要登录的链接，卡片从点的地方长出来，登录完接着做刚才的事。去 `/new`、`/user/…` 这类页面的自动生效；直接去登录页的加 `data-ask`（写给谁看的那句话）和 `data-intent`（登录后接着做什么）。操作失败时用 `useActionError()(result, retry)`，登录过期会原地登录再重试。
+- 谷歌登录：电脑上开小窗口，原来的页面不动；手机上直接过去，再回到原来那一页。去和回在 `src/app/auth/google`，小窗口办完后用 `BroadcastChannel` 告诉原来的页面（`components/auth/google.tsx`），因为谷歌的页面会切断两个窗口的联系，`window.opener` 不能用。第一次来的人到 `/welcome` 起个名字就行。没打开时按钮不出现。
+- 身份和权限：后端的权限很细，网页上合成一件件“能做的事”，对应关系只写在 `src/lib/abilities.ts`。后端加了新权限，就在那里归到一件事里；没归进去的会原样保留，不会因为改别的而丢。
 - 社区规则和隐私说明也不换页：`src/components/community/community-here.tsx` 拦下 `/rules` 和 `/privacy` 的链接，就地弹出来，文字从 `/community` 取。加新入口时写普通的 `<a href="/rules">` 就行。整页还留着，给直接打开网址的人和搜索引擎。从点的地方长出来的卡片共用 `.spring-card` 和 `src/lib/source.ts`。
 - 就地弹出的卡片都用 `src/components/ui/here-card.tsx`（社区规则、公告）。卡片里的站内链接写 `ReadyLink`，它会顶替卡片那条历史记录，按一次返回就回到原来的页面。
 - 公告：后台“公告”里可以搜帖子或贴帖子网址，最多带 5 个，选“先看公告”或“直接打开帖子”。首页和公告卡片里的帖子都画成 `src/components/post/brief-card.tsx`；看不到的帖子（删了、板块隐藏了）自动不显示。选帖子时查的是 `/posts/find`。
