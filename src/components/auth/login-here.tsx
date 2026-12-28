@@ -3,12 +3,14 @@
 import { X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
-import { createContext, createElement, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { createContext, createElement, use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { toast } from "sonner";
 import { useUnread } from "@/components/shell/unread";
 import { keepOpenForToast } from "@/components/ui/modal";
 import { useBackCloses } from "@/components/use-back-closes";
 import { avatarUrl, randomAvatar } from "@/lib/avatars";
 import { useGoing } from "@/lib/going";
+import { GREETING_COOKIE } from "@/lib/google";
 import { useDictionary } from "@/lib/i18n/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { keepDetail, rememberIntent } from "@/lib/intent";
@@ -42,6 +44,7 @@ type Ask = {
 const { load: loadCard, usePart: useCard } = latePart<AuthCardProps>(() => import("./auth-card"));
 
 const GuestContext = createContext<(guest: boolean) => void>(() => {});
+const GoogleContext = createContext<(google: boolean) => void>(() => {});
 const LoginContext = createContext<((ask: Ask) => void) | null>(null);
 /** 在原地打开登录。外框里的页面都有，单独的登录页里是 null。 */
 export const useLogin = () => use(LoginContext);
@@ -54,6 +57,13 @@ export function GuestMark() {
     const timer = setTimeout(loadCard, 1200);
     return () => { clearTimeout(timer); setGuest(false); };
   }, [setGuest]);
+  return null;
+}
+
+/** 后台打开了谷歌登录时，服务端放一个。 */
+export function GoogleMark() {
+  const setGoogle = use(GoogleContext);
+  useEffect(() => { setGoogle(true); return () => setGoogle(false); }, [setGoogle]);
   return null;
 }
 
@@ -73,7 +83,9 @@ export function LoginHere({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const { reload } = useUnread();
+  const t = useDictionary();
   const guest = useRef(false);
+  const [google, setGoogle] = useState(false);
   const setGuest = useCallback((value: boolean) => { guest.current = value; }, []);
   const from = useRef<Source>({ x: 0, y: 0, element: null });
   const card = useRef<HTMLDivElement>(null);
@@ -107,14 +119,33 @@ export function LoginHere({ children }: { children: ReactNode }) {
     // 用键盘打开的没有位置，从正中间出来
     show(next, { ...(event.detail > 0 ? { x: event.clientX, y: event.clientY } : middle(link)), element: link });
   };
+  // 直接去谷歌又回来的，在原来那一页说一声成了
+  const greet = useEffectEvent(() => {
+    const news = document.cookie.split("; ").find((item) => item.startsWith(`${GREETING_COOKIE}=`))?.slice(GREETING_COOKIE.length + 1);
+    if (!news) return;
+    document.cookie = `${GREETING_COOKIE}=; path=/; max-age=0`;
+    toast.success(news === "linked" ? t.google.linked : t.login.signedIn);
+  });
+  useEffect(() => {
+    // 等显示提示的地方准备好
+    const timer = setTimeout(greet, 0);
+    return () => clearTimeout(timer);
+  }, []);
+  const keepIntent = ({ intent, detail }: Ask) => {
+    if (intent && detail) keepDetail(intent, JSON.parse(detail));
+    if (intent) rememberIntent(intent);
+  };
+  const away = () => {
+    keepIntent(ask);
+    return ask.href ?? location.pathname + location.search;
+  };
   const entered = () => {
     // 提交登录时，这一页已经跟着换成登录后的样子，只差未读数和砖
     reload();
-    const { href, intent, detail, retry } = ask;
+    const { href, retry } = ask;
     if (href) return leave(() => { router.replace(href); setOpen(false); });
     setOpen(false);
-    if (intent && detail) keepDetail(intent, JSON.parse(detail));
-    if (intent) rememberIntent(intent);
+    keepIntent(ask);
     retry?.();
   };
   /** 已经填了东西，手一滑点到外面不能就没了：晃一下，要关就按叉。 */
@@ -126,9 +157,11 @@ export function LoginHere({ children }: { children: ReactNode }) {
   };
   return (
     <GuestContext value={setGuest}>
-      <LoginContext value={login}>
-        <div className="contents" onClickCapture={onClickCapture}>{children}</div>
-      </LoginContext>
+      <GoogleContext value={setGoogle}>
+        <LoginContext value={login}>
+          <div className="contents" onClickCapture={onClickCapture}>{children}</div>
+        </LoginContext>
+      </GoogleContext>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
           <Dialog.Overlay className="veil fixed inset-0 z-50" />
@@ -136,7 +169,7 @@ export function LoginHere({ children }: { children: ReactNode }) {
             onOpenAutoFocus={(event) => { event.preventDefault(); card.current?.focus({ preventScroll: true }); }}
             onCloseAutoFocus={(event) => { event.preventDefault(); if (from.current.element?.isConnected) from.current.element.focus({ preventScroll: true }); }}
             className="spring-card login-card fixed z-50 isolate flex flex-col outline-none">
-            <LoginCard key={ask.id} kind={ask.kind} from={from} leaving={leaving} onEntered={entered} />
+            <LoginCard key={ask.id} kind={ask.kind} from={from} leaving={leaving} google={google} onAway={away} onEntered={entered} />
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -146,9 +179,9 @@ export function LoginHere({ children }: { children: ReactNode }) {
 
 const fieldsIn = (root: HTMLElement) => [...root.querySelectorAll<HTMLInputElement>("form input[name]")].filter((input) => input.offsetParent !== null);
 
-type CardProps = { kind: AskKind; from: RefObject<Source>; leaving: boolean; onEntered: () => void };
+type CardProps = { kind: AskKind; from: RefObject<Source>; leaving: boolean; google: boolean; onAway: () => string; onEntered: () => void };
 
-function LoginCard({ kind, from, leaving, onEntered }: CardProps) {
+function LoginCard({ kind, from, leaving, google, onAway, onEntered }: CardProps) {
   const t = useDictionary();
   const Card = useCard();
   const inside = useRef<HTMLDivElement>(null);
@@ -253,7 +286,7 @@ function LoginCard({ kind, from, leaving, onEntered }: CardProps) {
     };
   }, []);
 
-  const place = useMemo<Place>(() => ({ title, note, avatar, setAvatar, leaving, go: setView, entered: onEntered }), [title, note, avatar, leaving, onEntered]);
+  const place = useMemo<Place>(() => ({ title, note, avatar, setAvatar, leaving, go: setView, entered: onEntered, google, away: onAway }), [title, note, avatar, leaving, onEntered, google, onAway]);
   return (
     <>
       <Dialog.Title className="sr-only">{title}</Dialog.Title>

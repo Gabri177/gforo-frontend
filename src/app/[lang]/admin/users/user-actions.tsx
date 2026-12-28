@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Ban, Ellipsis, LogOut, RotateCcw, Search, ShieldCheck } from "lucide-react";
+import { Award, Ban, Ellipsis, IdCard, KeyRound, LogOut, RotateCcw, Search, UserRoundX } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
@@ -11,17 +11,20 @@ import { iconButtonStyles, menuItemStyles, menuStyles } from "@/components/shell
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Input } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
+import { ResultDrop } from "@/components/ui/liquid";
 import { Modal } from "@/components/ui/modal";
 import { useActionError } from "@/components/use-action-error";
+import { useDone } from "@/components/use-done";
 import { useSubmit } from "@/components/use-submit";
-import { setUserActive, setUserRole, signOutUser } from "@/lib/actions/admin";
+import { closeUser, setUserActive, setUserPassword, setUserRole, signOutUser } from "@/lib/actions/admin";
 import type { ActionResult } from "@/lib/actions/run";
 import { getTitlesOf } from "@/lib/actions/titles";
-import { ROLE_NAMES, type RoleKey } from "@/lib/admin";
+import { MEMBER_ROLE } from "@/lib/admin";
 import { attempt } from "@/lib/attempt";
 import type { BadgeArt } from "@/lib/badges";
 import { useDictionary } from "@/lib/i18n/client";
+import { copyText } from "@/lib/share";
 import { cn, SEARCH_MAX } from "@/lib/utils";
 import { GrantForm } from "../bricks/grant-form";
 import { GiveButton } from "../titles/title-forms";
@@ -29,7 +32,8 @@ import { GiveButton } from "../titles/title-forms";
 type Person = { id: number; name: string; active: boolean; roles: string[]; boardIds: number[] };
 type Named = { id: number; name: string };
 type AwardTitle = Named & BadgeArt;
-type Rights = { role: boolean; bricks: boolean; titles: boolean; disable: boolean; signOut: boolean; appointAdmin: boolean };
+type RoleChoice = { id: number; name: string; label: string; note: string; needsBoards: boolean };
+type Rights = { role: boolean; bricks: boolean; titles: boolean; disable: boolean; restore: boolean; signOut: boolean; password: boolean; close: boolean };
 
 export function UserSearch({ query }: { query: string }) {
   const t = useDictionary();
@@ -41,11 +45,11 @@ export function UserSearch({ query }: { query: string }) {
   );
 }
 
-export function UserActions({ person, rights, boards, awards }: { person: Person; rights: Rights; boards: Named[]; /** 能发给人的称号 */ awards: AwardTitle[] }) {
+export function UserActions({ person, rights, choices, boards, awards }: { person: Person; rights: Rights; choices: RoleChoice[]; boards: Named[]; /** 能发给人的称号 */ awards: AwardTitle[] }) {
   const t = useDictionary();
   const showError = useActionError();
   const [pending, run] = useSubmit();
-  const [open, setOpen] = useState<"role" | "bricks" | "titles" | "disable" | null>(null);
+  const [open, setOpen] = useState<"role" | "bricks" | "titles" | "password" | "disable" | "close" | null>(null);
   const close = () => setOpen(null);
   const act = (call: Promise<ActionResult>, done: string) => run(async () => {
     const result = await attempt(call);
@@ -54,6 +58,7 @@ export function UserActions({ person, rights, boards, awards }: { person: Person
     toast.success(done);
   });
   const icon = "size-[18px] text-muted";
+  if (!(person.active ? rights.bricks || rights.titles || rights.role || rights.password || rights.signOut || rights.disable || rights.close : rights.restore)) return null;
   return (
     <>
       <DropdownMenu.Root modal={false}>
@@ -62,18 +67,21 @@ export function UserActions({ person, rights, boards, awards }: { person: Person
           <DropdownMenu.Content align="end" sideOffset={4} collisionPadding={12} className={menuStyles}>
             {rights.bricks && person.active && <DropdownMenu.Item className={menuItemStyles} onSelect={() => setOpen("bricks")}><BrickIcon className={icon} />{t.admin.grant}</DropdownMenu.Item>}
             {rights.titles && person.active && <DropdownMenu.Item className={menuItemStyles} onSelect={() => setOpen("titles")}><Award className={icon} aria-hidden />{t.titleAdmin.giveTo}</DropdownMenu.Item>}
-            {rights.role && <DropdownMenu.Item className={menuItemStyles} onSelect={() => setOpen("role")}><ShieldCheck className={icon} aria-hidden />{t.admin.changeRole}</DropdownMenu.Item>}
+            {rights.role && person.active && <DropdownMenu.Item className={menuItemStyles} onSelect={() => setOpen("role")}><IdCard className={icon} aria-hidden />{t.admin.changeRole}</DropdownMenu.Item>}
+            {rights.password && person.active && <DropdownMenu.Item className={menuItemStyles} onSelect={() => setOpen("password")}><KeyRound className={icon} aria-hidden />{t.admin.setPassword}</DropdownMenu.Item>}
             {rights.signOut && person.active && <DropdownMenu.Item className={menuItemStyles} onSelect={() => act(signOutUser(person.id), t.admin.signedOut)}><LogOut className={icon} aria-hidden />{t.admin.signOut}</DropdownMenu.Item>}
-            {rights.disable && (person.active
-              ? <DropdownMenu.Item className={cn(menuItemStyles, "text-danger")} onSelect={() => setOpen("disable")}><Ban className="size-[18px]" aria-hidden />{t.admin.disable}</DropdownMenu.Item>
-              : <DropdownMenu.Item className={menuItemStyles} onSelect={() => act(setUserActive(person.id, true), t.admin.enabledToast)}><RotateCcw className={icon} aria-hidden />{t.admin.enable}</DropdownMenu.Item>)}
+            {rights.disable && person.active && <DropdownMenu.Item className={cn(menuItemStyles, "text-danger")} onSelect={() => setOpen("disable")}><Ban className="size-[18px]" aria-hidden />{t.admin.disable}</DropdownMenu.Item>}
+            {rights.close && person.active && <DropdownMenu.Item className={cn(menuItemStyles, "text-danger")} onSelect={() => setOpen("close")}><UserRoundX className="size-[18px]" aria-hidden />{t.admin.close}</DropdownMenu.Item>}
+            {rights.restore && !person.active && <DropdownMenu.Item className={menuItemStyles} onSelect={() => act(setUserActive(person.id, true), t.admin.enabledToast)}><RotateCcw className={icon} aria-hidden />{t.admin.enable}</DropdownMenu.Item>}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      <Modal open={open === "role"} onOpenChange={(next) => !next && close()} title={`${t.admin.changeRole}: ${person.name}`} icon={ShieldCheck} tone={5} className="max-w-md"><RoleForm person={person} boards={boards} appointAdmin={rights.appointAdmin} onDone={close} /></Modal>
+      <Modal open={open === "role"} onOpenChange={(next) => !next && close()} title={`${t.admin.changeRole}: ${person.name}`} icon={IdCard} tone={5} className="max-w-md"><RoleForm person={person} boards={boards} choices={choices} onDone={close} /></Modal>
+      <Modal open={open === "password"} onOpenChange={(next) => !next && close()} title={t.admin.passwordFor(person.name)} icon={KeyRound} tone={4} className="max-w-md"><PasswordForm person={person} onDone={close} /></Modal>
       <Modal open={open === "bricks"} onOpenChange={(next) => !next && close()} title={t.bricks.tipTo(person.name)} icon={BrickIcon} className="max-w-md"><GrantForm userId={person.id} onDone={close} /></Modal>
       <Modal open={open === "titles"} onOpenChange={(next) => !next && close()} title={t.titleAdmin.titlesOf(person.name)} icon={Award} tone={2} className="max-w-md"><PersonTitles person={person} awards={awards} /></Modal>
       <ConfirmDialog open={open === "disable"} onOpenChange={(next) => !next && close()} pending={pending} onConfirm={() => act(setUserActive(person.id, false), t.admin.disabledToast)} icon={Ban} title={t.admin.disableTitle(person.name)} body={t.admin.disableBody} action={t.admin.disable} />
+      <ConfirmDialog open={open === "close"} onOpenChange={(next) => !next && close()} pending={pending} onConfirm={() => act(closeUser(person.id), t.admin.closedToast)} icon={UserRoundX} title={t.admin.closeTitle(person.name)} body={t.admin.closeBody} action={t.admin.close} />
     </>
   );
 }
@@ -110,20 +118,20 @@ function PersonTitles({ person, awards }: { person: Person; awards: AwardTitle[]
   );
 }
 
-const LABELS = { user: "ROLE_USER", moderator: "ROLE_BOARD", admin: "ROLE_ADMIN" } as const;
-
-function RoleForm({ person, boards, appointAdmin, onDone }: { person: Person; boards: Named[]; appointAdmin: boolean; onDone: () => void }) {
+/** 只列出级别比自己低的，管理员不能再任命管理员。 */
+function RoleForm({ person, boards, choices, onDone }: { person: Person; boards: Named[]; choices: RoleChoice[]; onDone: () => void }) {
   const t = useDictionary();
   const showError = useActionError();
   const [pending, run] = useSubmit();
-  const [role, setRole] = useState<RoleKey>(() => person.roles.map((name) => ROLE_NAMES[name as keyof typeof ROLE_NAMES]).filter(Boolean).at(-1) ?? "user");
+  const [roleId, setRoleId] = useState(() => (choices.findLast(({ name }) => person.roles.includes(name)) ?? choices.find(({ name }) => name === MEMBER_ROLE))?.id);
   const [picked, setPicked] = useState(person.boardIds);
   const [query, setQuery] = useState("");
-  const choices: RoleKey[] = appointAdmin ? ["user", "moderator", "admin"] : ["user", "moderator"];
+  const role = choices.find(({ id }) => id === roleId);
   const shown = boards.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase()));
-  const missing = role === "moderator" && !picked.length;
+  const missing = !role || (role.needsBoards && !picked.length);
   const save = () => run(async () => {
-    const result = await attempt(setUserRole({ userId: person.id, role, boardIds: picked }));
+    if (!role) return;
+    const result = await attempt(setUserRole({ userId: person.id, roleId: role.id, boardIds: role.needsBoards ? picked : [] }));
     if (!result.ok) return showError(result);
     toast.success(t.admin.roleSaved);
     onDone();
@@ -131,14 +139,14 @@ function RoleForm({ person, boards, appointAdmin, onDone }: { person: Person; bo
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (!missing) save(); }} className="space-y-4">
       <div role="radiogroup" aria-label={t.admin.changeRole} className="space-y-2">
-        {choices.map((key) => (
-          <label key={key} className="flex cursor-pointer items-center gap-3 rounded-stream rim px-5 py-3 hover:[--rim:var(--ink)] has-checked:[--rim-w:2.2px] has-checked:[--rim:var(--ink)] has-focus-visible:outline-2">
-            <input type="radio" name="role" checked={role === key} onChange={() => setRole(key)} />
-            <span className="leading-snug"><span className="block font-semibold">{t.admin.role[LABELS[key]]}</span><span className="text-sm text-muted">{t.admin.roleHint[key]}</span></span>
+        {choices.map(({ id, label, note }) => (
+          <label key={id} className="flex cursor-pointer items-center gap-3 rounded-stream rim px-5 py-3 hover:[--rim:var(--ink)] has-checked:[--rim-w:2.2px] has-checked:[--rim:var(--ink)] has-focus-visible:outline-2">
+            <input type="radio" name="role" checked={roleId === id} onChange={() => setRoleId(id)} />
+            <span className="min-w-0 leading-snug"><span className="block font-semibold wrap-anywhere">{label}</span>{note && <span className="block text-sm text-muted wrap-anywhere">{note}</span>}</span>
           </label>
         ))}
       </div>
-      {role === "moderator" && (
+      {role?.needsBoards && (
         <fieldset>
           <legend className="mb-2 flex w-full justify-between text-sm font-semibold">{t.admin.pickBoards}<span className="font-normal text-muted">{picked.length ? t.admin.boardsPicked(picked.length) : t.admin.needBoard}</span></legend>
           {boards.length > 10 && <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} aria-label={t.admin.findBoard} placeholder={t.admin.findBoard} className="mb-2 h-11" />}
@@ -150,6 +158,44 @@ function RoleForm({ person, boards, appointAdmin, onDone }: { person: Person; bo
         </fieldset>
       )}
       <div className="flex justify-end"><Button type="submit" variant="signal" pending={pending} disabled={missing}>{t.settings.save}</Button></div>
+    </form>
+  );
+}
+
+/** 不放容易看错的 0O1lI。 */
+const LETTERS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const newPassword = () => Array.from(crypto.getRandomValues(new Uint32Array(12)), (n) => LETTERS[n % LETTERS.length]).join("");
+
+/** 对方收不到找回密码的邮件时用。密码已经想好了，点一下就行。 */
+function PasswordForm({ person, onDone }: { person: Person; onDone: () => void }) {
+  const t = useDictionary();
+  const showError = useActionError();
+  const [pending, run] = useSubmit();
+  const [password, setPassword] = useState(newPassword);
+  const [saved, setSaved] = useState(false);
+  const [copied, flash] = useDone();
+  const valid = password.length >= 6 && password.length <= 20;
+  const copy = async () => { if (await copyText(password)) flash(); else toast.error(t.thread.copyFailed); };
+  const save = () => run(async () => {
+    const result = await attempt(setUserPassword(person.id, password));
+    if (!result.ok) return showError(result);
+    setSaved(true);
+  });
+  if (saved) return (
+    <div className="space-y-4">
+      <p role="status" className="flex items-center gap-2.5 font-semibold"><ResultDrop className="size-7" />{t.admin.passwordSet(person.name)}</p>
+      <p className="rounded-pond bg-raised px-5 py-3 text-center font-mono text-xl tracking-wide wrap-anywhere select-all">{password}</p>
+      <p className="text-sm text-muted">{t.admin.passwordOnce}</p>
+      <div className="flex justify-end gap-2"><Button onClick={onDone}>{t.nav.close}</Button><Button variant="signal" done={copied} onClick={() => void copy()}>{copied ? t.admin.copied : t.admin.copy}</Button></div>
+    </div>
+  );
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); if (valid) save(); }} className="space-y-4">
+      <p className="text-muted">{t.admin.passwordIntro}</p>
+      <Field id="new-password" label={t.settings.newPassword} error={valid ? undefined : t.validation.length(6, 20)}>
+        <div className="flex gap-2"><Input id="new-password" value={password} onChange={(event) => setPassword(event.target.value)} maxLength={20} autoComplete="off" spellCheck={false} aria-invalid={!valid} inputClassName="font-mono" /><Button className="h-12" onClick={() => setPassword(newPassword())}>{t.admin.another}</Button></div>
+      </Field>
+      <div className="flex justify-end"><Button type="submit" variant="signal" pending={pending} disabled={!valid}>{t.admin.setPassword}</Button></div>
     </form>
   );
 }

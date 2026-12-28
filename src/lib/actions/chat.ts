@@ -8,7 +8,7 @@ import { hasText } from "../utils";
 import { runAsUser, type ActionResult } from "./run";
 
 const id = z.number().int().positive();
-const messageSchema = z.object({ to: id, chat: id.nullable(), after: z.number().int().min(0), content: z.string().trim().max(MESSAGE_MAX).refine(hasText) });
+const messageSchema = z.object({ to: id, after: z.number().int().min(0), content: z.string().trim().max(MESSAGE_MAX).refine(hasText) });
 
 export async function sendMessage(input: z.input<typeof messageSchema>): Promise<ActionResult<ChatUpdate>> {
   const parsed = messageSchema.safeParse(input);

@@ -5,7 +5,7 @@ import { AuthTabs } from "@/components/auth/auth-tabs";
 import { AuthSkeleton } from "@/components/auth/heading";
 import { Await } from "@/components/ui/await";
 import { newCaptcha } from "@/lib/actions/auth";
-import { getCurrentUser } from "@/lib/api/queries";
+import { canUseGoogle, getCurrentUser } from "@/lib/api/queries";
 import { randomAvatar } from "@/lib/avatars";
 import { getDictionary } from "@/lib/i18n/server";
 import { safeNext } from "@/lib/session";
@@ -29,8 +29,8 @@ async function RegisterPanel({ searchParams }: Pick<PageProps<"/[lang]/register"
   const [query, user] = await Promise.all([searchParams, getCurrentUser()]);
   const next = safeNext(query.next);
   if (user) redirect(next);
-  const captcha = await newCaptcha();
+  const [captcha, google] = await Promise.all([newCaptcha(), canUseGoogle()]);
   const initialCaptcha = captcha.ok ? captcha.data : undefined;
   // key 的作用见登录页
-  return <RegisterForm key={initialCaptcha?.captchaId} next={next} initialCaptcha={initialCaptcha} initialAvatar={randomAvatar()} />;
+  return <RegisterForm key={initialCaptcha?.captchaId} next={next} initialCaptcha={initialCaptcha} google={google} initialAvatar={randomAvatar()} />;
 }

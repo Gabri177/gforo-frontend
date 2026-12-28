@@ -6,10 +6,9 @@ import { ApiError, callBackend } from "../api/backend";
 import { getVisitor, getVisitorLang } from "../api/visitor";
 import { AVATAR_COUNT, avatarUrl } from "../avatars";
 import { VISITED_COOKIE } from "../boards";
-import { COOKIE, secondsLeft, sessionCookieOptions } from "../session";
-import { clearSession, failure, isSecureRequest, type ActionResult } from "./run";
+import { COOKIE } from "../session";
+import { clearSession, failure, keepSession, type ActionResult, type Tokens } from "./run";
 
-const YEAR = 60 * 60 * 24 * 365;
 
 export type Captcha = { captchaId: string; captchaBase64: string };
 
@@ -52,19 +51,15 @@ export async function login(input: z.input<typeof loginInput>): Promise<ActionRe
   if (!parsed.success) return invalidInput;
   const { username, password } = parsed.data;
 
-  const store = await cookies();
   const device = await deviceId();
   try {
     await passCaptcha(parsed.data, "login", device);
-    const tokens = await callBackend<{ access_token: string; refresh_token: string }>("/auth/login", {
+    const tokens = await callBackend<Tokens>("/auth/login", {
       method: "POST",
       visitor: await getVisitor(),
       body: { username, password, symbol: device },
     });
-    const secure = await isSecureRequest();
-    store.set(COOKIE.device, device, sessionCookieOptions(secure, YEAR));
-    store.set(COOKIE.access, tokens.access_token, sessionCookieOptions(secure, secondsLeft(tokens.access_token)));
-    store.set(COOKIE.refresh, tokens.refresh_token, sessionCookieOptions(secure, secondsLeft(tokens.refresh_token)));
+    await keepSession(tokens, device);
     return { ok: true, data: null };
   } catch (error) {
     return fail(error);

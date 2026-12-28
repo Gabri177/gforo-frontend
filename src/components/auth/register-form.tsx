@@ -4,10 +4,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Agreement } from "@/components/auth/agreement";
 import { AvatarPicker } from "@/components/auth/avatar-picker";
 import { avatarUrl } from "@/lib/avatars";
 import { CAPTCHA_ERRORS, CaptchaField, PasswordInput, useCaptcha } from "@/components/auth/fields";
 import { AuthTabs } from "@/components/auth/auth-tabs";
+import { GoogleEntry } from "@/components/auth/google";
 import { usePlace } from "@/components/auth/place";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/field";
@@ -20,7 +22,7 @@ import { ActivateForm } from "./activate-form";
 const USERNAME_ERRORS = [40022, 40037];
 const EMAIL_ERRORS = [40023, 40035, 40036];
 
-export function RegisterForm({ next, initialCaptcha, initialAvatar }: { next: string; initialCaptcha?: Captcha; initialAvatar?: number }) {
+export function RegisterForm({ next, initialCaptcha, initialAvatar, google }: { next: string; initialCaptcha?: Captcha; initialAvatar?: number; google?: boolean }) {
   const t = useDictionary();
   const id = useId();
   const place = usePlace();
@@ -74,6 +76,7 @@ export function RegisterForm({ next, initialCaptcha, initialAvatar }: { next: st
   return (
     <>
       <AuthTabs current="register" intro={t.register.intro} />
+      <GoogleEntry next={next} google={google} or={t.google.orEmail} />
       <form method="post" onSubmit={submit} noValidate className="space-y-5">
         <FormError message={errors.root?.message} />
         <AvatarPicker src={avatarUrl(avatar)} onChange={setAvatar} bare={!!place} />
@@ -88,7 +91,7 @@ export function RegisterForm({ next, initialCaptcha, initialAvatar }: { next: st
         </Field>
         <CaptchaField captcha={captcha} loading={loading} wait={wait} error={errors.verCode?.message} onRefresh={() => loadCaptcha()} {...register("verCode")} />
         <Button type="submit" variant="signal" size="lg" pending={pending} className="w-full">{pending ? t.register.submitting : t.register.submit}</Button>
-        <p className="text-center text-[13px] text-muted">{t.register.agree[0]}<a href="/rules" target="_blank" className="font-semibold text-link hover:underline">{t.nav.rules}</a>{t.register.agree[1]}<a href="/privacy" target="_blank" className="font-semibold text-link hover:underline">{t.nav.privacy}</a>{t.register.agree[2]}</p>
+        <Agreement />
       </form>
     </>
   );

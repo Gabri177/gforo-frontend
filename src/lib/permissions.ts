@@ -2,8 +2,8 @@ import type { CurrentUser } from "./api/types";
 
 type User = CurrentUser | null;
 
-/** 只决定界面上显示哪些按钮，真正的权限检查在后端。 */
-export const can = (user: User, permission: string) => user?.permissions.includes(permission) ?? false;
+/** 只决定界面上显示哪些按钮，真正的权限检查在后端。给几个时，有一个就行。 */
+export const can = (user: User, permission: string | readonly string[]) => user !== null && [permission].flat().some((code) => user.permissions.includes(code));
 
 function canModerate(user: User, action: "post:delete" | "comment:delete" | "post:change-type", boardId: number | null) {
   if (can(user, `${action}:any`)) return true;

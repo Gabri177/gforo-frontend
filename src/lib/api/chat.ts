@@ -49,55 +49,48 @@ export async function getMessages(person: number, { chat, after, before }: Range
   return { chat: id, messages: earlier.slice(-MESSAGES_PER_PAGE), more: earlier.length > MESSAGES_PER_PAGE };
 }
 
-type Outcome = "sent" | "limited" | ApiError;
-const UNDELIVERED = new ApiError(CODE.unreachable, "Message not delivered");
+const undelivered = () => new ApiError(CODE.unreachable, "Message not delivered");
 /** 后端没有收下，是因为什么 */
-function refusal(type: string, content: unknown): Outcome | undefined {
+function refusal(type: string, content: unknown): "limited" | ApiError | undefined {
   if (type === "CHAT_LIMIT") return "limited";
   if (type === "CHAT_BLOCKED") return new ApiError(BLOCKED_BY_THEM, "Blocked");
   if (type === "CHAT_TOO_FAST") return new ApiError(TOO_MANY, "Too many messages", 0, JSON.parse(String(content)));
 }
 
-/** 后端只能通过 WebSocket 收私信。发完再发一个心跳，收到心跳的回答就说明前面那条处理过了。 */
-function deliver({ access, device }: Session, to: number, content: string): Promise<Outcome> {
-  return new Promise((resolve) => {
+/** 后端只能通过 WebSocket 收私信。存进数据库以后才会回执，带着我们编的号，返回这条在哪个聊天里。 */
+function deliver({ access, device }: Session, to: number, content: string): Promise<number | "limited"> {
+  return new Promise((resolve, reject) => {
+    const ref = crypto.randomUUID();
     const socket = new WebSocket(`${WS_BASE}/${encodeURIComponent(device)}?token=${encodeURIComponent(access)}`);
-    let refused: Outcome | undefined;
-    const finish = (outcome: Outcome) => {
+    const finish = (outcome: number | "limited" | ApiError) => {
       clearTimeout(timer);
-      resolve(outcome);
+      if (outcome instanceof ApiError) reject(outcome);
+      else resolve(outcome);
       socket.close();
     };
-    const timer = setTimeout(() => finish(UNDELIVERED), 8000);
-    socket.onopen = () => {
-      socket.send(JSON.stringify({ type: "chat", content: JSON.stringify({ receiverId: to, content }) }));
-      socket.send(JSON.stringify({ type: "ping", content: "" }));
-    };
+    const timer = setTimeout(() => finish(undelivered()), 8000);
+    socket.onopen = () => socket.send(JSON.stringify({ type: "chat", content: JSON.stringify({ receiverId: to, content, ref }) }));
     socket.onmessage = ({ data }) => {
       const { type, content } = JSON.parse(String(data)) as { type: string; content: unknown };
-      refused ??= refusal(type, content);
-      if (type === "pong") finish(refused ?? "sent");
+      if (type === "CHAT_SENT") {
+        const receipt = JSON.parse(String(content)) as { ref: string; sessionId: number };
+        if (receipt.ref === ref) finish(receipt.sessionId);
+        return;
+      }
+      if (type === "CHAT_FAILED") return content === ref ? finish(undelivered()) : undefined;
+      const refused = refusal(type, content);
+      if (refused) finish(refused);
     };
-    socket.onerror = socket.onclose = () => finish(UNDELIVERED);
+    socket.onerror = socket.onclose = () => finish(undelivered());
   });
 }
 
 /** 发一条私信，返回 after 之后的新消息。第一次聊时顺便建好会话。 */
-export async function postMessage(session: Session, { to, chat, after, content }: { to: number; chat: number | null; after: number; content: string }): Promise<ChatUpdate | "limited"> {
+export async function postMessage(session: Session, { to, after, content }: { to: number; after: number; content: string }): Promise<ChatUpdate | "limited"> {
   await callBackend<null>(`/chat/init/${to}`, { method: "POST", session });
-  const outcome = await deliver(session, to, content);
-  if (outcome === "limited") return outcome;
-  if (outcome !== "sent") throw outcome;
-
-  // 后端过一小会儿才写进数据库，等到能查到为止，才算真的发出去了
-  let id = chat;
-  for (let attempt = 0; attempt < 20; attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, attempt ? 250 : 60));
-    let all = id === null ? null : await loadMessages(session, id);
-    // 对方刚删掉了聊天，上面会建一个新的会话
-    if (!all && (id = await findChat(session, to)) !== null) all = await loadMessages(session, id);
-    const messages = (all ?? []).filter((message) => message.id > after);
-    if (messages.some((message) => message.mine && message.text === content)) return { chat: id, messages, more: false };
-  }
-  throw new ApiError(CODE.unreachable, "Message not stored");
+  const chat = await deliver(session, to, content);
+  if (chat === "limited") return chat;
+  // 已经存好了。这时查不出来也不能说没发出去，不然会再发一遍；页面过几秒会自己再查
+  const messages = await loadMessages(session, chat).catch(() => null);
+  return { chat, messages: (messages ?? []).filter((message) => message.id > after), more: false };
 }

@@ -9,12 +9,13 @@ import { FLOORS_PER_PAGE } from "../floors";
 import { COOKIE, type Session } from "../session";
 import { ApiError, callBackend, CODE } from "./backend";
 import { getVisitor } from "./visitor";
-import type { Announcement, Author, Board, Category, CommunitySettings, CurrentUser, FollowState, MailSettings, ManagedBoard, MyReplyPage, NoticePage, PostPage, PostSummary, Profile, ReplyHits, Statistics, Thread, Topic } from "./types";
+import type { Announcement, Author, Board, Category, CommunitySettings, CurrentUser, FollowState, GoogleSettings, MailSettings, ManagedBoard, MyReplyPage, NoticePage, PostPage, PostSummary, Profile, ReplyHits, Statistics, Thread, Topic } from "./types";
 
 export const FEED_TAG = "feed";
 export const BOARDS_TAG = "boards";
 export const LAYOUT_TAG = "layout";
 export const PROPOSALS_TAG = "proposals";
+export const GOOGLE_TAG = "google";
 export const PAGE_SIZE = 20;
 
 export async function getSession(): Promise<Session | null> {
@@ -199,6 +200,12 @@ export async function getAllBoards(): Promise<ManagedBoard[]> {
 export async function getMailSettings(): Promise<MailSettings> {
   return callBackend("/admin/settings/mail", { session: await getSession() });
 }
+
+export const getGoogleSettings = async (): Promise<GoogleSettings> => callBackend("/admin/settings/google", { session: await getSession() });
+
+/** 能不能用谷歌登录。问不到时当成不能，登录卡片照样能用密码。 */
+export const canUseGoogle = async (): Promise<boolean> =>
+  shared<{ enabled: boolean }>("/auth/google", { revalidate: 60, tags: [GOOGLE_TAG] }).then(({ enabled }) => enabled, (error) => { if (error instanceof ApiError) return false; throw error; });
 
 export async function getUnreadNotices(): Promise<number> {
   const { totalRows } = await callBackend<{ totalRows: number }>("/notification/unread?currentPage=1&pageSize=1", { session: await getSession() });

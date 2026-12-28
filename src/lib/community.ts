@@ -51,6 +51,7 @@ Admins delete the content. Repeated or serious cases lead to a suspended account
 ## 会保存的
 
 - **账号**：用户名、邮箱、密码、昵称、头像和简介。密码是加密后存的，谁也看不到原来的样子。
+- **谷歌登录**：用谷歌账号进来的，会记下谷歌给的编号和邮箱，用来认出是你。看不到你的谷歌密码，也看不到你在谷歌里的其他东西。
 - **你写的和传的**：帖子、回复、投票、私信、图片、视频和文件。
 - **你做过的**：赞、收藏、关注、拉黑、砖的明细、举报和收到的通知。
 - **登录状态**：为了让你不用每次都输密码，会记下在哪几台设备上登录了。
@@ -85,6 +86,7 @@ Admins delete the content. Repeated or serious cases lead to a suspended account
 ## What we store
 
 - **Your account**: username, email, password, nickname, avatar and bio. The password is hashed, so nobody can read it.
+- **Google sign-in**: if you use it, the ID and email Google gives us, so we can recognise you. We never see your Google password or anything else in your Google account.
 - **What you write and upload**: posts, replies, votes, messages, pictures, videos and files.
 - **What you do**: likes, favorites, follows, blocks, brick history, reports and notifications.
 - **Sign-ins**: which devices you're logged in on, so you don't type your password every time.

@@ -18,6 +18,17 @@ export async function isSecureRequest() {
   return (await headers()).get("x-forwarded-proto") === "https";
 }
 
+export type Tokens = { access_token: string; refresh_token: string };
+const YEAR = 60 * 60 * 24 * 365;
+/** 登录好了，记在这台设备上。 */
+export async function keepSession(tokens: Tokens, device: string) {
+  const store = await cookies();
+  const secure = await isSecureRequest();
+  store.set(COOKIE.device, device, sessionCookieOptions(secure, YEAR));
+  store.set(COOKIE.access, tokens.access_token, sessionCookieOptions(secure, secondsLeft(tokens.access_token)));
+  store.set(COOKIE.refresh, tokens.refresh_token, sessionCookieOptions(secure, secondsLeft(tokens.refresh_token)));
+}
+
 export async function clearSession() {
   const store = await cookies();
   store.delete(COOKIE.access);

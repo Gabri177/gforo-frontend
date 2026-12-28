@@ -1,16 +1,18 @@
 "use client";
 
-import { AtSign, KeyRound, Mail, UserRound } from "lucide-react";
+import { AtSign, KeyRound, Mail, Unlink, UserRound } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo, useState, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Heading } from "@/components/ui/heading";
+import { GoogleLogo, useGoogle } from "@/components/auth/google";
 import { AvatarPicker } from "@/components/auth/avatar-picker";
 import { EMAIL_CODE_ERRORS, EmailCodeInput, PasswordInput } from "@/components/auth/fields";
 import { Button } from "@/components/ui/button";
 import { Area, Field, Input } from "@/components/ui/field";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { useActionError } from "@/components/use-action-error";
@@ -18,6 +20,7 @@ import { useDone } from "@/components/use-done";
 import { useLeaveWarning } from "@/components/use-leave-warning";
 import { useSubmit } from "@/components/use-submit";
 import { changeEmail, changePassword, changeUsername, saveProfile, sendEmailCode } from "@/lib/actions/account";
+import { seeSignedIn, unlinkGoogle } from "@/lib/actions/google";
 import { attempt } from "@/lib/attempt";
 import { avatarUrl } from "@/lib/avatars";
 import { isImageSrc } from "@/lib/files";
@@ -71,19 +74,19 @@ export function ProfileForm(saved: { nickname: string; headerUrl: string; bio: s
 }
 
 /** 登录用的三样东西，平时只显示现状，点“修改”再打开。 */
-export function LoginDetails({ username, email }: { username: string; email: string }) {
+export function LoginDetails({ username, email, hasPassword, googleEmail, google }: { username: string; email: string; /** 用谷歌来的人，一开始没有密码 */ hasPassword: boolean; googleEmail: string | null; /** 后台打开了谷歌登录 */ google: boolean }) {
   const t = useDictionary();
   const [open, setOpen] = useState<"username" | "password" | "email" | null>(null);
   const close = () => setOpen(null);
   const rows = [
     { key: "username", label: t.login.username, value: username, icon: AtSign, tone: 3 },
-    { key: "password", label: t.login.password, value: "••••••••", icon: KeyRound, tone: 6 },
+    { key: "password", label: t.login.password, value: hasPassword ? "••••••••" : t.google.noPassword, icon: KeyRound, tone: 6 },
     { key: "email", label: t.register.email, value: email, icon: Mail, tone: 1 },
   ] as const;
   const shownRow = rows.find(({ key }) => key === open) ?? rows[0];
   const forms = {
     username: { title: t.settings.username, form: <UsernameForm current={username} onDone={close} /> },
-    password: { title: t.settings.password, form: <PasswordForm onDone={close} /> },
+    password: { title: hasPassword ? t.settings.password : t.google.setPassword, form: <PasswordForm hasPassword={hasPassword} onDone={close} /> },
     email: { title: t.settings.email, form: <EmailForm current={email} onDone={close} /> },
   };
   return (
@@ -93,9 +96,10 @@ export function LoginDetails({ username, email }: { username: string; email: str
           <li key={key} className="flex items-center gap-3.5 px-3 py-3 sm:px-4">
             <Mark icon={icon} tone={tone} />
             <div className="min-w-0 flex-1"><p className="text-sm text-muted">{label}</p><p className="truncate font-medium" title={key === "password" ? undefined : value}>{value}</p></div>
-            <Button size="sm" aria-label={forms[key].title} onClick={() => setOpen(key)}>{t.settings.change}</Button>
+            <Button size="sm" aria-label={forms[key].title} onClick={() => setOpen(key)}>{key === "password" && !hasPassword ? t.google.set : t.settings.change}</Button>
           </li>
         ))}
+        {(google || googleEmail) && <GoogleRow email={googleEmail} hasPassword={hasPassword} canLink={google} onSetPassword={() => setOpen("password")} />}
       </ul>
       <Modal open={open !== null} onOpenChange={(next) => !next && close()} title={open ? forms[open].title : ""} icon={shownRow.icon} tone={shownRow.tone} className="max-w-md">{open && forms[open].form}</Modal>
     </>
@@ -113,28 +117,56 @@ function FormShell({ onSubmit, pending, action, disabled, children }: { onSubmit
 
 const [MIN, MAX] = NAME_LENGTH;
 
-function PasswordForm({ onDone }: { onDone: () => void }) {
+/** 连上谷歌以后，密码和谷歌都能登录。没有密码的人要先设一个才能断开，不然就进不来了。 */
+function GoogleRow({ email, hasPassword, canLink, onSetPassword }: { email: string | null; hasPassword: boolean; canLink: boolean; onSetPassword: () => void }) {
+  const t = useDictionary();
+  const showError = useActionError();
+  const [pending, run] = useSubmit();
+  const [leaving, setLeaving] = useState(false);
+  const { waiting, start } = useGoogle({
+    link: true,
+    onNews: (news) => { if (news === "linked") run(async () => { await attempt(seeSignedIn()); toast.success(t.google.linked); }); },
+  });
+  const unlink = () => run(async () => {
+    const result = await attempt(unlinkGoogle());
+    setLeaving(false);
+    if (!result.ok) return showError(result);
+    toast.success(t.google.unlinked);
+  });
+  return (
+    <li className="flex items-center gap-3.5 px-3 py-3 sm:px-4">
+      <span className="pebble grid size-10 shrink-0 place-items-center bg-raised"><GoogleLogo /></span>
+      <div className="min-w-0 flex-1"><p className="text-sm text-muted">{t.google.row}</p><p className="truncate font-medium" title={email ?? undefined}>{email ?? t.google.notLinked}</p></div>
+      {email
+        ? <Button size="sm" onClick={() => (hasPassword ? setLeaving(true) : onSetPassword())} aria-label={t.google.unlinkTitle}>{t.google.unlink}</Button>
+        : canLink && <Button size="sm" pending={pending} onClick={() => start(() => "/settings")} aria-label={`${t.google.link}: ${t.google.row}`}>{waiting ? t.google.linking : t.google.link}</Button>}
+      <ConfirmDialog open={leaving} onOpenChange={setLeaving} pending={pending} onConfirm={unlink} icon={Unlink} title={t.google.unlinkTitle} body={t.google.unlinkBody} action={t.google.unlink} />
+    </li>
+  );
+}
+
+function PasswordForm({ hasPassword, onDone }: { hasPassword: boolean; onDone: () => void }) {
   const t = useDictionary();
   const showError = useActionError();
   const [pending, run] = useSubmit();
   const schema = useMemo(() => {
     const length = t.validation.length(MIN, MAX);
-    return z.object({ oldPassword: z.string().min(1, t.validation.required), newPassword: z.string().min(MIN, length).max(MAX, length) })
+    return z.object({ oldPassword: hasPassword ? z.string().min(1, t.validation.required) : z.string(), newPassword: z.string().min(MIN, length).max(MAX, length) })
       .refine(({ oldPassword, newPassword }) => oldPassword !== newPassword, { path: ["newPassword"], message: t.settings.samePassword });
-  }, [t]);
+  }, [t, hasPassword]);
   const { register, handleSubmit, setError, formState: { errors } } = useForm({ resolver: zodResolver(schema), defaultValues: { oldPassword: "", newPassword: "" } });
   const submit = handleSubmit((values) => run(async () => {
     const result = await attempt(changePassword(values));
-    if (result.ok) { toast.success(t.settings.passwordSaved); return onDone(); }
+    if (result.ok) { toast.success(hasPassword ? t.settings.passwordSaved : t.google.passwordSet); return onDone(); }
     // 旧密码长度不对时，后端不比对就直接说格式不对
     if (result.code === 40013 || (result.code === 40018 && !result.session)) setError("oldPassword", { message: t.settings.oldWrong }, { shouldFocus: true });
     else showError(result);
   }));
   return (
-    <FormShell onSubmit={submit} pending={pending} action={t.settings.password}>
-      <Field id="old-password" label={t.settings.oldPassword} error={errors.oldPassword?.message}>
+    <FormShell onSubmit={submit} pending={pending} action={hasPassword ? t.settings.password : t.google.setPassword}>
+      {hasPassword ? <Field id="old-password" label={t.settings.oldPassword} error={errors.oldPassword?.message}>
         <PasswordInput id="old-password" autoComplete="current-password" aria-invalid={!!errors.oldPassword} aria-describedby={errors.oldPassword && "old-password-error"} {...register("oldPassword")} />
-      </Field>
+      </Field> : <p className="text-muted">{t.google.setPasswordIntro}</p>}
       <Field id="new-password" label={t.settings.newPassword} hint={!errors.newPassword && t.register.passwordHint} error={errors.newPassword?.message}>
         <PasswordInput id="new-password" autoComplete="new-password" aria-invalid={!!errors.newPassword} aria-describedby={errors.newPassword ? "new-password-error" : "new-password-hint"} {...register("newPassword")} />
       </Field>

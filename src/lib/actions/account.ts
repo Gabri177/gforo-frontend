@@ -29,10 +29,13 @@ export async function saveProfile(input: z.input<typeof profileInput>): Promise<
   return { ok: true, data: null };
 }
 
+/** 还没有密码的人（用谷歌来的），oldPassword 留空。 */
 export async function changePassword(input: { oldPassword: string; newPassword: string }): Promise<ActionResult> {
-  const parsed = z.object({ oldPassword: secret, newPassword: secret }).safeParse(input);
+  const parsed = z.object({ oldPassword: z.union([secret, z.literal("")]), newPassword: secret }).safeParse(input);
   if (!parsed.success) return INVALID;
-  return runAsUser((session) => callBackend<null>("/user/change-password", { method: "PUT", body: parsed.data, session }));
+  const result = await runAsUser((session) => callBackend<null>("/user/change-password", { method: "PUT", body: parsed.data, session }));
+  if (result.ok) refresh();
+  return result;
 }
 
 export async function changeUsername(username: string): Promise<ActionResult> {

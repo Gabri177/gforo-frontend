@@ -11,7 +11,7 @@ import { Await } from "@/components/ui/await";
 import { buttonStyles } from "@/components/ui/button";
 import { Mark } from "@/components/ui/mark";
 import { PageTitle } from "@/components/ui/page-title";
-import { getBlockedPeople, getCurrentUser, getProfile } from "@/lib/api/queries";
+import { canUseGoogle, getBlockedPeople, getCurrentUser, getProfile } from "@/lib/api/queries";
 import { displayName, hasTitle } from "@/lib/api/types";
 import { getDictionary } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ export default async function SettingsPage() {
 async function Settings() {
   const [t, user] = await Promise.all([getDictionary(), getCurrentUser()]);
   if (!user) redirect("/login?next=/settings");
-  const [profile, blocked] = await Promise.all([getProfile(user.id), getBlockedPeople()]);
+  const [profile, blocked, google] = await Promise.all([getProfile(user.id), getBlockedPeople(), canUseGoogle()]);
   if (!profile) redirect("/login?next=/settings");
   return (
     <div className="space-y-4">
@@ -44,7 +44,7 @@ async function Settings() {
         <div className="min-w-0 flex-1"><p className="text-sm text-muted">{t.titles.label}</p><p className="truncate font-medium">{hasTitle(profile.title) ? profile.title.titleName : t.titles.none}</p></div>
         <Link href="/titles" aria-label={t.titles.pick} className={buttonStyles({ size: "sm" })}>{t.settings.change}</Link>
       </div>
-      <LoginDetails username={profile.username} email={profile.email ?? ""} />
+      <LoginDetails username={profile.username} email={profile.email ?? ""} hasPassword={profile.hasPassword !== false} googleEmail={profile.googleEmail} google={google} />
       <PushSettings />
       <section aria-labelledby="blocked-heading" className="panel p-5 sm:px-6">
         <div className="flex items-center gap-3.5"><Mark icon={Ban} tone={8} /><div className="min-w-0"><h2 id="blocked-heading" className="font-semibold">{t.settings.blocked}</h2>{!blocked.length && <p className="text-[15px] text-muted">{t.settings.noBlocked}</p>}</div></div>

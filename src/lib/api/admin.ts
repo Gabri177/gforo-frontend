@@ -1,7 +1,7 @@
 import "server-only";
 import { callBackend } from "./backend";
 import { getSession, PAGE_SIZE } from "./queries";
-import type { Broadcast, DayStats, ManagedUser, MonthStats, ReportItem, Statistics } from "./types";
+import type { Broadcast, DayStats, ManagedUser, MonthStats, Permission, ReplyHits, ReportItem, Role, Statistics } from "./types";
 
 const get = async <T>(path: string): Promise<T> => callBackend<T>(path, { session: await getSession() });
 
@@ -15,6 +15,15 @@ export async function getUsers(page: number, query: string): Promise<{ totalRows
     ? `/admin/user/info/username-like?username=${encodeURIComponent(query)}&currentPage=${page}&pageSize=${PAGE_SIZE}`
     : `/admin/user/info?currentPage=${page}&pageSize=${PAGE_SIZE}`);
 }
+
+/** 级别比自己低的身份，和自己能分给别人的权限。 */
+export const getRoles = async (): Promise<{ roles: Role[]; grantable: Permission[] }> => {
+  const { roleDetailsList, permissionsList } = await get<{ roleDetailsList: Role[]; permissionsList: Permission[] }>("/permission/role-detail");
+  return { roles: roleDetailsList, grantable: permissionsList };
+};
+
+/** boardId 是 0 时，看自己能管的所有板块。 */
+export const getLatestReplies = (boardId: number, page: number) => get<ReplyHits>(`/admin/comment/info/${boardId}?currentPage=${page}&pageSize=${PAGE_SIZE}`);
 
 export const getBroadcasts = (page: number) => get<{ totalRows: number; notificationList: Broadcast[] }>(`/admin/notification?currentPage=${page}&pageSize=${PAGE_SIZE}`);
 export const getFullStatistics = () => get<Statistics>("/statistics");

@@ -142,8 +142,7 @@ export function Conversation({ me, person, blocked, initial }: { /** 自己的�
     setOutbox((current) => [...current.filter((item) => item.key !== key), { key, text, state: "sending" }]);
     requestAnimationFrame(toBottom);
     queue.current = queue.current.then(async () => {
-      const { chat: known, last } = live.current;
-      const result = await attempt(sendMessage({ to: person.id, chat: known, after: last, content: text }));
+      const result = await attempt(sendMessage({ to: person.id, after: live.current.last, content: text }));
       live.current.sending -= 1;
       if (result.ok) {
         absorb(result.data);

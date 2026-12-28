@@ -6,6 +6,7 @@ import { useId, useMemo, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CAPTCHA_ERRORS, CaptchaField, PasswordInput, useCaptcha } from "@/components/auth/fields";
+import { GoogleEntry } from "@/components/auth/google";
 import { AuthLink, useEntered, usePlace } from "@/components/auth/place";
 import { useBack } from "@/components/shell/use-back";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { useDictionary } from "@/lib/i18n/client";
 import { errorText } from "@/lib/i18n/dictionaries";
 
 /** initialCaptcha 不填时自己去取，见 useCaptcha。 */
-export function LoginForm({ next, initialCaptcha }: { next: string; initialCaptcha?: Captcha }) {
+export function LoginForm({ next, initialCaptcha, google }: { next: string; initialCaptcha?: Captcha; google?: boolean }) {
   const t = useDictionary();
   const id = useId();
   const place = usePlace();
@@ -57,6 +58,8 @@ export function LoginForm({ next, initialCaptcha }: { next: string; initialCaptc
 
   // method="post" 是给脚本还没加载完时用的：那时提交走浏览器默认行为，用 GET 会把密码写进网址。其他表单同理。
   return (
+    <>
+    <GoogleEntry next={next} google={google} or={t.google.orPassword} />
     <form method="post" onSubmit={submit} noValidate className="space-y-5">
       <FormError message={errors.root?.message} />
       <Field id={`${id}-name`} label={t.login.username} error={errors.username?.message}>
@@ -72,5 +75,6 @@ export function LoginForm({ next, initialCaptcha }: { next: string; initialCaptc
       </div>
       <p><AuthLink to="forgot-password" next={next} className="font-bold text-link hover:underline">{t.login.forgot}</AuthLink></p>
     </form>
+    </>
   );
 }

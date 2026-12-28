@@ -89,6 +89,10 @@ export type ManagedUser = {
   id: number; username: string; nickname: string | null; email: string; headerUrl: string | null; status: number; createTime: string;
   postCount: number | null; commentCount: number | null; accessControl: { roles: string[] | null; boardIds: number[] | null } | null;
 };
+/** 一种身份。level 越小权力越大；buildin 是 1 的是自带的，只能改能做什么。 */
+export type Role = { id: number; name: string; description: string | null; level: number; buildin: number | null; people: number; permissions: Permission[] };
+export type Permission = { id: number; code: string; level: number };
+
 export type Broadcast = { id: number; title: string; content: string; createTime: string };
 
 export type Reply = {
@@ -158,6 +162,9 @@ export type Profile = Pick<Author, "id" | "username" | "nickname" | "headerUrl">
   getLikeCount: number | null;
   expPoints: number | null;
   title: Floor["authorTitle"];
+  /** 下面两样只有看自己的资料时才有 */
+  hasPassword: boolean | null;
+  googleEmail: string | null;
 };
 
 /** 我和这个人的关系，以及对方关注了几个人、有几个人关注。 */
@@ -165,7 +172,7 @@ export type FollowState = { following: boolean; blocked: boolean; followingCount
 export type People = { users: Author[]; totalRows: number };
 
 /** 搜到的一条回复。 */
-export type ReplyHit = { id: number; content: string; createTime: string; author: Author | null; postId: number; postTitle: string };
+export type ReplyHit = { id: number; content: string; createTime: string; author: Author | null; postId: number; postTitle: string; boardId: number | null };
 export type ReplyHits = { totalRows: number; hits: ReplyHit[] };
 
 /** 站长能改的社区设置。posts 是每 10 分钟，replies 和 messages 是每分钟；words 一行一个。 */
@@ -176,6 +183,9 @@ export type MyReply = { postInfo: { id: number; title: string } | null; commentI
 export type MyReplyPage = { totalRows: number; commentsList: MyReply[] };
 
 export type MailEncryption = "STARTTLS" | "SSL" | "NONE";
+
+/** 密钥保存后不会再返回，只说有没有。 */
+export type GoogleSettings = { enabled: boolean; clientId: string; secretSet: boolean; updateTime: string | null };
 
 export type MailSettings = {
   host: string | null;

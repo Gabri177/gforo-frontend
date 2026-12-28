@@ -5,7 +5,7 @@ import { AuthTabs } from "@/components/auth/auth-tabs";
 import { AuthSkeleton } from "@/components/auth/heading";
 import { Await } from "@/components/ui/await";
 import { newCaptcha } from "@/lib/actions/auth";
-import { getCurrentUser } from "@/lib/api/queries";
+import { canUseGoogle, getCurrentUser } from "@/lib/api/queries";
 import { getDictionary } from "@/lib/i18n/server";
 import { safeNext } from "@/lib/session";
 import { LoginForm } from "@/components/auth/login-form";
@@ -31,8 +31,8 @@ async function LoginPanel({ searchParams }: Pick<PageProps<"/[lang]/login">, "se
   const [query, user] = await Promise.all([searchParams, getCurrentUser()]);
   const next = safeNext(query.next);
   if (user) redirect(next);
-  const captcha = await newCaptcha();
+  const [captcha, google] = await Promise.all([newCaptcha(), canUseGoogle()]);
   // Next 会保留离开过的页面。用新验证码的 id 当 key，再次进来就是新表单，不会拿着过期的验证码。
   const initialCaptcha = captcha.ok ? captcha.data : undefined;
-  return <LoginForm key={initialCaptcha?.captchaId} next={next} initialCaptcha={initialCaptcha} />;
+  return <LoginForm key={initialCaptcha?.captchaId} next={next} initialCaptcha={initialCaptcha} google={google} />;
 }

@@ -40,7 +40,7 @@ async function Broadcasts({ searchParams }: Pick<PageProps<"/[lang]/admin/broadc
       {page === 1 && <BroadcastForm />}
       <div className="min-w-0">
       {items.length
-        ? <BroadcastList items={items.map(({ createTime, ...item }) => ({ ...item, time: timeAgo(createTime, lang, now) }))} canDelete={can(user, "sys-notification:delete:any")} />
+        ? <BroadcastList items={items.map(({ createTime, ...item }) => ({ ...item, time: timeAgo(createTime, lang, now) }))} canDelete={can(user, "sys-notification:delete:any")} canEdit={can(user, "sys-notification:modify:any")} />
         : <Empty pet="asleep" icon={Radio} tone={6}>{t.admin.noBroadcasts}</Empty>}
       <Pagination page={page} last={last} href={href} t={t} />
       </div>

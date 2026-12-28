@@ -4,7 +4,7 @@ import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { callBackend } from "../api/backend";
 import { BOARDS_TAG, FEED_TAG, LAYOUT_TAG } from "../api/queries";
-import { BROADCAST_LIMITS, REPORT_LIMITS, ROLE_IDS } from "../admin";
+import { BROADCAST_LIMITS, REPORT_LIMITS, ROLE_LIMITS } from "../admin";
 import { COMMUNITY_LIMITS } from "../community";
 import { hasText } from "../utils";
 import { runAsUser, type ActionResult } from "./run";
@@ -71,18 +71,47 @@ export async function signOutUser(userId: number): Promise<ActionResult> {
   return id.safeParse(userId).success ? change(`/admin/user/logout/${userId}`, "DELETE") : INVALID;
 }
 
-const roleInput = z.object({ userId: id, role: z.enum(["user", "moderator", "admin"]), boardIds: z.array(id).max(500) });
-export async function setUserRole(input: z.input<typeof roleInput>): Promise<ActionResult> {
+/** 改完对方所有设备都会退出。 */
+export async function setUserPassword(userId: number, newPassword: string): Promise<ActionResult> {
+  return id.safeParse(userId).success && z.string().min(6).max(20).safeParse(newPassword).success ? change(`/admin/user/change-password/${userId}`, "PUT", { newPassword }) : INVALID;
+}
+
+export async function closeUser(userId: number): Promise<ActionResult> {
+  return id.safeParse(userId).success ? change(`/admin/user/delete/${userId}`, "DELETE") : INVALID;
+}
+
+const personRoleInput = z.object({ userId: id, roleId: id, boardIds: z.array(id).max(500) });
+export async function setUserRole(input: z.input<typeof personRoleInput>): Promise<ActionResult> {
+  const parsed = personRoleInput.safeParse(input);
+  if (!parsed.success) return INVALID;
+  const { userId, roleId, boardIds } = parsed.data;
+  return change("/permission/user-role", "PUT", { userId, roleIds: [roleId], boardIds });
+}
+
+const roleInput = z.object({ id: id.nullable(), name: text(ROLE_LIMITS.name), description: z.string().trim().max(ROLE_LIMITS.description), permissionIds: z.array(id).max(300) });
+/** id 是 null 就是新建。 */
+export async function saveRole(input: z.input<typeof roleInput>): Promise<ActionResult> {
   const parsed = roleInput.safeParse(input);
   if (!parsed.success) return INVALID;
-  const { userId, role, boardIds } = parsed.data;
-  return change("/permission/user-role", "PUT", { userId, roleIds: [ROLE_IDS[role]], boardIds: role === "moderator" ? boardIds : [] });
+  const { id: roleId, name: roleName, description: roleDescription, permissionIds } = parsed.data;
+  return change("/permission/role-permission", roleId ? "PUT" : "POST", { ...(roleId && { roleId }), roleName, roleDescription, permissionIds });
+}
+
+export async function deleteRole(roleId: number): Promise<ActionResult> {
+  return id.safeParse(roleId).success ? change(`/permission/role/${roleId}`, "DELETE") : INVALID;
 }
 
 const broadcastInput = z.object({ title: text(BROADCAST_LIMITS.title), content: text(BROADCAST_LIMITS.content) });
 export async function sendBroadcast(input: z.input<typeof broadcastInput>): Promise<ActionResult> {
   const parsed = broadcastInput.safeParse(input);
   return parsed.success ? change("/admin/notification", "POST", parsed.data) : INVALID;
+}
+
+const broadcastChange = broadcastInput.extend({ id, again: z.boolean() });
+/** again：让所有人重新看到一次。 */
+export async function editBroadcast(input: z.input<typeof broadcastChange>): Promise<ActionResult> {
+  const parsed = broadcastChange.safeParse(input);
+  return parsed.success ? change("/admin/notification", "PUT", parsed.data) : INVALID;
 }
 
 export async function deleteBroadcast(broadcastId: number): Promise<ActionResult> {

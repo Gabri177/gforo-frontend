@@ -19,6 +19,10 @@ export type Place = {
   leaving: boolean;
   go: (view: AuthView) => void;
   entered: () => void;
+  /** 能不能用谷歌登录 */
+  google: boolean;
+  /** 要离开这一页去谷歌：记下回来后接着做什么，返回该回到哪一页 */
+  away: () => string;
 };
 
 export const PlaceContext = createContext<Place | null>(null);
