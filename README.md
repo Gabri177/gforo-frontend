@@ -423,10 +423,14 @@ GFORO_WS_BASE=ws://localhost/ws npm run dev
 
 `GFORO_WS_BASE` 是私信用的：后端用它自带的 `docker compose` 启动时，私信走 nginx 的 `/ws`，要这样写；直接在本机跑后端时不用写。
 
-正式环境用 `npm run build` 再 `npm start`，带上同样的环境变量，再到后台 `/admin/settings/site` 填上网站网址。前面要有 HTTPS，不然推送用不了，claude.ai 这类网页版也连不上。构建时不需要后端在线。<br>
-For production run `npm run build`, then `npm start` with the same variables, behind HTTPS, then set the site address at `/admin/settings/site`.
+装到服务器上最省事的是后端的 [`server/setup.sh`](https://github.com/Gabri177/gforo-backend#server)：后端和网站一起装好，能和别的项目放在一起，用的是这里的 `Dockerfile`。<br>
+The easiest way onto a server is the backend's [`server/setup.sh`](https://github.com/Gabri177/gforo-backend#server). It installs both, next to other projects if you like, using the `Dockerfile` here.
+
+自己装的话，正式环境用 `npm run build` 再 `npm start`，带上同样的环境变量，再到后台 `/admin/settings/site` 填上网站网址。前面要有 HTTPS，不然推送用不了，claude.ai 这类网页版也连不上。构建时不需要后端在线。<br>
+To do it yourself, run `npm run build`, then `npm start` with the same variables, behind HTTPS, then set the site address at `/admin/settings/site`.
 
 - 只想让本机的代理访问时用 `-H localhost`，不要写 `-H 127.0.0.1`，不然页面会一直转圈。
+- 内存少的服务器，加上 `NODE_OPTIONS=--max-old-space-size=256`，网站一共用 150 到 280 MB。
 - 把网站搬到别处时，`cli/dist` 和 `cli/install` 要和 `.next` 一起带上，终端工具从那里下载。
 - 前面的代理：`/live`、`/unread/live`、`/post-live` 不能缓冲，`/open/v1/stream` 要能升级成 WebSocket，`X-Forwarded-For` 要写上访客的地址。
 
@@ -524,7 +528,8 @@ Read the ones that apply before changing the code (in Chinese).
 - 投票：写的时候在 `components/editor/poll-editor.tsx`，看和投在 `components/post/poll-box.tsx`，规则在 `src/lib/poll.ts`。没登录时点选项，登录完会直接投上：选了哪几个放在链接的 `data-detail` 里（`src/lib/intent.ts`）。
 - @人和 #话题：`components/editor/suggest.tsx`，两个共用一份列表。@ 人时先选中第一个，回车就是选它；# 话题不先选，回车照常换行，因为话题可以自己起名字。用拼音打字时也要能列出人名，点人时要先让输入法收尾；iPhone 的 Safari 里，只有拦 `mousedown` 光标才不会丢。改完要在 iPhone 上用拼音键盘试一遍。
 - 什么算话题：`src/lib/topics.ts`，和后端的 `Topics.java` 是同一套规则，改一边就要改另一边。`#` 后面接文字，遇到空格或标点就结束；标题、纯数字、颜色值、代码和网址里的不算。帖子、回复、标题和列表里的话题都能点，去的是搜索页（`/search?q=#话题`）。
-- 限次数：规则都在后端的 `LimitRules.java`。没登录时按访客的网络地址算，所以登录、验证码、搜索这类接口要带上 `visitor: await getVisitor()`，漏了的话所有访客会被当成同一个人。网站前面的代理要写 `X-Forwarded-For`（nginx 用 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`）。超了会收到错误码 `70036`、要等的秒数，以及是不是一天的次数用完了（`day`），用 `errorText(t, code, detail)` 就会显示出来。
+- 在服务器上取数据要限时的，用 `src/lib/api/time-limit.ts`，不要用 `AbortSignal.timeout` 和 `AbortSignal.any`：Node 会一直抓着用过它们的那次访问，内存只涨不落。`src/instrumentation.ts` 管的是同一件事的另一半，不要删。
+- 限次数：规则都在后端的 `LimitRules.java`。没登录时按访客的网络地址算，所以登录、验证码、搜索这类接口要带上 `visitor: await getVisitor()`，漏了的话所有访客会被当成同一个人。网站前面的代理要写 `X-Forwarded-For`（nginx 用 `proxy_set_header X-Forwarded-For $remote_addr;`）。超了会收到错误码 `70036`、要等的秒数，以及是不是一天的次数用完了（`day`），用 `errorText(t, code, detail)` 就会显示出来。
 - 社区规则和隐私说明：自带的文字在 `src/lib/community.ts`，后台“社区”里改过就用改过的。限制发言次数和屏蔽词也在那一页。
 - 手机和电脑推送：`public/sw.js` 收，`components/inbox/push.tsx` 开关。只有 HTTPS（或 localhost）能用；iPhone 要先把网站添加到主屏幕。钥匙由后端自己生成。
 - 文案：共用的在 `src/lib/i18n/dictionaries.ts`，新功能的写在 `src/lib/i18n/features/<功能>.ts`，用 `words(中文, 英文)`。两边少一句就编译不过。后端错误码的话在 `features/codes.ts`。

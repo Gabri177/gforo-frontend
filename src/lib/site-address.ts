@@ -13,7 +13,7 @@ export function isPublicAddress(origin: string): boolean {
   return /\.[a-z][a-z0-9-]*[a-z0-9]$/.test(hostname) && !/\.(localhost|local|lan|internal|test|home|arpa)$/.test(hostname);
 }
 
-export const SITE_LIMITS = { codeMinutes: [1, 30], mailMinutes: [1, 30], usernameDays: [0, 365], emailDays: [0, 365] } as const;
+export const SITE_LIMITS = { codeMinutes: [1, 30], mailMinutes: [1, 30], loginTries: [3, 100], usernameDays: [0, 365], emailDays: [0, 365] } as const;
 export type SiteTime = keyof typeof SITE_LIMITS;
 export const SITE_TIMES = Object.keys(SITE_LIMITS) as SiteTime[];
 export type SiteSettings = Record<SiteTime, number> & { /** 没填是 null */ address: string | null; updateTime: string | null };

@@ -1,0 +1,12 @@
+.git
+.next
+node_modules
+docs
+.env*
+*.log
+*.tsbuildinfo
+.DS_Store
+# 说明文字改了，不用整个重新构建
+Dockerfile
+.dockerignore
+*.md

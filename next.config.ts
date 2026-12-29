@@ -7,6 +7,8 @@ if (/(?:-H|--hostname)[ =]?(?:127\.|\[?::1)/.test(process.argv.join(" ")))
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // 装进容器时只留下运行要用的文件，见 Dockerfile。平时用 npm start，不能打开它
+  ...(process.env.GFORO_STANDALONE && { output: "standalone" as const }),
   partialPrefetching: true,
   // 点“连上”的那一页不能被别的网站套在自己的页面里骗人点，网址里的一次性号码也不带给别的网站
   headers: async () => [{

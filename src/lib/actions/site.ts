@@ -10,7 +10,7 @@ import { runAsUser, type ActionResult } from "./run";
 const time = (key: SiteTime) => z.number().int().min(SITE_LIMITS[key][0]).max(SITE_LIMITS[key][1]);
 const input = z.object({
   address: z.string().trim().max(200).transform((value) => (value ? tidyAddress(value) : "")).pipe(z.string()),
-  codeMinutes: time("codeMinutes"), mailMinutes: time("mailMinutes"), usernameDays: time("usernameDays"), emailDays: time("emailDays"),
+  codeMinutes: time("codeMinutes"), mailMinutes: time("mailMinutes"), loginTries: time("loginTries"), usernameDays: time("usernameDays"), emailDays: time("emailDays"),
 });
 
 export async function saveSiteSettings(values: z.input<typeof input>): Promise<ActionResult> {

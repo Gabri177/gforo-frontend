@@ -320,7 +320,7 @@ const zh = {
     title: "页面出错了", body: "没能加载这个页面。", retry: "重试", home: "回到首页",
     notFoundTitle: "没有这一层", notFoundBody: "页面不存在，或者内容已经被删除。",
     unreachable: "连不上论坛服务器，请稍后再试。", offline: "没有发出去，请检查网络后再试。", session: "登录已过期，请重新登录。你写的内容还在这里。",
-    generic: "操作没有成功，请再试一次。", tooFast: (wait: string) => `有点太快了，${wait}后再试`, dayLimit: (wait: string) => `今天的次数用完了，大约 ${wait}后再试`, seconds: (n: number) => (n < 60 ? `${n} 秒` : n <= 5400 ? `${Math.ceil(n / 60)} 分钟` : n < 172800 ? `${Math.ceil(n / 3600)} 小时` : `${Math.ceil(n / 86400)} 天`), muted: (wait: string, reason: string) => `你被禁言了，大约 ${wait}后解除。${reason && `原因：${reason}`}`, word: (word: string) => `“${word}”不能发，换个说法吧`,
+    generic: "操作没有成功，请再试一次。", tooFast: (wait: string) => `有点太快了，${wait}后再试`, dayLimit: (wait: string) => `今天的次数用完了，大约 ${wait}后再试`, wrongPasswords: (wait: string) => `这个账号的密码输错太多次了，${wait}后再试，或者用“忘记密码”重设`, seconds: (n: number) => (n < 60 ? `${n} 秒` : n <= 5400 ? `${Math.ceil(n / 60)} 分钟` : n < 172800 ? `${Math.ceil(n / 3600)} 小时` : `${Math.ceil(n / 86400)} 天`), muted: (wait: string, reason: string) => `你被禁言了，大约 ${wait}后解除。${reason && `原因：${reason}`}`, word: (word: string) => `“${word}”不能发，换个说法吧`,
   },
   validation: {
     required: "这里不能为空", length: (min: number, max: number) => `长度要在 ${min} 到 ${max} 个字符之间`, max: (n: number) => `最多 ${n} 个字符`, between: (min: number, max: number) => `填 ${min} 到 ${max} 之间的整数，不能是 0`,
@@ -655,7 +655,7 @@ const en: Dictionary = {
     title: "Something went wrong", body: "This page didn't load.", retry: "Try again", home: "Back to home",
     notFoundTitle: "No such floor", notFoundBody: "This page doesn't exist, or it was deleted.",
     unreachable: "Can't reach the forum server. Try again shortly.", offline: "That didn't go through. Check your connection and try again.", session: "Your session expired. Log in again; your text is still here.",
-    generic: "That didn't work. Try again.", tooFast: (wait) => `That was a bit fast. Try again in ${wait}`, dayLimit: (wait) => `You've used up today's limit. Try again in about ${wait}`, seconds: (n) => (n < 60 ? `${n} seconds` : n <= 5400 ? `${Math.ceil(n / 60)} minutes` : n < 172800 ? `${Math.ceil(n / 3600)} hours` : `${Math.ceil(n / 86400)} days`), muted: (wait, reason) => `You're muted for about ${wait} more.${reason && ` Reason: ${reason}`}`, word: (word) => `“${word}” isn't allowed here. Try another way to say it`,
+    generic: "That didn't work. Try again.", tooFast: (wait) => `That was a bit fast. Try again in ${wait}`, dayLimit: (wait) => `You've used up today's limit. Try again in about ${wait}`, wrongPasswords: (wait) => `Too many wrong passwords for this account. Try again in ${wait}, or reset it with “Forgot password”`, seconds: (n) => (n < 60 ? `${n} seconds` : n <= 5400 ? `${Math.ceil(n / 60)} minutes` : n < 172800 ? `${Math.ceil(n / 3600)} hours` : `${Math.ceil(n / 86400)} days`), muted: (wait, reason) => `You're muted for about ${wait} more.${reason && ` Reason: ${reason}`}`, word: (word) => `“${word}” isn't allowed here. Try another way to say it`,
   },
   validation: {
     required: "This can't be empty", length: (min, max) => `Use ${min} to ${max} characters`, max: (n) => `Use at most ${n} characters`, between: (min, max) => `Enter a whole number from ${min} to ${max}, not 0`,
@@ -691,6 +691,7 @@ export const muteText = (dict: Dictionary, { until, reason }: Mute, now: number)
 
 /** 把后端错误码翻译成给人看的话。 */
 export function errorText(dict: Dictionary, code: number, detail?: ErrorDetail): string {
+  if (code === 40055 && detail?.seconds) return dict.errors.wrongPasswords(dict.errors.seconds(detail.seconds));
   if (code === 70036 && detail?.seconds) return dict.errors[detail.day ? "dayLimit" : "tooFast"](dict.errors.seconds(detail.seconds));
   if (code === 70037 && detail?.word) return dict.errors.word(detail.word);
   if (code === 70057 && detail?.until) return muteText(dict, { until: detail.until, reason: detail.reason ?? "" }, Date.now());

@@ -2,6 +2,7 @@ import "server-only";
 import type { NextRequest } from "next/server";
 import { siteOf } from "../site";
 import { API_BASE } from "./backend";
+import { limitTime, whenOver } from "./time-limit";
 
 /** 不是文件的，说的话都很短，这么久还没说完就不等了 */
 const SHORT_PATIENCE_MS = 10_000;
@@ -75,6 +76,7 @@ export const passOn = ({ under, sent, returned, open, most, refuse }: Rules) => 
   };
   let body: ReadableStream<Uint8Array> | Uint8Array<ArrayBuffer> | undefined = request.method === "GET" || request.method === "HEAD" ? undefined : request.body ?? undefined;
   const limit = most(pathname);
+  let time: ReturnType<typeof limitTime> | undefined;
   try {
     if (body instanceof ReadableStream && limit !== undefined) {
       if (Number(request.headers.get("content-length") ?? 0) > limit) return fail(413);
@@ -82,17 +84,19 @@ export const passOn = ({ under, sent, returned, open, most, refuse }: Rules) => 
       if (typeof all === "number") return fail(all);
       body = all;
     }
+    time = limitTime(PATIENCE_MS, request.signal);
     const response = await fetch(target, {
       method: request.method, headers, body, redirect: "manual", cache: "no-store",
-      ...(body instanceof ReadableStream && { duplex: "half" }), signal: AbortSignal.any([request.signal, AbortSignal.timeout(PATIENCE_MS)]),
+      ...(body instanceof ReadableStream && { duplex: "half" }), signal: time.signal,
     } as RequestInit);
     const answer = new Headers({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...(open && CORS) });
     for (const name of returned) {
       const value = response.headers.get(name);
       if (value) answer.set(name, value);
     }
-    return new Response(response.body, { status: response.status, headers: answer });
+    return new Response(whenOver(response.body, time.done), { status: response.status, headers: answer });
   } catch {
+    time?.done();
     return fail(503);
   }
 };

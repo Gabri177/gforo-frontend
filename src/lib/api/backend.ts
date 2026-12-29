@@ -1,5 +1,6 @@
 import type { Lang } from "../i18n/dictionaries";
 import type { Session } from "../session";
+import { limitTime } from "./time-limit";
 
 // 后端地址只在服务器上使用，浏览器不会直接访问 Java 服务。
 export const API_BASE = (process.env.GFORO_API_BASE ?? "http://localhost/api").replace(/\/+$/, "");
@@ -66,12 +67,13 @@ export async function callBackend<T>(path: string, options: Options = {}): Promi
 
   let status = 0;
   let payload: { code: number; message: string; data: T };
+  const limit = limitTime(timeoutMs);
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: limit.signal,
       ...(next ? { next } : { cache: "no-store" as const }),
     });
     status = response.status;
@@ -80,6 +82,8 @@ export async function callBackend<T>(path: string, options: Options = {}): Promi
     // 预渲染阶段 Next 会用特殊的 rejection 中断请求，必须原样抛出。
     if (error instanceof Error && "digest" in error) throw error;
     throw new ApiError(CODE.unreachable, "Backend unreachable", status);
+  } finally {
+    limit.done();
   }
   if (payload?.code !== SUCCESS) throw new ApiError(payload?.code ?? CODE.unreachable, payload?.message ?? "", status, payload?.data);
   return payload.data;

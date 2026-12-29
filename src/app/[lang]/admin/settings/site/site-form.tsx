@@ -30,11 +30,11 @@ export function SiteSettingsForm({ settings, here }: { settings: SiteSettings; h
     };
     return z.object({
       address: z.string().trim().max(200, t.validation.max(200)).refine((value) => !value || tidyAddress(value) !== null, w.wrong),
-      codeMinutes: time("codeMinutes"), mailMinutes: time("mailMinutes"), usernameDays: time("usernameDays"), emailDays: time("emailDays"),
+      codeMinutes: time("codeMinutes"), mailMinutes: time("mailMinutes"), loginTries: time("loginTries"), usernameDays: time("usernameDays"), emailDays: time("emailDays"),
     });
   }, [t, w]);
-  const { address: saved, codeMinutes, mailMinutes, usernameDays, emailDays } = settings;
-  const { register, control, handleSubmit, setValue, formState: { errors, isDirty } } = useForm({ resolver: zodResolver(schema), defaultValues: { address: saved ?? "", codeMinutes, mailMinutes, usernameDays, emailDays } });
+  const { address: saved, codeMinutes, mailMinutes, loginTries, usernameDays, emailDays } = settings;
+  const { register, control, handleSubmit, setValue, formState: { errors, isDirty } } = useForm({ resolver: zodResolver(schema), defaultValues: { address: saved ?? "", codeMinutes, mailMinutes, loginTries, usernameDays, emailDays } });
   const address = tidyAddress(useWatch({ control, name: "address" }));
   const fill = (value: string) => setValue("address", value, { shouldDirty: true, shouldValidate: true });
   const typed = register("address");
