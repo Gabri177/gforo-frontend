@@ -423,8 +423,8 @@ GFORO_WS_BASE=ws://localhost/ws npm run dev
 
 `GFORO_WS_BASE` 是私信用的：后端用它自带的 `docker compose` 启动时，私信走 nginx 的 `/ws`，要这样写；直接在本机跑后端时不用写。
 
-正式环境用 `npm run build` 再 `npm start`，带上同样的环境变量，再加上 `SITE_URL`。前面要有 HTTPS，不然推送用不了，claude.ai 这类网页版也连不上。构建时不需要后端在线。<br>
-For production run `npm run build`, then `npm start` with the same variables plus `SITE_URL`, behind HTTPS.
+正式环境用 `npm run build` 再 `npm start`，带上同样的环境变量，再到后台 `/admin/settings/site` 填上网站网址。前面要有 HTTPS，不然推送用不了，claude.ai 这类网页版也连不上。构建时不需要后端在线。<br>
+For production run `npm run build`, then `npm start` with the same variables, behind HTTPS, then set the site address at `/admin/settings/site`.
 
 - 只想让本机的代理访问时用 `-H localhost`，不要写 `-H 127.0.0.1`，不然页面会一直转圈。
 - 把网站搬到别处时，`cli/dist` 和 `cli/install` 要和 `.next` 一起带上，终端工具从那里下载。
@@ -455,13 +455,13 @@ scripts                  生成形状曲线的脚本
 |---|---|---|
 | `GFORO_API_BASE` | `http://localhost/api` | Next 服务端访问 Java 后端的地址，浏览器看不到 |
 | `GFORO_WS_BASE` | `GFORO_API_BASE` 的主机加端口 8081，如 `ws://localhost:8081`。经过 nginx 时写 `ws://localhost/ws` | Next 服务端替用户发私信时连的后端端口，浏览器不直接连 |
-| `SITE_URL` | `http://localhost:3000` | 网站正式网址，用在分享卡片、安装命令和连接里。要和后端的 `FRONTEND_URL` 一样 |
+| `SITE_URL` | 对方打开的网址 | 可以不设。网站网址在后台 `/admin/settings/site` 填，填了就以后台的为准 |
 
-发邮件的账号和谷歌登录都不在这里配，用站长账号登录后到 `/admin/settings/mail` 和 `/admin/settings/google` 设置。
+网站网址、发邮件的账号、谷歌登录和 AI 都不在这里配，用站长账号登录后在后台“设置”里填，从 `/admin/settings/site` 能看到哪些设好了。网站从后端的 `/site` 取网址，在 `lib/site.ts` 里记 5 分钟，后台一保存马上换。
 
-谷歌登录的回调地址是 `网站网址/auth/google/callback`，网站按请求里的 `X-Forwarded-Host`（没有就用 `Host`）和 `X-Forwarded-Proto` 拼出来。前面的代理要带上这两样，不然和谷歌那边登记的对不上；后台页面上显示的就是拼好的地址，可以直接核对。
+谷歌登录的回调地址是 `网站网址/auth/google/callback`，网站按请求里的 `X-Forwarded-Host`（没有就用 `Host`）和 `X-Forwarded-Proto` 拼出来。前面的代理要带上这两样，不然和谷歌那边登记的对不上。后台页面上显示要登记的地址：填了网站网址就照它写，没填就按打开的网址拼。
 
-激活邮件里的链接由后端拼成 `<frontend.url>/register/<邮箱>/<验证码>`，默认指向旧前端的 `http://localhost:5173`。换成这个前端时，给后端设置环境变量 `FRONTEND_URL`，值和 `SITE_URL` 相同。
+激活邮件里的链接由后端拼成 `<网站网址>/register/<邮箱>/<验证码>`。网址在后台 `/admin/settings/site` 填；网址是 localhost 或 IP 时，信里只有验证码，没有链接。
 
 邮件的样子在后端 `EmailBuilder.java`，中文还是英文看请求里的 `Accept-Language`，网站会带上访客正在用的语言（`getVisitorLang`）。
 

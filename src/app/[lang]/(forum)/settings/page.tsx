@@ -20,6 +20,7 @@ import { connectWords } from "@/lib/i18n/features/connect";
 import { friendsWords } from "@/lib/i18n/features/friends";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
+import { siteInfo } from "@/lib/site";
 import { LoginDetails, ProfileForm } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,7 +40,7 @@ export default async function SettingsPage() {
 async function Settings() {
   const [t, lang, user] = await Promise.all([getDictionary(), getLang(), getCurrentUser()]);
   if (!user) return toLogin("/settings");
-  const [profile, blocked, google, privacy] = await Promise.all([getProfile(user.id), getBlockedPeople(), canUseGoogle(), getPrivacy()]);
+  const [profile, blocked, google, privacy, { usernameDays, emailDays }] = await Promise.all([getProfile(user.id), getBlockedPeople(), canUseGoogle(), getPrivacy(), siteInfo()]);
   if (!profile) return toLogin("/settings");
   return (
     <div className="space-y-4">
@@ -49,7 +50,7 @@ async function Settings() {
         <div className="min-w-0 flex-1"><p className="text-sm text-muted">{t.titles.label}</p><p className="truncate font-medium">{hasTitle(profile.title) ? profile.title.titleName : t.titles.none}</p></div>
         <Link href="/titles" aria-label={t.titles.pick} className={buttonStyles({ size: "sm" })}>{t.settings.change}</Link>
       </div>
-      <LoginDetails username={profile.username} email={profile.email ?? ""} hasPassword={profile.hasPassword !== false} googleEmail={profile.googleEmail} google={google} />
+      <LoginDetails usernameDays={usernameDays} emailDays={emailDays} username={profile.username} email={profile.email ?? ""} hasPassword={profile.hasPassword !== false} googleEmail={profile.googleEmail} google={google} />
       <PushSettings />
       <section aria-labelledby="friends-heading" className="panel flex items-start gap-3.5 p-5 sm:px-6">
         <Mark icon={FriendsIcon} tone={5} />

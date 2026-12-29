@@ -32,6 +32,7 @@ export const ADMIN_SECTIONS = [
   { key: "announcements", group: "content", href: "/admin/announcements", permission: "carousel:update:any" },
   { key: "community", group: "content", href: "/admin/community", permission: "community:manage:any" },
   { key: "broadcast", group: "content", href: "/admin/broadcast", permission: "sys-notification:publish:any" },
+  { key: "site", group: "settings", href: "/admin/settings/site", permission: "system:site:any" },
   { key: "uploads", group: "settings", href: "/admin/uploads", permission: "system:upload:any" },
   { key: "mail", group: "settings", href: "/admin/settings/mail", permission: "system:mail:any" },
   { key: "google", group: "settings", href: "/admin/settings/google", permission: "system:login:any" },

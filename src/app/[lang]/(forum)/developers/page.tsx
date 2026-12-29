@@ -52,7 +52,7 @@ async function Guide() {
   const [lang, sent, endpoints] = await Promise.all([getLang(), headers(), getEndpoints()]);
   const w = developersWords[lang];
   // 例子里写这个网站自己的地址，复制了就能用
-  const site = siteOf(sent);
+  const site = await siteOf(sent);
   const step = (n: number, title: string, text: string, code: ReactNode) => (
     <li className="flex gap-3.5">
       <span aria-hidden className="tint-signal pebble grid size-9 shrink-0 place-items-center font-display text-lg font-extrabold">{n}</span>

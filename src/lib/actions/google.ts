@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { ApiError, callBackend } from "../api/backend";
-import { googleCallback, readTrip, saveTrip } from "../api/google";
+import { registeredCallback, readTrip, saveTrip } from "../api/google";
 import { GOOGLE_TAG } from "../api/queries";
 import type { GoogleSettings } from "../api/types";
 import { getVisitor } from "../api/visitor";
@@ -56,7 +56,7 @@ const settingsInput = z.object({ enabled: z.boolean(), clientId: z.string().trim
 export async function saveGoogleSettings(input: z.input<typeof settingsInput>): Promise<ActionResult> {
   const parsed = settingsInput.safeParse(input);
   if (!parsed.success) return INVALID;
-  const redirectUri = await googleCallback();
+  const redirectUri = await registeredCallback();
   const result = await runAsUser((session) => callBackend<GoogleSettings>("/admin/settings/google", { method: "PUT", body: { ...parsed.data, redirectUri }, session, timeoutMs: 16_000 }));
   if (!result.ok) return result;
   updateTag(GOOGLE_TAG);

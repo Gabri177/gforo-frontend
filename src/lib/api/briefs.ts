@@ -18,7 +18,7 @@ export async function toBriefs(posts: PostSummary[], t: Dictionary): Promise<Pos
 
 /** 这些正文里引用到的帖子，写了完整网址的也认得出。取不到时，页面照常打开，引用显示成普通链接。 */
 export async function getQuotes(texts: (string | null | undefined)[], t: Dictionary): Promise<Briefs> {
-  const ids = quotedIds(texts, siteOrigin).slice(0, MAX_CARDS);
+  const ids = quotedIds(texts, await siteOrigin()).slice(0, MAX_CARDS);
   if (!ids.length) return new Map();
   try {
     const found = new Map((await toBriefs(await getPostsByIds(ids), t)).map((post) => [post.id, post]));

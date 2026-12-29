@@ -93,7 +93,7 @@ async function ThreadView(props: Props) {
   if (page > last) redirect(threadHref(building, last));
 
   const written = [...(page === 1 ? [post] : []), ...(thread.replies ?? [])].flatMap((floor) => [floor.content, ...(floor.replies ?? []).map(({ content }) => content)]);
-  const [boards, tips, reactions, blocked, quotes, summary] = await Promise.all([getBoards(), getTips(post.id), getReactions(post.id), getBlockedIds(), getQuotes(written, t), page === 1 && !onlyAuthor ? getSummary(post.id) : null]);
+  const [boards, tips, reactions, blocked, quotes, summary, origin] = await Promise.all([getBoards(), getTips(post.id), getReactions(post.id), getBlockedIds(), getQuotes(written, t), page === 1 && !onlyAuthor ? getSummary(post.id) : null, siteOrigin()]);
   const board = boards.find((item) => item.id === post.boardId);
   const href = (n: number) => threadHref(building, n);
   const offset = (page - 1) * FLOORS_PER_PAGE;
@@ -116,7 +116,7 @@ async function ThreadView(props: Props) {
   const closed = over ? t.boards.sealed : locked ? t.thread.locked : user?.mute ? muteText(t, user.mute, now) : null;
   const context: FloorContextProps = {
     t, lang, now, user, guestPage: user ? null : href(page),
-    postId: post.id, postAuthor: post.author, boardId: post.boardId, play: post.play ?? null, closed: closed !== null, tips, reactions, blocked, quotes, origin: siteOrigin,
+    postId: post.id, postAuthor: post.author, boardId: post.boardId, play: post.play ?? null, closed: closed !== null, tips, reactions, blocked, quotes, origin,
   };
   /** 一共说了多少句，楼里的回复只数得到这一页的 */
   const said = total + (thread.replies ?? []).reduce((sum, { replies }) => sum + (replies?.length ?? 0), 0);

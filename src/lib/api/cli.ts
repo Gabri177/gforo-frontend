@@ -8,9 +8,9 @@ import { siteOf } from "../site";
 const SITE = "__GFORO_SITE__", SHA256 = "__GFORO_SHA256__";
 const source = (name: string) => readFile(path.join(process.cwd(), "cli", name), "utf8");
 
-/** 没设 SITE_URL 时，网址是照对方写的 Host 拼的。它要写进脚本里运行，所以只准是干干净净的网址，混进引号、空格的不要 */
-const siteFor = (headers: Headers): string | null => {
-  const site = siteOf(headers);
+/** 没设网站网址时，网址是照对方写的 Host 拼的。它要写进脚本里运行，所以只准是干干净净的网址，混进引号、空格的不要 */
+const siteFor = async (headers: Headers): Promise<string | null> => {
+  const site = await siteOf(headers);
   return /^https?:\/\/(?:[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?|\[[0-9a-f:]+\])(?::\d{1,5})?$/i.test(site) ? site.toLowerCase() : null;
 };
 
@@ -18,7 +18,7 @@ type Tool = { site: string; text: string; sha256: string; version: string; size:
 
 /** 填好网址的工具。还没打包（没有跑过 npm run build:cli）就没有 */
 export async function toolFor(headers: Headers): Promise<Tool | null> {
-  const site = siteFor(headers);
+  const site = await siteFor(headers);
   if (!site) return null;
   try {
     const [plain, about] = await Promise.all([source("dist/gforo.cjs"), source("dist/about.json")]);

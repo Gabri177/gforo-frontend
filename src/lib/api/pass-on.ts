@@ -67,7 +67,7 @@ export const passOn = ({ under, sent, returned, open, most, refuse }: Rules) => 
     if (value) headers.set(name, name === "x-forwarded-for" ? value.slice(-1000) : value.slice(0, 1000));
   }
   // 网站的网址总是自己写，不用对方带来的：给人点的链接是照它拼的
-  headers.set("X-Gforo-Site", siteOf(request.headers));
+  headers.set("X-Gforo-Site", await siteOf(request.headers));
   const fail = (status: 503 | 413 | 408) => {
     const answer = refuse(status, SAID[status]);
     if (open) for (const [name, value] of Object.entries(CORS)) answer.headers.set(name, value);

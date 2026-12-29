@@ -1,4 +1,4 @@
-import { Award, Ban, Blocks, Eraser, FileX2, FlagTriangleRight, History, IdCard, ImagePlay, KeyRound, LayoutGrid, Lock, LockOpen, LogOut, MailCheck, Megaphone, Mic, MicOff, Pin, Radio, RotateCcw, ShieldCheck, Shrink, Trash2, UserRoundX, VenetianMask, UsersRound, Sparkles } from "lucide-react";
+import { Award, Ban, Blocks, Eraser, FileX2, FlagTriangleRight, Globe, History, IdCard, ImagePlay, KeyRound, LayoutGrid, Lock, LockOpen, LogOut, MailCheck, Megaphone, Mic, MicOff, Pin, Radio, RotateCcw, ShieldCheck, Shrink, Trash2, UserRoundX, VenetianMask, UsersRound, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -17,10 +17,12 @@ import { getLog } from "@/lib/api/admin";
 import { PAGE_SIZE } from "@/lib/api/queries";
 import { displayName, isFeatured, isPinned, type AdminAction, type LogEntry } from "@/lib/api/types";
 import type { Dictionary, Lang } from "@/lib/i18n/dictionaries";
+import { siteWords } from "@/lib/i18n/features/site";
 import { uploadWords } from "@/lib/i18n/features/uploads";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { can } from "@/lib/permissions";
 import { SIZE_KEYS, writeMb, type Compression } from "@/lib/uploads";
+import { SITE_TIMES, type SiteSettings } from "@/lib/site-address";
 import { pageNumber, toPlainText } from "@/lib/utils";
 import { allowed } from "../guard";
 import { PersonFilter } from "./person-filter";
@@ -76,7 +78,7 @@ const LOOKS: Record<AdminAction, [Icon, tone: number]> = {
   USER_MUTE: [MicOff, 8], USER_UNMUTE: [Mic, 5], USER_DISABLE: [Ban, 8], USER_ACTIVATE: [RotateCcw, 5], USER_CLOSE: [UserRoundX, 8], USER_PASSWORD: [KeyRound, 4], USER_LOGOUT: [LogOut, 4], USER_ROLE: [IdCard, 3], BRICK_GRANT: [BrickIcon, 1], TITLE_GRANT: [Award, 3], TITLE_REVOKE: [Award, 4],
   ROLE_ADD: [IdCard, 6], ROLE_UPDATE: [IdCard, 6], ROLE_DELETE: [IdCard, 8], BOARD_ADD: [LayoutGrid, 6], BOARD_UPDATE: [LayoutGrid, 6], BOARD_CATEGORY: [LayoutGrid, 6], PROPOSAL_REJECT: [BrickIcon, 4], PROPOSAL_GOAL: [BrickIcon, 6],
   ANNOUNCEMENT_ADD: [Megaphone, 6], ANNOUNCEMENT_UPDATE: [Megaphone, 6], ANNOUNCEMENT_DELETE: [Megaphone, 8], ANNOUNCEMENT_ORDER: [Megaphone, 6], TITLE_ADD: [Award, 6], TITLE_UPDATE: [Award, 6], TITLE_DELETE: [Award, 8],
-  BROADCAST_SEND: [Radio, 6], BROADCAST_UPDATE: [Radio, 6], BROADCAST_DELETE: [Radio, 8], COMMUNITY_SAVE: [ShieldCheck, 6], MAIL_SAVE: [MailCheck, 6], GOOGLE_SAVE: [KeyRound, 6], UPLOAD_SAVE: [ImagePlay, 6], COMPRESS_SAVE: [Shrink, 6], MEDIA_RETRY: [RotateCcw, 6], MEDIA_OLDER_START: [Shrink, 6], MEDIA_OLDER_STOP: [Shrink, 4], CONNECT_SAVE: [ConnectIcon, 6], AI_SAVE: [Sparkles, 6], AUTHOR_REVEAL: [VenetianMask, 4],
+  BROADCAST_SEND: [Radio, 6], BROADCAST_UPDATE: [Radio, 6], BROADCAST_DELETE: [Radio, 8], COMMUNITY_SAVE: [ShieldCheck, 6], MAIL_SAVE: [MailCheck, 6], GOOGLE_SAVE: [KeyRound, 6], UPLOAD_SAVE: [ImagePlay, 6], COMPRESS_SAVE: [Shrink, 6], MEDIA_RETRY: [RotateCcw, 6], MEDIA_OLDER_START: [Shrink, 6], MEDIA_OLDER_STOP: [Shrink, 4], CONNECT_SAVE: [ConnectIcon, 6], SITE_SAVE: [Globe, 6], AI_SAVE: [Sparkles, 6], AUTHOR_REVEAL: [VenetianMask, 4],
 };
 
 type Detail = { postId?: number; hours?: number; reason?: string; note?: string; approved?: boolean; amount?: number; people?: number; painters?: string; title?: string; hidden?: boolean; before?: unknown; after?: unknown; /** 每一级能传多大，改了哪几样。没有 name 的是还没有等级的人 */ sizes?: { name?: string; before: (number | null)[]; after: (number | null)[] }[] };
@@ -115,6 +117,12 @@ function target({ action, targetType, targetId, targetName }: LogEntry, { postId
   }
 }
 
+/** 网站设置改了哪几样，一样一行 */
+function siteChanges(before: SiteSettings, after: SiteSettings, w: (typeof siteWords)["zh"]): string[] {
+  const address = before.address !== after.address && `${w.addressHeading}: ${before.address ?? w.none} → ${after.address ?? w.none}`;
+  return [address, ...SITE_TIMES.map((key) => before[key] !== after[key] && `${w.time[key]}: ${before[key]} → ${after[key]} ${w.unit[key]}`)].filter((line) => line !== false);
+}
+
 /** 自动压缩设成了什么 */
 function compression(value: unknown, w: (typeof uploadWords)["zh"]): string {
   const { enabled, quality, maxSide } = value as Compression;
@@ -151,6 +159,7 @@ function details({ action }: LogEntry, { painters, hours, reason, note, title, h
     action === "USER_ROLE" && `${roles(before)} → ${roles(after)}`,
     action === "PROPOSAL_GOAL" && `${before} → ${after}`,
     action === "COMPRESS_SAVE" && !!before && !!after && `${compression(before, uploadWords[lang])} → ${compression(after, uploadWords[lang])}`,
+    ...(action === "SITE_SAVE" && before && after ? siteChanges(before as SiteSettings, after as SiteSettings, siteWords[lang]) : []),
     hidden && t.log.hidden,
     reason && t.log.reason(reason),
     note && t.log.note(note),

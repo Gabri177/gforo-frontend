@@ -2,7 +2,7 @@ import { KeyRound } from "lucide-react";
 import type { Metadata } from "next";
 import { Await } from "@/components/ui/await";
 import { PageTitle } from "@/components/ui/page-title";
-import { googleCallback } from "@/lib/api/google";
+import { registeredCallback } from "@/lib/api/google";
 import { getGoogleSettings, requestTime } from "@/lib/api/queries";
 import { getDictionary, getLang } from "@/lib/i18n/server";
 import { timeAgo } from "@/lib/utils";
@@ -26,7 +26,7 @@ export default async function GoogleSettingsPage() {
 async function GoogleSettingsPanel() {
   const [t, lang, user] = await Promise.all([getDictionary(), getLang(), allowed("system:login:any", "/admin/settings/google")]);
   if (!user) return <p className="panel p-6 font-semibold">{t.admin.forbidden}</p>;
-  const [settings, callback, now] = await Promise.all([getGoogleSettings(), googleCallback(), requestTime()]);
+  const [settings, callback, now] = await Promise.all([getGoogleSettings(), registeredCallback(), requestTime()]);
   return (
     <div className="space-y-4">
       <p className="flex flex-wrap items-center gap-x-2.5 font-bold">

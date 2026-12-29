@@ -8,6 +8,7 @@ import { PressFeedback } from "@/components/ui/press";
 import { LangProvider } from "@/lib/i18n/client";
 import { LANGS } from "@/lib/i18n/dictionaries";
 import { getDictionary, getLang } from "@/lib/i18n/server";
+import { siteOrigin } from "@/lib/site";
 import { HOUR_SCRIPT } from "@/lib/town/hour";
 import "../globals.css";
 
@@ -24,9 +25,9 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getDictionary();
+  const [t, origin] = await Promise.all([getDictionary(), siteOrigin()]);
   return {
-    metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
+    metadataBase: new URL(origin ?? "http://localhost:3000"),
     title: { default: `${t.site.name} · ${t.site.tagline}`, template: `%s · ${t.site.name}` },
     description: t.site.tagline,
     openGraph: { siteName: t.site.name, type: "website", images: ["/og.png"] },

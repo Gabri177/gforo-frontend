@@ -39,7 +39,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
   const [connections, tokens] = user ? await Promise.all([getConnections(), getTokens()]) : [[], null];
   const system = systemOf(sent.get("user-agent"));
   const shown = Number(asked.show);
-  const site = siteOf(sent);
+  const site = await siteOf(sent);
   return (
     <ConnectHome connections={connections} now={now} site={site} system={system} me={user && displayName(user, t)}
       way={isWay(asked.way) ? asked.way : system ? "terminal" : "agent"} app={isApp(asked.app) ? asked.app : system && !site.startsWith("https:") ? "claudeCode" : "claude"} shown={connections.some(({ id }) => id === shown) ? shown : null}

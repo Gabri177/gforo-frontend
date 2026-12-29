@@ -1,4 +1,4 @@
-import { Award, ChartColumn, Flag, History, IdCard, ImagePlay, KeyRound, LayoutGrid, MailCheck, Megaphone, MessagesSquare, Radio, ShieldCheck, Trash2, UsersRound, Sparkles } from "lucide-react";
+import { Award, ChartColumn, Flag, Globe, History, IdCard, ImagePlay, KeyRound, LayoutGrid, MailCheck, Megaphone, MessagesSquare, Radio, ShieldCheck, Trash2, UsersRound, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/shell/app-shell";
 import { NavLink } from "@/components/shell/nav-link";
 import { Await } from "@/components/ui/await";
@@ -24,7 +24,7 @@ export default function AdminLayout({ children }: LayoutProps<"/[lang]/admin">) 
   );
 }
 
-const ICONS: Record<(typeof ADMIN_SECTIONS)[number]["key"], Icon> = { overview: ChartColumn, reports: Flag, users: UsersRound, roles: IdCard, replies: MessagesSquare, deleted: Trash2, log: History, bricks: BrickIcon, titles: Award, uploads: ImagePlay, boards: LayoutGrid, announcements: Megaphone, community: ShieldCheck, broadcast: Radio, mail: MailCheck, google: KeyRound, connect: ConnectIcon, ai: Sparkles };
+const ICONS: Record<(typeof ADMIN_SECTIONS)[number]["key"], Icon> = { overview: ChartColumn, reports: Flag, users: UsersRound, roles: IdCard, replies: MessagesSquare, deleted: Trash2, log: History, bricks: BrickIcon, titles: Award, site: Globe, uploads: ImagePlay, boards: LayoutGrid, announcements: Megaphone, community: ShieldCheck, broadcast: Radio, mail: MailCheck, google: KeyRound, connect: ConnectIcon, ai: Sparkles };
 
 /** 只列出这个人能用的几项，按用途分组。电脑上在左边，一直看得见；窄屏上是一行，横着滑，选中的那项会自己滑进来。 */
 async function AdminNav() {

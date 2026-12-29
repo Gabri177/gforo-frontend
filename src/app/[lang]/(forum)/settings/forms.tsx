@@ -74,7 +74,7 @@ export function ProfileForm(saved: { nickname: string; headerUrl: string; bio: s
 }
 
 /** 登录用的三样东西，平时只显示现状，点“修改”再打开。 */
-export function LoginDetails({ username, email, hasPassword, googleEmail, google }: { username: string; email: string; /** 用谷歌来的人，一开始没有密码 */ hasPassword: boolean; googleEmail: string | null; /** 后台打开了谷歌登录 */ google: boolean }) {
+export function LoginDetails({ usernameDays, emailDays, username, email, hasPassword, googleEmail, google }: { /** 几天能改一次，0 是随时 */ usernameDays: number; emailDays: number; username: string; email: string; /** 用谷歌来的人，一开始没有密码 */ hasPassword: boolean; googleEmail: string | null; /** 后台打开了谷歌登录 */ google: boolean }) {
   const t = useDictionary();
   const [open, setOpen] = useState<"username" | "password" | "email" | null>(null);
   const close = () => setOpen(null);
@@ -85,9 +85,9 @@ export function LoginDetails({ username, email, hasPassword, googleEmail, google
   ] as const;
   const shownRow = rows.find(({ key }) => key === open) ?? rows[0];
   const forms = {
-    username: { title: t.settings.username, form: <UsernameForm current={username} onDone={close} /> },
+    username: { title: t.settings.username, form: <UsernameForm current={username} days={usernameDays} onDone={close} /> },
     password: { title: hasPassword ? t.settings.password : t.google.setPassword, form: <PasswordForm hasPassword={hasPassword} onDone={close} /> },
-    email: { title: t.settings.email, form: <EmailForm current={email} onDone={close} /> },
+    email: { title: t.settings.email, form: <EmailForm current={email} days={emailDays} onDone={close} /> },
   };
   return (
     <>
@@ -174,7 +174,7 @@ function PasswordForm({ hasPassword, onDone }: { hasPassword: boolean; onDone: (
   );
 }
 
-function UsernameForm({ current, onDone }: { current: string; onDone: () => void }) {
+function UsernameForm({ current, days, onDone }: { current: string; days: number; onDone: () => void }) {
   const t = useDictionary();
   const showError = useActionError();
   const [pending, run] = useSubmit();
@@ -194,14 +194,14 @@ function UsernameForm({ current, onDone }: { current: string; onDone: () => void
   }));
   return (
     <FormShell onSubmit={submit} pending={pending} action={t.settings.save} disabled={username.trim() === current}>
-      <Field id="new-username" label={t.login.username} hint={!errors.username && t.settings.usernameHint} error={errors.username?.message}>
+      <Field id="new-username" label={t.login.username} hint={!errors.username && t.settings.usernameHint(days)} error={errors.username?.message}>
         <Input id="new-username" autoComplete="username" autoCapitalize="none" spellCheck={false} aria-invalid={!!errors.username} aria-describedby={errors.username ? "new-username-error" : "new-username-hint"} {...register("username")} />
       </Field>
     </FormShell>
   );
 }
 
-function EmailForm({ current, onDone }: { current: string; onDone: () => void }) {
+function EmailForm({ current, days, onDone }: { current: string; days: number; onDone: () => void }) {
   const t = useDictionary();
   const showError = useActionError();
   const [pending, run] = useSubmit();
@@ -231,7 +231,7 @@ function EmailForm({ current, onDone }: { current: string; onDone: () => void })
   return (
     <FormShell onSubmit={submit} pending={pending} action={confirming ? t.settings.confirmEmail : t.settings.sendCode}>
       <p className="text-sm text-muted wrap-anywhere">{t.settings.emailNow(current)}</p>
-      <Field id="new-email" label={t.settings.email} hint={!errors.email && t.settings.emailHint} error={errors.email?.message}>
+      <Field id="new-email" label={t.settings.email} hint={!errors.email && t.settings.emailHint(days)} error={errors.email?.message}>
         <Input id="new-email" type="email" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={errors.email ? "new-email-error" : "new-email-hint"} {...register("email")} />
       </Field>
       {confirming && (

@@ -13,6 +13,7 @@ import { COOKIE, type Session } from "../session";
 import { ApiError, callBackend, CODE } from "./backend";
 import { getVisitor } from "./visitor";
 import type { Announcement, Author, Board, Category, CommunitySettings, CurrentUser, FollowState, AiSettings, GoogleSettings, SummaryView, MailSettings, ManagedBoard, MyReplyPage, NoticePage, PostPage, PostSummary, Profile, ReplyHits, Statistics, Thread, Topic } from "./types";
+import type { SiteSettings } from "../site-address";
 
 export const FEED_TAG = "feed";
 export const BOARDS_TAG = "boards";
@@ -238,6 +239,8 @@ export async function getMailSettings(): Promise<MailSettings> {
 }
 
 export const getGoogleSettings = async (): Promise<GoogleSettings> => callBackend("/admin/settings/google", { session: await getSession() });
+
+export const getSiteSettings = async (): Promise<SiteSettings> => callBackend("/admin/settings/site", { session: await getSession() });
 
 export const getAiSettings = async (): Promise<AiSettings> => callBackend("/admin/settings/ai", { session: await getSession() });
 
